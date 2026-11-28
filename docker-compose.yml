@@ -1,5 +1,15 @@
 # Tek komutla kurulum (FOG-10): docker compose up --build
 # Arayüz: http://localhost:8080  ·  API belgeleri: http://localhost:8000/api/v1/docs
+
+x-sunucu-ortami: &sunucu-ortami
+  DATABASE_URL: postgresql+psycopg://korteks:korteks@db:5432/korteks
+  REDIS_URL: redis://redis:6379/0
+  # Üretimde .env ile değiştirilmeli
+  JWT_SECRET: ${JWT_SECRET:-gelistirme-icin-degistir-bu-anahtar-gizli-degil}
+  # Senkron (İP-3): sentetik bağlayıcılar, 30 dk'da bir; kesinti benzetimi için 0–1
+  SENKRON_ARALIGI_DK: ${SENKRON_ARALIGI_DK:-30}
+  SENTETIK_HATA_ORANI: ${SENTETIK_HATA_ORANI:-0}
+
 services:
   frontend:
     build: ./frontend
@@ -12,10 +22,9 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://korteks:korteks@db:5432/korteks
-      REDIS_URL: redis://redis:6379/0
-      # Üretimde .env ile değiştirilmeli
-      JWT_SECRET: ${JWT_SECRET:-gelistirme-icin-degistir}
+      <<: *sunucu-ortami
+      # Boş veritabanına demo hesapları ve sentetik veri yükler (üretimde 0)
+      DEMO_VERISI: ${DEMO_VERISI:-1}
     ports:
       - "8000:8000"
     depends_on:
@@ -23,6 +32,21 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  # Zamanlanmış ve elle başlatılan senkronlar (arq). Göçleri backend yapar; onu bekler.
+  worker:
+    build: ./backend
+    command: ["arq", "app.worker.WorkerAyarlari"]
+    environment:
+      <<: *sunucu-ortami
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "arq", "--check", "app.worker.WorkerAyarlari"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   db:
     image: pgvector/pgvector:pg16

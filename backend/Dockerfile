@@ -15,5 +15,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/saglik')" || exit 1
 
-# Açılışta şema güncellenir, ardından sunucu başlar
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"]
+# Açılışta şema güncellenir, istenirse demo verisi yüklenir, ardından sunucu başlar
+CMD ["./docker-entrypoint.sh"]

@@ -48,6 +48,10 @@ jobs:
       - run: mypy app
       - name: Göçler (ileri, geri, ileri)
         run: alembic upgrade head && alembic downgrade base && alembic upgrade head
+      - name: Modeller ile göçler eşleşiyor mu
+        run: alembic check
+      - name: Demo verisi yüklenir
+        run: python -m app.seed && python -m app.seed --sifirla
       - run: pytest -q
       - name: Docker imajı derlenir
         run: docker build -t korteks-backend .

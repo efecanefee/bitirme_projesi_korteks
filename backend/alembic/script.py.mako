@@ -6,7 +6,9 @@ Create Date: ${create_date}
 """
 from collections.abc import Sequence
 
+import pgvector.sqlalchemy  # noqa: F401  (otomatik üretimde VECTOR için)
 import sqlalchemy as sa
+
 from alembic import op
 ${imports if imports else ""}
 

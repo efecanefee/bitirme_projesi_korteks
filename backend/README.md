@@ -25,6 +25,19 @@ uvicorn app.main:app --reload    # http://localhost:8000
 
 İstemciyi bu sunucuya bağlamak için `frontend/.env.development` içinde `VITE_USE_MOCKS=false`.
 
+## Demo verisi
+
+`python -m app.seed` boş veritabanına istemcideki sahte veri servisiyle (`frontend/src/mocks/data.ts`)
+aynı içeriği yükler; tarihler bugüne göre göreli üretilir. Doluysa dokunmaz; `--sifirla` tüm
+tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) ile açılışta kendiliğinden
+çalışır.
+
+| Hesap | E-posta | Şifre |
+|---|---|---|
+| Öğrenci | deniz.yilmaz@ogr.beykent.edu.tr | korteks123 |
+| Öğrenci (veri yalıtımı testi) | ece.kaya@ogr.beykent.edu.tr | korteks123 |
+| Yönetici | yonetici@beykent.edu.tr | yonetici123 |
+
 ## Komutlar
 
 | Komut | Ne yapar |
@@ -34,6 +47,8 @@ uvicorn app.main:app --reload    # http://localhost:8000
 | `mypy app` | Tip kontrolü (strict) |
 | `alembic upgrade head` | Şemayı güncelle |
 | `alembic revision --autogenerate -m "aciklama"` | Modellerden yeni göç üret |
+| `alembic check` | Modeller ile göçler arasında fark var mı (CI'da da çalışır) |
+| `python -m app.seed [--sifirla]` | Demo verisini yükle |
 
 ## Sağlık uç noktaları
 
@@ -42,6 +57,127 @@ uvicorn app.main:app --reload    # http://localhost:8000
 | `GET /api/v1/saglik` | Canlılık: süreç ayakta (Docker HEALTHCHECK bunu kullanır) |
 | `GET /api/v1/saglik/hazir` | Hazırlık: veritabanı ve Redis erişilebilir mi; değilse 503 |
 
+## Kimlik doğrulama
+
+| Uç nokta | Not |
+|---|---|
+| `POST /auth/login` | E-posta büyük/küçük harf ve boşluk duyarsız. Yanlış şifre ile olmayan hesap aynı yanıtı verir (ve aynı sürede). E-posta+IP başına 15 dk'da 5 hatalı denemeden sonra 429 |
+| `GET /auth/me` | Oturumdaki kullanıcı + güncel KVKK rızası |
+| `POST /auth/logout` | Belirteç süresi dolana kadar Redis'te iptal listesine alınır; her durumda 204 |
+| `PUT /auth/riza` | Yalnızca `KVKK_SURUMLERI` içindeki metin sürümleri kabul edilir; her değişiklik yeni satır (geçmiş korunur) |
+
+- JWT (HS256), 8 saat; içinde `sub`, `rol`, `jti`, `exp`. Her istekte kullanıcı DB'den okunur:
+  pasife alınan hesabın belirteci hemen geçersizleşir.
+- Uç noktalarda yetki: `AktifKullanici`, `Ogrenci`, `Yonetici` bağımlılıkları (`app/api/deps.py`).
+  Yanıtlar: 401 `"Oturum süresi doldu, tekrar giriş yap."`, 403 `"Bu işlem için yetkin yok."`
+- `ORTAM=uretim` iken varsayılan/kısa `JWT_SECRET` veya `BCRYPT_TURU < 12` ile sunucu açılmaz.
+
+## Öğrenci uç noktaları
+
+| Uç nokta | Erişim | Not |
+|---|---|---|
+| `GET /panel` | öğrenci | Bugünkü dersler (İstanbul saatine göre), en yakın 4 sınav/ödev, devam (en çok kullanılan önce), GNO + son 2 not, son 3 duyuru, dönem/hafta/açıklama |
+| `GET /dersler`, `/notlar`, `/devam` | öğrenci | Yalnızca aktif dönem |
+| `GET /dersler/{kod}` | öğrenci | Aktif dönemde kayıtlı değilse 404 |
+| `GET /etkinlikler?baslangic&bitis[&tur]` | öğrenci | Sınırlar dahil; saat dilimli tarih zorunlu; en fazla 400 gün |
+| `GET /duyurular`, `POST /duyurular/{id}/okundu` | herkes | Derse bağlı duyuru yalnızca o derse kayıtlıya; yönetici genel duyuruları görür. Okundu öğrenci başına |
+| `GET /senkron/ozet` | herkes | Sistem başına son başarılı senkron ve son çalışmanın durumu (FOG-09) |
+
+- **Veri yalıtımı (FG-10):** tüm öğrenci sorguları `app/services/ogrenci.py` içinde ve
+  `DersKaydi.ogrenci_id` ile başlar; testler ikinci öğrenciyle (Ece) doğrular.
+- **Aktif dönem ve hafta** `akademik_donem` / `akademik_takvim` tablolarından hesaplanır.
+- **GNO:** harf notu kesinleşmiş derslerin AKTS ağırlıklı ortalaması (`GNO_AGIRLIGI=kredi` ile
+  kredi ağırlıklı). Katsayısı olmayan notlar (ör. MU) dışarıda kalır.
+- **Sözleşme testi:** `tests/sozlesme.py` yanıtları `docs/openapi.yaml`'a karşı katı doğrular:
+  şemadaki her alan yanıtta olmalı, fazlası olmamalı.
+
+## Deterministik araçlar (FG-09)
+
+LLM aritmetik yapmaz; hesap `app/services/araclar.py` içinde yapılır, LLM yalnızca sonucu açıklar.
+
+| Araç | Erişim | Not |
+|---|---|---|
+| `final_gerekli_puan` | `GET /araclar/final-gerekli-puan/{kod}` | Rapor 5.3 sözde kodu: `maks((eşik − mevcut) / a_f, alt)`, tavan; >100 ulaşılamaz, ≤0 zaten geçti, final öncesi not yoksa veri_yok. Adımlar ve formül Türkçe biçimli |
+| `kalan_devamsizlik` | servis (asistan) | Katılmadı sayısı; izinli hak yemez. `guvenli` / `son_hak` / `doldu` |
+| `yaklasan_etkinlikler` | servis (asistan) | Önümüzdeki 7 gündeki sınav (PSG) ve ödevler (Pusula) |
+
+- Hesap `Decimal` iledir: kayan noktada `(60 − 60 × 0,3) ÷ 0,7` = 60,00000000000001 çıkar ve
+  tavan 61 olurdu (istemcideki başvuru uygulamasında bu hata vardır); doğrusu 60.
+- Birim testleri istemcideki başvuru testleriyle (`frontend/src/mocks/tools.test.ts`) birebir aynıdır.
+
+## Senkronizasyon (İP-3)
+
+```
+OBS / Pusula / PSG ──► bağlayıcı ──► SenkronPaketi ──► senkron koşucusu ──► ortak veri modeli
+                      (app/integrations)  (ortak tipler)    (app/sync/calistirici.py)
+```
+
+- **Bağlayıcılar** (`app/integrations/`): her sistem `Baglayici` arayüzünü uygular ve kendi
+  biçimini ortak kayıt tiplerine (`kayitlar.py`) çevirir. Salt okur. Şimdilik sentetik
+  bağlayıcılar (rapor B2); gerçek erişim gelince yalnızca `getir()` yazılır ve
+  `BAGLAYICI_TURU` değiştirilir.
+- **Sistemler arası eşleme:** dersler her yerde **ders kodu + dönem**, öğrenciler **öğrenci
+  numarası** ile anılır; Pusula ve PSG kayıtları OBS'deki derslere böyle bağlanır.
+- **Koşucu:** paketi tek işlemde yazar. `(kaynak_sistem, dis_kimlik)` üzerinden upsert; yalnızca
+  içeriği değişen satır güncellenir, aynı paket ikinci kez gelince hiçbir şey değişmez
+  (`son_senkron` ilerler). Pakette olmayan kayıt silinir; bir tür için hiç kayıt gelmediyse
+  silme yapılmaz (boş yanıt koruması). Eşleşmeyen kayıt (bilinmeyen ders/öğrenci) atlanır.
+- **FOG-09:** bağlayıcı hatası, 30 sn zaman aşımı veya yazma hatasında hiçbir değişiklik
+  kalmaz; son başarılı veri tarihiyle gösterilmeye devam eder, günlüğe Türkçe hata yazılır.
+- **Eşzamanlılık:** aynı sistem için aynı anda tek senkron (Redis kilidi; uç nokta 409).
+- **Günlük** (`senkron_log`): eklenen, güncellenen, silinen, atlanan sayıları ve başlatan yönetici.
+- **İşçi** (`app/worker.py`, compose'da `worker`): açılışta ve `SENKRON_ARALIGI_DK`'da bir
+  OBS → Pusula → PSG sırasıyla senkronlar. `POST /yonetici/senkron/{sistem}` işi kuyruğa koyar,
+  bitmesini en fazla 35 sn bekleyip sonucu döndürür. İşçisiz geliştirmede `SENKRON_KIPI=aninda`.
+- **Demo verisi** de bu hattan yüklenir: `app.seed` hesapları açar, sonra üç sentetik
+  bağlayıcıyla senkron çalıştırır.
+- **Kesinti demosu:** `SENTETIK_HATA_ORANI=0.5 docker compose up` ile senkronların yarısı
+  hata verir; panel son başarılı veriyi göstermeye devam eder.
+
+## Veri modeli
+
+| Tablo | Not |
+|---|---|
+| `bolum`, `danisman` | ER'deki `KULLANICI.bolum_id`, `danisman_id`. OBS'den gelir; danışman sisteme giriş yapmaz |
+| `kullanici`, `riza` | Rol (`ogrenci`/`yonetici`), bcrypt şifre özeti. KVKK onayları geçmişiyle tutulur; güncel olan en sonuncusudur |
+| `ders`, `ders_oturumu` | Ders ortaktır; haftalık program derse bağlıdır |
+| `ders_kaydi` | Öğrenci ↔ ders. Öğrenci verisi her zaman bunun üzerinden süzülür (FG-10) |
+| `degerlendirme`, `devamsizlik` | Ders kaydına bağlı (OBS) |
+| `etkinlik`, `duyuru`, `duyuru_okundu` | PSG sınavlarında `sinav_turu` (FG-03). Sınav/ödev/materyal/sanal sınıf ve duyurular; `ders_id` boşsa herkese açık. Okundu bilgisi öğrenci başına |
+| `senkron_log` | Her senkronizasyon çalışması: durum, hata, eklenen/güncellenen/silinen/atlanan (FOG-09) |
+| `belge`, `belge_parcasi` | Sürümlü RAG belgeleri; aynı başlığın tek aktif sürümü olur. Parçada `embedding vector(1024)` (HNSW, kosinüs) ve Türkçe tam metin `arama tsvector` (GIN) |
+| `sohbet`, `sohbet_mesaji` | Asistan geçmişi; `kaynaklar` JSONB (sözleşmedeki `YanitKaynagi[]`) |
+| `akademik_donem`, `akademik_takvim` | Dönem başlangıcı/hafta sayısı ve takvim olayları (kayıt, ara sınav, final, tatil…) (FG-02) |
+| `cevaplanamayan_soru` | FG-12; aynı soru (normalize edilmiş) tekrar gelirse `tekrar` artar |
+
+- Senkronlanan her tabloda `kaynak_sistem`, `dis_kimlik`, `son_senkron` vardır; `(kaynak_sistem, dis_kimlik)`
+  benzersizdir ve senkronizasyon bu çift üzerinden idempotent upsert yapar.
+- Enum'lar yerel PG enum değil `VARCHAR + CHECK`'tir; yeni değer eklemek tek satırlık göçtür.
+- **YZ ekibi için:** embedding boyutu `app/models/belge.py` içindeki `EMBEDDING_BOYUTU` (1024). Farklı
+  boyutlu bir model seçilirse yeni göç gerekir; demo parçalarının `embedding` alanı boştur.
+
+## Ara rapora uyum
+
+Ara rapordaki (11.11.2026) ön tasarımdan bilinçli farklar. Final raporunda ER diyagramı (Şekil 3)
+bunlara göre güncellenmeli (İP-9):
+
+| Raporda | Uygulamada | Gerekçe |
+|---|---|---|
+| Duyurular `ETKINLIK` içinde (`tur=duyuru`) | Ayrı `DUYURU` + `DUYURU_OKUNDU` | API sözleşmesinde yayınlayan, özet ve öğrenci başına okundu bilgisi var |
+| `SOHBET_MESAJI.kullanici_id` | `SOHBET` → `SOHBET_MESAJI` | Sohbet geçmişi ekranı (FG-11) sohbet başlıkları ister |
+| — | `RIZA` | KVKK aydınlatma/rıza geçmişi (Tablo 1, R4) |
+| — | `DERS_OTURUMU` | Haftalık ders programı, bugünkü dersler (FG-04) |
+| — | `CEVAPLANAMAYAN_SORU` | FG-12 yönetici takibi |
+| — | `AKADEMIK_DONEM`, `AKADEMIK_TAKVIM` | FG-02 akademik takvim; panelde dönem/hafta |
+| `DERS` | + `akts` | Transkript ve AKTS ağırlıklı GNO |
+| `DERS` | + `gecme_notu`, `final_alt_siniri` | Bölüm 5.3: ders bazında parametre |
+| Anahtar kelime araması `rank_bm25` | `BELGE_PARCASI.arama` (Türkçe `tsvector`) da hazır | Hangisinin kullanılacağına RAG hattında (İP-5) karar verilir |
+
+Rapordan sunucu tarafına düşen ve sonraki adımlarda yapılacak işler:
+FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
+FOG-01 Locust yük testi (100 kullanıcı, p95 ≤ 2 sn) · FOG-06 HTTPS ve OWASP ZAP taraması ·
+FG-13 hatırlatmalar (isteğe bağlı).
+
 ## Klasör yapısı
 
 ```
@@ -49,7 +185,15 @@ app/
   main.py         Uygulama, Türkçe hata gövdesi {"detail": ...}
   config.py       Ortam değişkenleri (bkz. .env.example)
   db.py           Asenkron SQLAlchemy motoru ve oturum bağımlılığı
-  models/         ER diyagramı tabloları
+  models/         ER diyagramı tabloları (enums.py: sözleşmedeki enum değerleri)
+  core/           Güvenlik (bcrypt, JWT), Redis istemcisi
+  schemas/        Pydantic şemaları (sözleşmedeki adlarla)
+  services/       İş mantığı (uç noktalardan bağımsız)
+  integrations/   Bağlayıcı arayüzü, ortak kayıt tipleri, sentetik OBS/Pusula/PSG
+  sync/           Senkron koşucusu ve kuyruk
+  worker.py       arq işçisi (zamanlanmış/elle senkron)
+  seed.py         Demo verisi
+  api/deps.py     Ortak bağımlılıklar (oturum, rol)
   api/v1/         Uç noktalar
 alembic/          Şema göçleri
 tests/            pytest
@@ -57,14 +201,14 @@ tests/            pytest
 
 ## Yol haritası
 
-1. İskelet, sağlık uç noktası, compose, CI ← **bu adım**
-2. Veri modeli, göçler ve demo verisi (seed)
-3. Kimlik doğrulama (JWT, rol, KVKK rızası)
-4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular)
-5. `final_gerekli_puan` deterministik aracı
-6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon
+1. İskelet, sağlık uç noktası, compose, CI ✓
+2. Veri modeli, göçler ve demo verisi (seed) ✓
+3. Kimlik doğrulama (JWT, rol, KVKK rızası) ✓
+4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular) ✓
+5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev ✓
+6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü) ✓
 7. Belge yükleme, sürümleme ve indeksleme altyapısı
-8. Asistan altyapısı (RAG modülü YZ ekibinden takılır)
+8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi)
 9. Yönetici istatistikleri
 10. Sözleşme genişletme (transkript, müfredat, sınav takvimi …)
-11. Güvenlik ve performans sertleştirme
+11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)

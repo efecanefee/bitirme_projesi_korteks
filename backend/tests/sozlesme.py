@@ -32,7 +32,9 @@ def _coz(dugum: Any) -> Any:
     if "$ref" in dugum:
         ad = dugum["$ref"].split("/")[-1]
         return _coz(copy.deepcopy(_belge()["components"]["schemas"][ad]))
-    dugum = {k: _coz(v) for k, v in dugum.items()}
+    # Sözleşmedeki YanitKaynagi'nde discriminator'ın mapping'i yok; OpenAPI kuralına göre
+    # değerler şema adı sayılır ve çözülemez. tip değerleri ayrık olduğundan oneOf yeterli.
+    dugum = {k: _coz(v) for k, v in dugum.items() if k != "discriminator"}
     if "allOf" in dugum and all("properties" in p for p in dugum["allOf"]):
         birlesik: dict[str, Any] = {"type": "object", "properties": {}}
         for parca in dugum.pop("allOf"):

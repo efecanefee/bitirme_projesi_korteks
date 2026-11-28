@@ -55,5 +55,7 @@ jobs:
       - name: Demo verisi yüklenir
         run: python -m app.seed && python -m app.seed --sifirla
       - run: pytest -q
+      - name: FOG-07 denetimi (istem kayıtlarında ad/öğrenci no yok)
+        run: python -m app.denetim
       - name: Docker imajı derlenir
         run: docker build -t korteks-backend .

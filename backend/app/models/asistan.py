@@ -74,3 +74,21 @@ class CevaplanamayanSoru(Base):
     en_yuksek_benzerlik: Mapped[float] = mapped_column(default=0.0)
     tekrar: Mapped[int] = mapped_column(default=1, server_default="1")
     cozuldu: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
+
+
+class IstemKaydi(Base):
+    """LLM'e gönderilen her istem (FOG-07 denetimi). İstem, kişisel veri kalkanından geçmiş
+    hâliyle saklanır; kalkanın maskelediği öğe sayısı ayrıca tutulur."""
+
+    __tablename__ = "istem_kaydi"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sohbet_mesaji_id: Mapped[int | None] = mapped_column(
+        sa.ForeignKey("sohbet_mesaji.id", ondelete="SET NULL"), index=True
+    )
+    saglayici: Mapped[str] = mapped_column(sa.String(60))
+    istem: Mapped[str] = mapped_column(sa.Text)
+    yanit: Mapped[str | None] = mapped_column(sa.Text)
+    maskelenen: Mapped[int] = mapped_column(default=0, server_default="0")
+    sure_ms: Mapped[int | None]
+    tarih: Mapped[datetime] = mapped_column(default=simdi, server_default=sa.func.now(), index=True)

@@ -10,7 +10,7 @@ from app.models.akademik import (
     DuyuruOkundu,
     Etkinlik,
 )
-from app.models.asistan import CevaplanamayanSoru, Sohbet, SohbetMesaji
+from app.models.asistan import CevaplanamayanSoru, IstemKaydi, Sohbet, SohbetMesaji
 from app.models.base import Base
 from app.models.belge import Belge, BelgeParcasi
 from app.models.kullanici import Kullanici, Riza
@@ -35,6 +35,7 @@ __all__ = [
     "Duyuru",
     "DuyuruOkundu",
     "Etkinlik",
+    "IstemKaydi",
     "Kullanici",
     "Riza",
     "SenkronLog",

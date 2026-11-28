@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     belge_azami_mb: int = Field(default=20, ge=1, le=100)
     # Embedding modülü (YZ ekibi): "paket.modul:Sinif"; boşsa embedding'siz indeksleme
     gomucu: str | None = None
+    # Asistan (FG-07..09): YZ modülü "paket.modul:Sinif"; boşsa kural tabanlı yer tutucu
+    asistan: str | None = None
+    asistan_zaman_asimi_sn: float = Field(default=25, gt=0)
+    # Yer tutucu belge aramasında "bulunamadı" eşiği (sorudaki köklerin parçada geçen oranı)
+    benzerlik_esigi: float = Field(default=0.4, ge=0, le=1)
+    # Maliyet sınırı (rapor Tablo 1, ekonomik): öğrenci başına dakikada soru
+    asistan_dakika_siniri: int = Field(default=20, ge=1)
     # Kaba kuvvet koruması: pencere içinde e-posta+IP başına başarısız giriş sınırı
     giris_deneme_siniri: int = 5
     giris_deneme_penceresi_sn: int = 900

@@ -34,6 +34,7 @@ from app.models.enums import BelgeTur, IndeksDurumu, KaynakSistem, Rol, SenkronD
 from app.rag import depo
 from app.rag.indeksleme import indeksle
 from app.rag.metin import MIME
+from app.services.asistan import normal_soru
 from app.sync.calistirici import senkronize
 
 DONEM = v.DONEM
@@ -139,12 +140,6 @@ async def yukle(session: AsyncSession, simdi: datetime | None = None) -> None:
             )  # fmt: skip
         )
     await session.commit()
-
-
-def normal_soru(soru: str) -> str:
-    """Tekrarları birleştirmek için: Türkçe küçük harf, tek boşluk, sondaki noktalama yok."""
-    kucuk = soru.replace("I", "ı").replace("İ", "i").lower()
-    return " ".join(kucuk.split()).rstrip("?!. ")
 
 
 # (başlık, tür, sürüm, aktif, gün, ders kodu)

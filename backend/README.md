@@ -161,6 +161,46 @@ OBS / Pusula / PSG ──► bağlayıcı ──► SenkronPaketi ──► senk
   parçalar embedding'siz yazılır, Türkçe tam metin araması yine çalışır.
 - **Demo belgeleri** de bu hattan geçer: metin depoya TXT olarak yazılıp indekslenir.
 
+## Asistan (FG-07..12, FOG-07)
+
+| Uç nokta | Not |
+|---|---|
+| `POST /asistan/mesajlar` | `soru` (≤1000), `sohbet_id?`, `ders_kodu?`. Geçerli KVKK onayı gerekir (403); öğrenci başına dakikada 20 soru (429); asistan 25 sn'de yanıt vermezse 503 |
+| `GET /asistan/sohbetler`, `GET /asistan/sohbetler/{id}/mesajlar` | Yalnızca kendi sohbetleri; başkasınınki 404 |
+| `POST /asistan/mesajlar/{id}/geri-bildirim` | `deger`: -1 / 1 (FG-11) |
+
+**YZ modülünü takmak (Ahmet):** `app/asistan/arayuz.py`
+
+```python
+class BenimAsistanim:
+    async def yanitla(self, soru: str, baglam: AsistanBaglami) -> YanitTaslagi: ...
+```
+
+`ASISTAN=paket.modul:Sinif` ile takılır; tanımlı değilse **kural tabanlı yer tutucu**
+(`app/asistan/kural_tabanli.py`, istemcideki sahte asistanla aynı akış, LLM yok) çalışır.
+`baglam` öğrencinin adını/numarasını içermez; sunduğu her şey oturumdaki öğrenciyle sınırlıdır:
+
+| Bağlam | Ne verir |
+|---|---|
+| `dersler`, `ders_kodu`, `simdi` | Aktif dönem dersleri (kod, ad); soru bir ders sayfasından geldiyse kodu |
+| `final_gerekli_puan(kod)` | FG-09 aracı (adımlar ve formülle) |
+| `kalan_devamsizlik(kod?)` | Kullanılan/kalan hak, `guvenli` / `son_hak` / `doldu` |
+| `yaklasan_etkinlikler(gun=7)`, `sinavlar()` | PSG sınavları ve Pusula ödevleri |
+| `belge_ara(sorgu, k=5)` | Aktif, indeksi hazır belgelerde arama; benzerlik 0–1 (yer tutucu: Türkçe tam metin + gömücü takılıysa vektör) |
+| `llm(istem, cagir, saglayici)` | LLM çağrısı **buradan** yapılır: istem kişisel veri kalkanından geçer ve `istem_kaydi`'na yazılır |
+
+`YanitTaslagi.kaynaklar` sözleşmedeki `YanitKaynagi` biçiminde olmalı (`belge`,
+`kisisel_veri`, `arac`); uymazsa yanıt kaydedilmez, öğrenciye 502 döner.
+
+- **Bulunamadı (FG-08, FG-12):** `niyet=bulunamadi` yanıtlar `cevaplanamayan_soru`'ya yazılır;
+  aynı soru (normalize) tekrar gelince sayaç artar, çözüldü işareti kalkar. Yönetici paneline
+  gideceği için soru kişisel veri kalkanından geçirilerek saklanır.
+- **KVKK:** sohbet değerlendirme izni kapalıysa mesaj `degerlendirmeye_dahil=false` işaretlenir.
+- **FOG-07:** kalkan (`app/asistan/kalkan.py`) öğrencinin adını/soyadını (Türkçe büyük-küçük
+  harf ve eklerle), numarasını, e-postasını ve genel 10–11 haneli numara/e-posta kalıplarını
+  maskeler. `python -m app.denetim` tüm istem kayıtlarını tüm kullanıcıların kimliklerine karşı
+  tarar ve temiz oranını yazar; ihlal varsa çıkış kodu 1 (CI'da çalışır).
+
 ## Veri modeli
 
 | Tablo | Not |
@@ -174,6 +214,7 @@ OBS / Pusula / PSG ──► bağlayıcı ──► SenkronPaketi ──► senk
 | `senkron_log` | Her senkronizasyon çalışması: durum, hata, eklenen/güncellenen/silinen/atlanan (FOG-09) |
 | `belge`, `belge_parcasi` | Sürümlü RAG belgeleri; aynı başlığın tek aktif sürümü olur. Parçada `embedding vector(1024)` (HNSW, kosinüs) ve Türkçe tam metin `arama tsvector` (GIN) |
 | `sohbet`, `sohbet_mesaji` | Asistan geçmişi; `kaynaklar` JSONB (sözleşmedeki `YanitKaynagi[]`) |
+| `istem_kaydi` | LLM'e giden her istem (kalkandan geçmiş hâli, maskelenen öğe sayısı) — FOG-07 denetimi |
 | `akademik_donem`, `akademik_takvim` | Dönem başlangıcı/hafta sayısı ve takvim olayları (kayıt, ara sınav, final, tatil…) (FG-02) |
 | `cevaplanamayan_soru` | FG-12; aynı soru (normalize edilmiş) tekrar gelirse `tekrar` artar |
 
@@ -201,7 +242,6 @@ bunlara göre güncellenmeli (İP-9):
 | Anahtar kelime araması `rank_bm25` | `BELGE_PARCASI.arama` (Türkçe `tsvector`) da hazır | Hangisinin kullanılacağına RAG hattında (İP-5) karar verilir |
 
 Rapordan sunucu tarafına düşen ve sonraki adımlarda yapılacak işler:
-FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
 FOG-01 Locust yük testi (100 kullanıcı, p95 ≤ 2 sn) · FOG-06 HTTPS ve OWASP ZAP taraması ·
 FG-13 hatırlatmalar (isteğe bağlı).
 
@@ -217,6 +257,8 @@ app/
   schemas/        Pydantic şemaları (sözleşmedeki adlarla)
   services/       İş mantığı (uç noktalardan bağımsız)
   integrations/   Bağlayıcı arayüzü, ortak kayıt tipleri, sentetik OBS/Pusula/PSG
+  asistan/        Asistan arayüzü, bağlam, kişisel veri kalkanı, arama, kural tabanlı yer tutucu
+  denetim.py      FOG-07 istem kaydı denetimi
   rag/            Belge saklama, metin çıkarma, parçalama, indeksleme, Gomucu arayüzü
   sync/           Senkron koşucusu ve kuyruk
   worker.py       arq işçisi (zamanlanmış/elle senkron)
@@ -236,7 +278,7 @@ tests/            pytest
 5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev ✓
 6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü) ✓
 7. Belge yükleme, sürümleme ve indeksleme altyapısı ✓
-8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi)
+8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi) ✓
 9. Yönetici istatistikleri
 10. Sözleşme genişletme (transkript, müfredat, sınav takvimi …)
 11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)

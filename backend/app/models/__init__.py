@@ -14,13 +14,16 @@ from app.models.asistan import CevaplanamayanSoru, Sohbet, SohbetMesaji
 from app.models.base import Base
 from app.models.belge import Belge, BelgeParcasi
 from app.models.kullanici import Kullanici, Riza
+from app.models.kurum import Bolum, Danisman
 from app.models.senkron import SenkronLog
 
 __all__ = [
     "Base",
     "Belge",
     "BelgeParcasi",
+    "Bolum",
     "CevaplanamayanSoru",
+    "Danisman",
     "Degerlendirme",
     "Ders",
     "DersKaydi",

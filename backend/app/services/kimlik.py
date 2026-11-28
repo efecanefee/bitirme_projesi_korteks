@@ -27,7 +27,7 @@ def kullanici_semasi(k: Kullanici) -> sema.Kullanici:
         ad_soyad=k.ad_soyad,
         e_posta=k.e_posta,
         rol=k.rol,
-        bolum=k.bolum,
+        bolum=k.bolum.ad if k.bolum else None,
         sinif=k.sinif,
         riza=sema.Riza.model_validate(son) if son else None,
     )

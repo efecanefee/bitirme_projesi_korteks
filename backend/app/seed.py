@@ -22,7 +22,9 @@ from app.models import (
     Base,
     Belge,
     BelgeParcasi,
+    Bolum,
     CevaplanamayanSoru,
+    Danisman,
     Degerlendirme,
     Ders,
     DersKaydi,
@@ -161,17 +163,41 @@ async def yukle(session: AsyncSession, simdi: datetime | None = None) -> None:
     s = Saat(simdi or datetime.now(UTC))
     son = s.son_senkron
 
+    # ---------- Bölüm ve danışman (OBS) ----------
+    bolum = Bolum(
+        ad="Bilgisayar Mühendisliği",
+        program="Bilgisayar Mühendisliği (Türkçe)",
+        fakulte="Mühendislik-Mimarlık Fakültesi",
+        yerleske="Ayazağa – Maslak Yerleşkesi",
+        kaynak_sistem=OBS,
+        dis_kimlik="bolum:BM",
+        son_senkron=son(OBS),
+    )
+    # Kurgusal kişi; gerçek bir öğretim elemanının bilgisi kullanılmaz
+    danisman = Danisman(
+        bolum=bolum,
+        unvan="Dr. Öğr. Üyesi",
+        ad_soyad="Elif Arslan",
+        e_posta="elif.arslan@beykent.edu.tr",
+        ofis="Ayazağa Yerleşkesi, B Blok Kat: 3, Oda: B-314",
+        gorusme_saatleri="Salı 14:00–16:00 · Perşembe 10:00–12:00",
+        kaynak_sistem=OBS,
+        dis_kimlik="danisman:EA",
+        son_senkron=son(OBS),
+    )
+    session.add_all([bolum, danisman])
+
     # ---------- Kullanıcılar ----------
     deniz = Kullanici(
         e_posta=DEMO_HESAPLARI["ogrenci"][0], sifre_ozeti=sifre_ozeti(DEMO_HESAPLARI["ogrenci"][1]),
         ad_soyad="Deniz Yılmaz", rol=Rol.ogrenci, ogrenci_no="2303022001",
-        bolum="Bilgisayar Müh.", sinif=3,
+        bolum=bolum, danisman=danisman, sinif=3,
     )  # fmt: skip
     # Veri yalıtımı testleri (FG-10) için ikinci öğrenci
     ece = Kullanici(
         e_posta=DEMO_HESAPLARI["ogrenci2"][0], sifre_ozeti=sifre_ozeti(DEMO_HESAPLARI["ogrenci2"][1]),
         ad_soyad="Ece Kaya", rol=Rol.ogrenci, ogrenci_no="2303022047",
-        bolum="Bilgisayar Müh.", sinif=3,
+        bolum=bolum, danisman=danisman, sinif=3,
     )  # fmt: skip
     yonetici = Kullanici(
         e_posta=DEMO_HESAPLARI["yonetici"][0],

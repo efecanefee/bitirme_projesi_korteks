@@ -26,16 +26,16 @@ export function useColorMode(): ColorModeValue {
 export function kayitliTercih(): TemaTercihi {
   try {
     const v = localStorage.getItem(TEMA_ANAHTARI);
-    return v === 'light' || v === 'dark' ? v : 'sistem';
+    // İlk açılış açık temayla olur; "Sistem" yalnızca kullanıcı seçerse cihaz ayarını izler
+    return v === 'dark' || v === 'sistem' ? v : 'light';
   } catch {
-    return 'sistem';
+    return 'light';
   }
 }
 
 export function tercihiKaydet(t: TemaTercihi) {
   try {
-    if (t === 'sistem') localStorage.removeItem(TEMA_ANAHTARI);
-    else localStorage.setItem(TEMA_ANAHTARI, t);
+    localStorage.setItem(TEMA_ANAHTARI, t);
   } catch {
     /* gizli sekme vb.: tercih yalnızca bu oturumda geçerli olur */
   }

@@ -64,7 +64,8 @@ for (const yol of SAYFALAR) {
 }
 
 test('koyu tema panel WCAG 2.1 AA', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
+  // Varsayılan tema açık; koyu tema kullanıcının seçimiyle gelir
+  await page.addInitScript(() => localStorage.setItem('korteks.tema', 'dark'));
   await ogrenciGirisi(page);
   await page.waitForLoadState('networkidle');
   await tara(page);

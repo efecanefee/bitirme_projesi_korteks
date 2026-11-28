@@ -49,13 +49,13 @@ describe('Korti maskotu', () => {
 describe('paneldeki Korti kartı ve sağ alttaki düğme', () => {
   it('kart açıkken panelde düğme yok; küçültünce düğme çıkar, düğme kartı geri açar', async () => {
     kur('/', <KortiCard yaklasan={[]} />);
-    expect(screen.queryByRole('button', { name: 'Korti kartını aç' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "Korti'yi aç" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Korti kartını küçült' }));
     expect(useKortiStore.getState().kartKapali).toBe(true);
     expect(JSON.parse(localStorage.getItem('korteks.korti')!).state.kartKapali).toBe(true);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Korti kartını aç' }));
+    await userEvent.click(screen.getByRole('button', { name: "Korti'yi aç" }));
     expect(useKortiStore.getState().kartKapali).toBe(false);
   });
 

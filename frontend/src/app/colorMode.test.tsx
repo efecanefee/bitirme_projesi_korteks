@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useTheme } from '@mui/material';
@@ -23,8 +23,11 @@ function kur() {
 describe('açık/koyu tema', () => {
   afterEach(() => localStorage.clear());
 
-  it('kayıtlı tercih yoksa cihaz ayarına uyar (testte açık)', () => {
+  it('kayıtlı tercih yoksa cihaz koyu olsa bile açık temayla başlar', () => {
+    const asil = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((q: string) => ({ matches: q.includes('dark'), media: q, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
     kur();
+    window.matchMedia = asil;
     expect(screen.getByTestId('mod')).toHaveTextContent('light');
     expect(screen.getByRole('button', { name: 'Koyu temaya geç' })).toHaveAttribute('aria-pressed', 'false');
   });

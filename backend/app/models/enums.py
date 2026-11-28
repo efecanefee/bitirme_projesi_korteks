@@ -66,3 +66,16 @@ class Niyet(StrEnum):
     kisisel = "kisisel"
     karma = "karma"
     bulunamadi = "bulunamadi"
+
+
+class TakvimTur(StrEnum):
+    ders_kaydi = "ders_kaydi"
+    ders_baslangic = "ders_baslangic"
+    ekle_birak = "ekle_birak"
+    ara_sinav = "ara_sinav"
+    mazeret = "mazeret"
+    ders_bitis = "ders_bitis"
+    final = "final"
+    butunleme = "butunleme"
+    tatil = "tatil"
+    diger = "diger"

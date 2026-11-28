@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     kvkk_surumleri: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["taslak-2026-11"]
     )
+    # Üniversitenin saat dilimi: "bugünkü dersler", dönem haftası
+    saat_dilimi: str = "Europe/Istanbul"
+    # GNO ağırlığı: akts (YÖK'te yaygın) veya kredi
+    gno_agirligi: Literal["akts", "kredi"] = "akts"
     # Kaba kuvvet koruması: pencere içinde e-posta+IP başına başarısız giriş sınırı
     giris_deneme_siniri: int = 5
     giris_deneme_penceresi_sn: int = 900

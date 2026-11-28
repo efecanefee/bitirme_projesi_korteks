@@ -8,7 +8,8 @@ COPY pyproject.toml ./
 RUN mkdir app && touch app/__init__.py && pip install . && rm -rf app
 
 COPY . .
-RUN pip install --no-deps . && useradd --system --uid 1000 korteks
+RUN pip install --no-deps . && useradd --system --uid 1000 korteks \
+    && mkdir -p /app/veri/belgeler && chown -R korteks /app/veri
 USER korteks
 
 EXPOSE 8000

@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.enums import KaynakSistem, SenkronDurum
+from app.models.enums import BelgeTur, IndeksDurumu, KaynakSistem, SenkronDurum
 
 
 class SenkronLog(BaseModel):
@@ -16,3 +16,19 @@ class SenkronLog(BaseModel):
     bitis: datetime | None
     durum: SenkronDurum
     hata: str | None
+
+
+class Belge(BaseModel):
+    id: int
+    ders_id: int | None
+    baslik: str
+    tur: BelgeTur
+    surum: int
+    aktif_mi: bool
+    yukleme_tarihi: datetime
+    parca_sayisi: int
+    indeks_durumu: IndeksDurumu
+
+
+class BelgeGuncelleme(BaseModel):
+    aktif_mi: bool

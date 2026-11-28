@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     senkron_kipi: Literal["kuyruk", "aninda"] = "kuyruk"
     # Sentetik bağlayıcıda kesinti benzetimi (FOG-09 demosu): 0–1 arası hata olasılığı
     sentetik_hata_orani: float = Field(default=0.0, ge=0, le=1)
+    # Belgeler (FG-06)
+    belge_dizini: str = "/app/veri/belgeler"
+    belge_azami_mb: int = Field(default=20, ge=1, le=100)
+    # Embedding modülü (YZ ekibi): "paket.modul:Sinif"; boşsa embedding'siz indeksleme
+    gomucu: str | None = None
     # Kaba kuvvet koruması: pencere içinde e-posta+IP başına başarısız giriş sınırı
     giris_deneme_siniri: int = 5
     giris_deneme_penceresi_sn: int = 900

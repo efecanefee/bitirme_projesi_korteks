@@ -1,0 +1,53 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: korteks
+          POSTGRES_PASSWORD: korteks
+          POSTGRES_DB: korteks
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U korteks -d korteks"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://korteks:korteks@localhost:5432/korteks
+      REDIS_URL: redis://localhost:6379/0
+      ENTEGRASYON: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e '.[dev]'
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy app
+      - name: Göçler (ileri, geri, ileri)
+        run: alembic upgrade head && alembic downgrade base && alembic upgrade head
+      - run: pytest -q
+      - name: Docker imajı derlenir
+        run: docker build -t korteks-backend .

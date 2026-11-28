@@ -1,12 +1,17 @@
 """Yönetici uç noktaları (yalnızca rol=yonetici; aksi hâlde 403)."""
 
+from typing import Annotated
+
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
 from app.api.deps import Oturum, Yonetici
+from app.config import get_settings
 from app.models import SenkronLog
-from app.models.enums import KaynakSistem
+from app.models.enums import BelgeTur, KaynakSistem
+from app.rag.metin import DosyaHatasi
 from app.schemas import yonetici as sema
+from app.services import belgeler as belge_servisi
 from app.sync import kuyruk
 
 router = APIRouter(prefix="/yonetici", tags=["yonetici"])
@@ -43,3 +48,67 @@ async def senkron_baslat(sistem: KaynakSistem, k: Yonetici, oturum: Oturum) -> S
             f"{sistem.value} için senkronizasyon zaten çalışıyor. Bitince tekrar dene.",
         )
     return await kuyruk.baslat(oturum, sistem, baslatan_id=k.id)
+
+
+# ---------- Belgeler (FG-06) ----------
+
+_OKUMA_PARCASI = 1024 * 1024
+
+
+async def _sinirli_oku(dosya: UploadFile) -> bytes:
+    """Dosyayı parça parça okur; sınırı aşarsa tamamını belleğe almadan 413 verir."""
+    sinir = get_settings().belge_azami_mb * 1024 * 1024
+    parcalar, toplam = [], 0
+    while parca := await dosya.read(_OKUMA_PARCASI):
+        toplam += len(parca)
+        if toplam > sinir:
+            raise HTTPException(
+                status.HTTP_413_CONTENT_TOO_LARGE,
+                f"Dosya en fazla {get_settings().belge_azami_mb} MB olabilir.",
+            )
+        parcalar.append(parca)
+    return b"".join(parcalar)
+
+
+@router.get("/belgeler", response_model=list[sema.Belge], summary="Belgeler (tüm sürümler)")
+async def belgeler(_: Yonetici, oturum: Oturum) -> list[sema.Belge]:
+    return await belge_servisi.listele(oturum)
+
+
+@router.post(
+    "/belgeler",
+    response_model=sema.Belge,
+    status_code=status.HTTP_201_CREATED,
+    summary="Belge yükle (FG-06). Aynı başlık yeni sürüm olur; indeksleme arka planda.",
+)
+async def belge_yukle(
+    k: Yonetici,
+    oturum: Oturum,
+    dosya: Annotated[UploadFile, File(description="PDF, DOCX veya TXT; en fazla 20 MB")],
+    baslik: Annotated[str, Form(min_length=1, max_length=200)],
+    tur: Annotated[BelgeTur, Form()],
+) -> sema.Belge:
+    baslik = " ".join(baslik.split())
+    if not baslik:
+        raise HTTPException(422, "Başlık boş olamaz.")
+    icerik = await _sinirli_oku(dosya)
+    try:
+        belge = await belge_servisi.yukle(
+            oturum, icerik=icerik, dosya_adi=dosya.filename or "", baslik=baslik, tur=tur,
+            yukleyen_id=k.id,
+        )  # fmt: skip
+    except DosyaHatasi as e:
+        raise HTTPException(422, str(e)) from e
+    except belge_servisi.BelgeCakismasi as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+    await belge_servisi.indekslemeyi_baslat(oturum, belge.id)
+    return await belge_servisi.getir(oturum, belge.id)
+
+
+@router.patch("/belgeler/{belge_id}", response_model=sema.Belge, summary="Sürümü aktif/pasif yap")
+async def belge_guncelle(
+    belge_id: int, istek: sema.BelgeGuncelleme, _: Yonetici, oturum: Oturum
+) -> sema.Belge:
+    if await belge_servisi.aktiflik(oturum, belge_id, istek.aktif_mi) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Belge bulunamadı.")
+    return await belge_servisi.getir(oturum, belge_id)

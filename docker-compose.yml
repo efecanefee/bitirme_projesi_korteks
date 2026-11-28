@@ -9,6 +9,8 @@ x-sunucu-ortami: &sunucu-ortami
   # Senkron (İP-3): sentetik bağlayıcılar, 30 dk'da bir; kesinti benzetimi için 0–1
   SENKRON_ARALIGI_DK: ${SENKRON_ARALIGI_DK:-30}
   SENTETIK_HATA_ORANI: ${SENTETIK_HATA_ORANI:-0}
+  # Embedding modülü (YZ ekibi), ör. "korteks_yz.gomucu:BgeM3"; boşsa embedding'siz indeksleme
+  GOMUCU: ${GOMUCU:-}
 
 services:
   frontend:
@@ -27,6 +29,8 @@ services:
       DEMO_VERISI: ${DEMO_VERISI:-1}
     ports:
       - "8000:8000"
+    volumes:
+      - belgeler:/app/veri
     depends_on:
       db:
         condition: service_healthy
@@ -39,6 +43,9 @@ services:
     command: ["arq", "app.worker.WorkerAyarlari"]
     environment:
       <<: *sunucu-ortami
+    # Yüklenen dosyayı backend yazar, işçi okuyup indeksler
+    volumes:
+      - belgeler:/app/veri
     depends_on:
       backend:
         condition: service_healthy
@@ -76,3 +83,4 @@ services:
 
 volumes:
   pgdata:
+  belgeler:

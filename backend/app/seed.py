@@ -11,7 +11,6 @@ günlüğünü doğrudan yazar. İçerik istemcinin sahte veri servisiyle aynıd
 
 import argparse
 import asyncio
-import hashlib
 from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
@@ -24,7 +23,6 @@ from app.integrations.sentetik import veri as v
 from app.models import (
     Base,
     Belge,
-    BelgeParcasi,
     CevaplanamayanSoru,
     Ders,
     Duyuru,
@@ -33,6 +31,9 @@ from app.models import (
     SenkronLog,
 )
 from app.models.enums import BelgeTur, IndeksDurumu, KaynakSistem, Rol, SenkronDurum
+from app.rag import depo
+from app.rag.indeksleme import indeksle
+from app.rag.metin import MIME
 from app.sync.calistirici import senkronize
 
 DONEM = v.DONEM
@@ -146,7 +147,7 @@ def normal_soru(soru: str) -> str:
     return " ".join(kucuk.split()).rstrip("?!. ")
 
 
-# (başlık, tür, sürüm, aktif, gün, parça sayısı, ders kodu)
+# (başlık, tür, sürüm, aktif, gün, ders kodu)
 BELGELER: list[tuple[str, BelgeTur, int, bool, int, str | None]] = [
     ("Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği", BelgeTur.yonetmelik, 2, False, -400, None),
     ("Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği", BelgeTur.yonetmelik, 3, True, -40, None),
@@ -157,48 +158,69 @@ BELGELER: list[tuple[str, BelgeTur, int, bool, int, str | None]] = [
 ]  # fmt: skip
 
 
+_YONETMELIK = [
+    "ÖN LİSANS VE LİSANS EĞİTİM-ÖĞRETİM YÖNETMELİĞİ",
+    "Madde 18 – Öğrenciler teorik derslerin en az %70’ine devam etmek zorundadır. Devam koşulunu sağlamayan öğrenci o dersin final ve bütünleme sınavlarına giremez.",
+    "Madde 22 – Bir dersten başarılı sayılmak için dönem sonu notunun en az 60 olması gerekir. Dönem sonu notu ara sınav, ödev ve final notlarının izlencede belirtilen ağırlıklarla toplanmasıyla bulunur.",
+    "Madde 24 – Haklı ve geçerli mazeret nedeniyle sınava giremeyen öğrenciye, mazeretinin ilgili yönetim kurulunca kabulü hâlinde mazeret sınavı hakkı verilir. Sağlık raporu, birinci derece yakının vefatı ve üniversiteyi resmî olarak temsil haklı mazeret sayılır. Başvuru sınav tarihinden itibaren 5 iş günü içinde belgeyle birlikte dilekçeyle yapılır.",
+    "Madde 25 – Final sınavına girme hakkı kazanıp dersten başarısız olan veya final sınavına girmeyen öğrenciler bütünleme sınavına girebilir. Bütünleme notu final notunun yerine geçer.",
+]
+
+
+def _belge_metinleri(s: v.Saat) -> dict[tuple[str, int], str]:
+    """(başlık, sürüm) → TXT içeriği. Madde başlıkları satır başında: parçalayıcı maddeyi tanır."""
+    return {
+        ("Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği", 2): "\n".join(_YONETMELIK[:4]),
+        ("Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği", 3): "\n".join(_YONETMELIK),
+        ("2026–2027 Akademik Takvim", 1): (
+            "Güz dönemi yarıyıl sonu (final) sınavları 4–17 Ocak 2027, bütünleme sınavları 25–31 Ocak 2027 tarihleri arasında yapılır.\n"
+            "Bahar dönemi ders kayıtları 2–6 Şubat 2027 tarihleri arasında OBS üzerinden yapılır; danışman onayları 9 Şubat 2027’ye kadar tamamlanır."
+        ),
+        ("Sınav Uygulama Yönergesi", 2): (
+            "Madde 9 – Öğrenciler sınava öğrenci kimlik kartı ile girer. Sınavın ilk 15 dakikasından sonra sınav salonuna öğrenci alınmaz."
+        ),
+        ("MAT301 Ders İzlencesi", 1): (
+            "MAT301 Olasılık ve İstatistik ders izlencesi. Değerlendirme: ara sınav %40, final sınavı %60. "
+            "Teorik derslere en az %70 devam zorunludur. Haftalık konular: olasılık aksiyomları, koşullu olasılık, "
+            "rastgele değişkenler, beklenen değer, temel dağılımlar, merkezi limit teoremi, tahmin ve hipotez testi."
+        ),
+        ("Mazeret Sınavı Duyurusu", 1): (
+            f"Güz dönemi ara sınav mazeret başvuruları {v.gun_ay(s.g(6))} tarihine kadar Öğrenci İşleri’ne dilekçeyle yapılır."
+        ),
+    }
+
+
 async def _belgeler(session: AsyncSession, s: v.Saat, yonetici: Kullanici) -> None:
+    """Demo belgeleri gerçek yükleme hattından geçer: dosya depoya yazılır, sonra indekslenir.
+
+    Embedding boştur; YZ modülü (GOMUCU) takılınca belgeler yeniden indekslenir.
+    """
     dersler = {
         kod: i
         for kod, i in (
             await session.execute(sa.select(Ders.kod, Ders.id).where(Ders.donem == DONEM))
         ).all()
     }
-    kayit: dict[str, Belge] = {}
+    metinler = _belge_metinleri(s)
+    kimlikler = []
     for baslik, tur, surum, aktif, gun, ders_kodu in BELGELER:
-        ozet = hashlib.sha256(f"{baslik}:{surum}".encode()).hexdigest()
+        icerik = metinler[(baslik, surum)].encode()
+        yol, ozet = depo.kaydet(icerik, "txt")
         b = Belge(
             baslik=baslik, tur=tur, surum=surum, aktif_mi=aktif, yukleme_tarihi=s.g(gun),
             ders_id=dersler[ders_kodu] if ders_kodu else None,
-            indeks_durumu=IndeksDurumu.hazir, dosya_adi=f"{tur.value}-v{surum}.pdf",
-            mime_turu="application/pdf", boyut_bayt=0, sha256=ozet,
-            depolama_yolu=f"demo/{ozet}.pdf", yukleyen_id=yonetici.id,
+            indeks_durumu=IndeksDurumu.bekliyor, dosya_adi=f"{tur.value}-v{surum}.txt",
+            mime_turu=MIME["txt"], boyut_bayt=len(icerik), sha256=ozet, depolama_yolu=yol,
+            yukleyen_id=yonetici.id,
         )  # fmt: skip
-        if aktif:
-            kayit[baslik] = b
         session.add(b)
-
-    yonetmelik = kayit["Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği"]
-    takvim = kayit["2026–2027 Akademik Takvim"]
-    yonerge = kayit["Sınav Uygulama Yönergesi"]
-    mazeret = kayit["Mazeret Sınavı Duyurusu"]
-    # Embedding boş: YZ modülü (Gomucu) hazır olunca yeniden indekslenir
-    parcalar: list[tuple[Belge, str | None, str | None, str]] = [
-        (yonetmelik, "Madde 24", "14", "Madde 24 – Haklı ve geçerli mazeret nedeniyle sınava giremeyen öğrenciye, mazeretinin ilgili yönetim kurulunca kabulü hâlinde mazeret sınavı hakkı verilir. Sağlık raporu, birinci derece yakının vefatı ve üniversiteyi resmî olarak temsil haklı mazeret sayılır. Başvuru sınav tarihinden itibaren 5 iş günü içinde belgeyle birlikte dilekçeyle yapılır."),
-        (yonetmelik, "Madde 22", "13", "Madde 22 – Bir dersten başarılı sayılmak için dönem sonu notunun en az 60 olması gerekir. Dönem sonu notu ara sınav, ödev ve final notlarının izlencede belirtilen ağırlıklarla toplanmasıyla bulunur."),
-        (yonetmelik, "Madde 25", "15", "Madde 25 – Final sınavına girme hakkı kazanıp dersten başarısız olan veya final sınavına girmeyen öğrenciler bütünleme sınavına girebilir. Bütünleme notu final notunun yerine geçer."),
-        (yonetmelik, "Madde 18", "10", "Madde 18 – Öğrenciler teorik derslerin en az %70’ine devam etmek zorundadır. Devam koşulunu sağlamayan öğrenci o dersin final ve bütünleme sınavlarına giremez."),
-        (takvim, None, "2", "Bahar dönemi ders kayıtları 2–6 Şubat 2027 tarihleri arasında OBS üzerinden yapılır; danışman onayları 9 Şubat 2027’ye kadar tamamlanır."),
-        (takvim, None, "1", "Güz dönemi yarıyıl sonu (final) sınavları 4–17 Ocak 2027, bütünleme sınavları 25–31 Ocak 2027 tarihleri arasında yapılır."),
-        (yonerge, "Madde 9", "4", "Madde 9 – Öğrenciler sınava öğrenci kimlik kartı ile girer. Sınavın ilk 15 dakikasından sonra sınav salonuna öğrenci alınmaz."),
-        (mazeret, None, "1", f"Güz dönemi ara sınav mazeret başvuruları {v.gun_ay(s.g(6))} tarihine kadar Öğrenci İşleri’ne dilekçeyle yapılır."),
-    ]  # fmt: skip
-    sira: dict[str, int] = {}
-    for belge, madde, sayfa, metin in parcalar:
-        sira[belge.baslik] = sira.get(belge.baslik, 0) + 1
-        belge.parcalar.append(
-            BelgeParcasi(sira=sira[belge.baslik], madde=madde, sayfa=sayfa, metin=metin)
-        )
+        await session.flush()
+        kimlikler.append(b.id)
+    await session.commit()
+    for belge_id in kimlikler:
+        belge = await indeksle(session, belge_id)
+        if belge is None or belge.indeks_durumu != IndeksDurumu.hazir:
+            raise RuntimeError(f"Demo belgesi indekslenemedi: {belge and belge.indeks_hatasi}")
 
 
 async def calistir(sifirla_mi: bool) -> str:

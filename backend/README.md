@@ -134,6 +134,33 @@ OBS / Pusula / PSG ──► bağlayıcı ──► SenkronPaketi ──► senk
 - **Kesinti demosu:** `SENTETIK_HATA_ORANI=0.5 docker compose up` ile senkronların yarısı
   hata verir; panel son başarılı veriyi göstermeye devam eder.
 
+## Belgeler (FG-06)
+
+| Uç nokta | Not |
+|---|---|
+| `GET /yonetici/belgeler` | Tüm sürümler, yeniden eskiye; `parca_sayisi` gerçek parça sayısı |
+| `POST /yonetici/belgeler` | `multipart`: `dosya`, `baslik`, `tur`. 201 döner, indeksleme arka planda |
+| `PATCH /yonetici/belgeler/{id}` | `aktif_mi`. Bir sürümü etkinleştirmek aynı başlığın diğerlerini pasife alır |
+
+- **Doğrulama:** tür uzantıyla değil içerikle denetlenir (PDF imzası, DOCX içinde
+  `word/document.xml`, TXT için UTF-8). En fazla 20 MB (`BELGE_AZAMI_MB`); dosya okunurken
+  sınır aşılırsa 413. Aynı dosya zaten aktif sürümse 409.
+- **Sürümleme:** aynı başlık yeni sürüm olur, öncekiler pasife alınır; eşzamanlı yüklemelerde
+  sürüm numarası çakışmasın diye aynı başlığın satırları kilitlenir.
+- **Saklama:** dosyalar içerik özetiyle (sha256) `BELGE_DIZINI` altına yazılır; Docker'da
+  `belgeler` volume'u backend ve işçi arasında paylaşılır.
+- **İndeksleme** (`app/rag/`, işçide `belge_indeksle`): metin çıkarma (pypdf, python-docx) →
+  parçalama → embedding → `belge_parcasi`. Durum: `bekliyor → isleniyor → hazir | hatali`
+  (hata mesajı `indeks_hatasi`'nda; ör. taranmış PDF: OCR kapsam dışı).
+- **Parçalama** (rapor 5.2): her madde ayrı parça (kaynak "Madde 24" diye gösterilebilsin);
+  500 kelimeyi aşan madde cümle sonlarından ~400 kelimelik, 50 kelime örtüşmeli parçalara
+  bölünür; maddesiz metin 300–500 kelimelik parçalara toplanır; parça sayfa bilgisini taşır.
+- **YZ ekibi için takma noktası:** `app/rag/gomucu.py` içindeki `Gomucu` protokolü
+  (`boyut`, `async gom(metinler)`). `GOMUCU=paket.modul:Sinif` ile takılır; boyut
+  `EMBEDDING_BOYUTU` (1024) ile uyuşmazsa indeksleme açık bir hatayla durur. Takılı değilse
+  parçalar embedding'siz yazılır, Türkçe tam metin araması yine çalışır.
+- **Demo belgeleri** de bu hattan geçer: metin depoya TXT olarak yazılıp indekslenir.
+
 ## Veri modeli
 
 | Tablo | Not |
@@ -190,6 +217,7 @@ app/
   schemas/        Pydantic şemaları (sözleşmedeki adlarla)
   services/       İş mantığı (uç noktalardan bağımsız)
   integrations/   Bağlayıcı arayüzü, ortak kayıt tipleri, sentetik OBS/Pusula/PSG
+  rag/            Belge saklama, metin çıkarma, parçalama, indeksleme, Gomucu arayüzü
   sync/           Senkron koşucusu ve kuyruk
   worker.py       arq işçisi (zamanlanmış/elle senkron)
   seed.py         Demo verisi
@@ -207,7 +235,7 @@ tests/            pytest
 4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular) ✓
 5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev ✓
 6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü) ✓
-7. Belge yükleme, sürümleme ve indeksleme altyapısı
+7. Belge yükleme, sürümleme ve indeksleme altyapısı ✓
 8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi)
 9. Yönetici istatistikleri
 10. Sözleşme genişletme (transkript, müfredat, sınav takvimi …)

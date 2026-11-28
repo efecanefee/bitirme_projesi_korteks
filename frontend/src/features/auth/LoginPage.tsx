@@ -16,15 +16,20 @@ import {
   Typography,
 } from '@mui/material';
 import { Eye, EyeOff, GraduationCap, ShieldAlert } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { endpoints } from '@/api/endpoints';
 import { ApiError } from '@/api/client';
 import { BrandLogo } from '@/components/BrandLogo';
 import { KortiMascot } from '@/components/korti/KortiMascot';
+import { onbellekSahibiniAyarla } from '@/app/onbellek';
 import { useAuthStore } from './authStore';
 
 const sema = z.object({
-  e_posta: z.string().trim().min(1, 'E-posta adresini yaz.').email('Geçerli bir e-posta adresi yaz.'),
+  e_posta: z
+    .string()
+    .trim()
+    .min(1, 'E-posta adresini yaz.')
+    .email('Geçerli bir e-posta adresi yaz.'),
   sifre: z.string().min(1, 'Şifreni yaz.'),
 });
 type Form = z.infer<typeof sema>;
@@ -35,6 +40,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const setSession = useAuthStore((s) => s.setSession);
+  const qc = useQueryClient();
   const girisli = useAuthStore((s) => s.isAuthenticated());
   const [goster, setGoster] = useState(false);
 
@@ -45,7 +51,9 @@ export function LoginPage() {
 
   const giris = useMutation({
     mutationFn: endpoints.auth.login,
-    onSuccess: (t) => {
+    onSuccess: async (t) => {
+      // Önbellek başka bir kullanıcıya aitse bellekten ve cihazdan silinir (KVKK)
+      if (await onbellekSahibiniAyarla(t.kullanici.id)) qc.clear();
       setSession(t.access_token, t.expires_in, t.kullanici);
       const hedef = (location.state as { from?: string } | null)?.from;
       navigate(hedef ?? (t.kullanici.rol === 'yonetici' ? '/yonetim' : '/'), { replace: true });
@@ -66,7 +74,15 @@ export function LoginPage() {
   };
 
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', p: 2 }}>
+    <Box
+      sx={{
+        minHeight: '100dvh',
+        display: 'grid',
+        placeItems: 'center',
+        bgcolor: 'background.default',
+        p: 2,
+      }}
+    >
       <Box sx={{ width: '100%', maxWidth: 420 }}>
         <Stack spacing={1} sx={{ alignItems: 'center', mb: 4 }}>
           <KortiMascot state="found" size={128} decorative />
@@ -86,7 +102,9 @@ export function LoginPage() {
 
           {giris.isError && (
             <Alert severity="error" sx={{ mb: 2 }} role="alert">
-              {giris.error instanceof ApiError ? giris.error.message : 'Sunucuya ulaşılamadı. Bağlantını kontrol et.'}
+              {giris.error instanceof ApiError
+                ? giris.error.message
+                : 'Sunucuya ulaşılamadı. Bağlantını kontrol et.'}
             </Alert>
           )}
 
@@ -114,7 +132,11 @@ export function LoginPage() {
                   input: {
                     endAdornment: (
                       <InputAdornment position="end">
-                        <IconButton onClick={() => setGoster((g) => !g)} aria-label={goster ? 'Şifreyi gizle' : 'Şifreyi göster'} edge="end">
+                        <IconButton
+                          onClick={() => setGoster((g) => !g)}
+                          aria-label={goster ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                          edge="end"
+                        >
                           {goster ? <EyeOff size={18} /> : <Eye size={18} />}
                         </IconButton>
                       </InputAdornment>
@@ -122,7 +144,14 @@ export function LoginPage() {
                   },
                 }}
               />
-              <Button type="submit" variant="contained" size="large" loading={giris.isPending} fullWidth sx={{ minHeight: 48 }}>
+              <Button
+                type="submit"
+                variant="contained"
+                size="large"
+                loading={giris.isPending}
+                fullWidth
+                sx={{ minHeight: 48 }}
+              >
                 Giriş yap
               </Button>
             </Stack>
@@ -157,10 +186,22 @@ export function LoginPage() {
                 </Button>
               </Stack>
               <Stack spacing={0.5}>
-                <Link component="button" type="button" variant="caption" onClick={() => demo('deniz.yilmaz@ogr.beykent.edu.tr', 'korteks123')} sx={{ textAlign: 'left' }}>
+                <Link
+                  component="button"
+                  type="button"
+                  variant="caption"
+                  onClick={() => demo('deniz.yilmaz@ogr.beykent.edu.tr', 'korteks123')}
+                  sx={{ textAlign: 'left' }}
+                >
                   Öğrenci: deniz.yilmaz@ogr.beykent.edu.tr
                 </Link>
-                <Link component="button" type="button" variant="caption" onClick={() => demo('yonetici@beykent.edu.tr', 'yonetici123')} sx={{ textAlign: 'left' }}>
+                <Link
+                  component="button"
+                  type="button"
+                  variant="caption"
+                  onClick={() => demo('yonetici@beykent.edu.tr', 'yonetici123')}
+                  sx={{ textAlign: 'left' }}
+                >
                   Yönetici: yonetici@beykent.edu.tr
                 </Link>
               </Stack>
@@ -168,9 +209,15 @@ export function LoginPage() {
           )}
         </Paper>
 
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 3, textAlign: 'center', px: 2 }}>
-          Korteks kaynak sistemlere yalnızca okuma erişimiyle bağlanır ve şifreni saklamaz. Kişisel verilerin
-          6698 sayılı KVKK kapsamında işlenir; adın ve öğrenci numaran yapay zekâ modeline gönderilmez.{' '}
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          component="p"
+          sx={{ mt: 3, textAlign: 'center', px: 2 }}
+        >
+          Korteks kaynak sistemlere yalnızca okuma erişimiyle bağlanır ve şifreni saklamaz. Kişisel
+          verilerin 6698 sayılı KVKK kapsamında işlenir; adın ve öğrenci numaran yapay zekâ modeline
+          gönderilmez.{' '}
           <Link component={RouterLink} to="/kvkk" underline="always" color="inherit">
             Aydınlatma metni
           </Link>

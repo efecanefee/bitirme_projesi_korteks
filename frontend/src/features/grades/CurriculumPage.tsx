@@ -114,7 +114,7 @@ export function CurriculumPage() {
           </Box>
           <Chip label="5. Yarıyıl (3. Sınıf)" color="primary" sx={{ fontWeight: 700 }} />
         </Stack>
-        <LinearProgress variant="buffer" value={50} valueBuffer={62.5} sx={{ height: 10, borderRadius: 999 }} />
+        <LinearProgress variant="buffer" value={50} valueBuffer={62.5} aria-label="Mezuniyet ilerlemesi" sx={{ height: 10, borderRadius: 999 }} />
       </Paper>
 
       <Tabs
@@ -139,7 +139,7 @@ export function CurriculumPage() {
         flush
         action={<SourceTag sistem="OBS" />}
       >
-        <Box sx={{ overflowX: 'auto' }}>
+        <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Müfredat dersleri">
             <TableHead>
               <TableRow>

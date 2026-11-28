@@ -260,7 +260,7 @@ export function TranscriptPage() {
               </Stack>
             }
           >
-            <Box sx={{ overflowX: 'auto' }}>
+            <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
               <Table size="small" aria-label={`${donem.ad} dersleri`}>
                 <TableHead>
                   <TableRow>

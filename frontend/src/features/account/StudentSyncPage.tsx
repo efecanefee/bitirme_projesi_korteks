@@ -130,7 +130,7 @@ export function StudentSyncPage() {
       </Box>
 
       <SectionCard title="Veri Güvenliği ve Salt-Okunur Erişim İlkeleri" flush>
-        <Box sx={{ overflowX: 'auto' }}>
+        <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Veri kaynakları güvenlik tablosu">
             <TableHead>
               <TableRow>

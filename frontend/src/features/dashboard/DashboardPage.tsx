@@ -1,5 +1,6 @@
 import { Link as RouterLink } from 'react-router';
-import { Box, LinearProgress, Link, Stack, Typography } from '@mui/material';
+import { Box, Link, Stack, Typography } from '@mui/material';
+import { DevamHalkasi, SeviyeEtiketi } from '@/components/DevamHalkasi';
 import dayjs from '@/lib/dayjs';
 import { usePanel } from '@/api/queries';
 import { useAuthStore } from '@/features/auth/authStore';
@@ -11,10 +12,11 @@ import { ilkAd, kalanGun, saat, saatTr, selam, sayi, tamGun } from '@/lib/format
 import type { DevamOzeti, PanelOzeti } from '@/api/types';
 import { useKortiStore } from '@/components/korti/kortiStore';
 import { KortiCard } from './KortiCard';
+import { DikkatKarti } from '@/features/notifications/DikkatKarti';
 
 export function SourceLegend() {
   return (
-    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }} data-tur="kaynaklar">
       <SourceTag sistem="OBS" size="md" />
       <SourceTag sistem="PUSULA" size="md" />
       <SourceTag sistem="PSG" size="md" />
@@ -93,21 +95,16 @@ function Upcoming({ liste }: { liste: PanelOzeti['yaklasan'] }) {
 }
 
 export function AttendanceRow({ d, dense }: { d: DevamOzeti; dense?: boolean }) {
-  const oran = Math.min(d.kullanilan / d.sinir, 1);
-  const renk = oran >= 0.75 ? 'warning.main' : 'success.main';
-  const etiket = `${d.ders_adi}: ${d.sinir} devam hakkının ${d.kullanilan} tanesi kullanıldı`;
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(56px, 160px) auto', alignItems: 'center', gap: 2, px: 3, py: dense ? 1.25 : 1.75, borderTop: 1, borderColor: 'divider' }}>
-      <Typography noWrap>{d.ders_adi}</Typography>
-      <LinearProgress
-        variant="determinate"
-        value={oran * 100}
-        aria-label={etiket}
-        sx={{ '& .MuiLinearProgress-bar': { bgcolor: d.kullanilan === 0 ? 'transparent' : renk } }}
-      />
-      <Typography sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: oran >= 0.75 ? 600 : 400, minWidth: 72, textAlign: 'right' }} color={oran >= 0.75 ? 'warning.main' : 'text.primary'}>
-        {d.kullanilan} / {d.sinir} hak
-      </Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 3, py: dense ? 1 : 1.25, borderTop: 1, borderColor: 'divider' }}>
+      <DevamHalkasi kullanilan={d.kullanilan} sinir={d.sinir} ders={d.ders_adi} size={40} />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography noWrap>{d.ders_adi}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          {d.kullanilan} / {d.sinir} hak kullanıldı
+        </Typography>
+      </Box>
+      <SeviyeEtiketi kullanilan={d.kullanilan} sinir={d.sinir} />
     </Box>
   );
 }
@@ -133,6 +130,10 @@ export function DashboardPage() {
       </Box>
 
       {isError && <ErrorState error={error} onRetry={() => void refetch()} />}
+
+      <Box sx={{ mb: 3, '&:empty': { display: 'none' } }}>
+        <DikkatKarti />
+      </Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1.5fr) minmax(380px, 1fr)' }, gap: 3, alignItems: 'start' }}>
         <Stack spacing={3}>

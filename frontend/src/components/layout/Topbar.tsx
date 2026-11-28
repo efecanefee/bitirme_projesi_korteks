@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Avatar,
-  Badge,
   Box,
   Divider,
   IconButton,
-  InputBase,
   ListItemIcon,
   Menu,
   MenuItem,
@@ -15,9 +13,20 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { ArrowLeftRight, Bell, LogOut, Menu as MenuIcon, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  LogOut,
+  Menu as MenuIcon,
+  Moon,
+  Settings,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
 import { useAuthStore } from '@/features/auth/authStore';
-import { useDuyurular } from '@/api/queries';
+import { GlobalArama } from '@/features/search/GlobalArama';
+import { BildirimZili } from '@/features/notifications/BildirimZili';
+import { onbellegiTemizle } from '@/app/onbellek';
+import { useBildirimStore } from '@/features/notifications/bildirimStore';
 import { basHarfler } from '@/lib/format';
 import { endpoints } from '@/api/endpoints';
 import { useQueryClient } from '@tanstack/react-query';
@@ -35,74 +44,13 @@ export function ThemeToggle() {
         aria-pressed={koyu}
         sx={{ border: 1, borderColor: 'divider', width: 44, height: 44 }}
       >
-        {koyu ? <Sun size={20} strokeWidth={1.75} aria-hidden /> : <Moon size={20} strokeWidth={1.75} aria-hidden />}
+        {koyu ? (
+          <Sun size={20} strokeWidth={1.75} aria-hidden />
+        ) : (
+          <Moon size={20} strokeWidth={1.75} aria-hidden />
+        )}
       </IconButton>
     </Tooltip>
-  );
-}
-
-function AskBar() {
-  const navigate = useNavigate();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [deger, setDeger] = useState('');
-
-  useEffect(() => {
-    const kisayol = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', kisayol);
-    return () => window.removeEventListener('keydown', kisayol);
-  }, []);
-
-  const gonder = (e: FormEvent) => {
-    e.preventDefault();
-    const soru = deger.trim();
-    if (!soru) return;
-    setDeger('');
-    inputRef.current?.blur();
-    navigate(`/asistan?soru=${encodeURIComponent(soru)}`);
-  };
-
-  return (
-    <Box
-      component="form"
-      role="search"
-      onSubmit={gonder}
-      sx={{
-        flex: 1,
-        maxWidth: 880,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1.5,
-        px: 2,
-        height: 44,
-        borderRadius: 999,
-        border: 1,
-        borderColor: 'divider',
-        bgcolor: 'yuzeyIkincil',
-        transition: 'border-color .15s, background-color .15s',
-        '&:focus-within': { borderColor: 'primary.main', bgcolor: 'background.paper' },
-      }}
-    >
-      <Box component={Search} size={18} aria-hidden sx={{ color: 'text.secondary', flexShrink: 0 }} />
-      <InputBase
-        inputRef={inputRef}
-        value={deger}
-        onChange={(e) => setDeger(e.target.value)}
-        placeholder="Korteks'e sor: Finalden kaç almam gerekiyor?"
-        inputProps={{ 'aria-label': "Korteks'e soru sor", maxLength: 1000 }}
-        sx={{ flex: 1, fontSize: '0.9375rem' }}
-      />
-      <Box
-        component="kbd"
-        sx={{ display: { xs: 'none', md: 'block' }, fontFamily: 'inherit', fontSize: 12, color: 'text.secondary', border: 1, borderColor: 'divider', borderRadius: 1, px: 0.75, py: 0.25, bgcolor: 'background.paper' }}
-      >
-        Ctrl K
-      </Box>
-    </Box>
   );
 }
 
@@ -114,8 +62,6 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const kullanici = useAuthStore((s) => s.kullanici);
   const setSession = useAuthStore((s) => s.setSession);
   const logout = useAuthStore((s) => s.logout);
-  const { data: duyurular } = useDuyurular();
-  const okunmamis = duyurular?.filter((d) => !d.okundu).length ?? 0;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   const cikis = async () => {
@@ -126,12 +72,15 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       /* sunucu yanıt vermese de yerel oturum kapatılır */
     }
     logout();
+    useBildirimStore.getState().temizle();
     qc.clear();
+    void onbellegiTemizle();
     navigate('/giris', { replace: true });
   };
 
   const rolDegistir = async () => {
-    const hedefEposta = kullanici?.rol === 'yonetici' ? 'deniz.yilmaz@ogr.beykent.edu.tr' : 'yonetici@beykent.edu.tr';
+    const hedefEposta =
+      kullanici?.rol === 'yonetici' ? 'deniz.yilmaz@ogr.beykent.edu.tr' : 'yonetici@beykent.edu.tr';
     const hedefSifre = kullanici?.rol === 'yonetici' ? 'korteks123' : 'yonetici123';
     try {
       const t = await endpoints.auth.login({ e_posta: hedefEposta, sifre: hedefSifre });
@@ -144,7 +93,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   };
 
   if (!kullanici) return null;
-  const alt = kullanici.rol === 'yonetici' ? 'Yönetici' : `${kullanici.bolum} · ${kullanici.sinif}. sınıf`;
+  const alt =
+    kullanici.rol === 'yonetici' ? 'Yönetici' : `${kullanici.bolum} · ${kullanici.sinif}. sınıf`;
 
   return (
     <Box
@@ -168,13 +118,21 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           <MenuIcon size={22} />
         </IconButton>
       )}
-      {kullanici.rol === 'ogrenci' ? <AskBar /> : <Box sx={{ flex: 1 }} />}
+      {kullanici.rol === 'ogrenci' ? <GlobalArama /> : <Box sx={{ flex: 1 }} />}
       <Box sx={{ ml: 'auto !important', display: 'flex', alignItems: 'center', gap: 1 }}>
         {import.meta.env.VITE_USE_MOCKS === 'true' && (
-          <Tooltip title={kullanici.rol === 'yonetici' ? 'Öğrenci paneline hızlı geç' : 'Admin paneline hızlı geç'}>
+          <Tooltip
+            title={
+              kullanici.rol === 'yonetici'
+                ? 'Öğrenci paneline hızlı geç'
+                : 'Admin paneline hızlı geç'
+            }
+          >
             <IconButton
               onClick={rolDegistir}
-              aria-label={kullanici.rol === 'yonetici' ? 'Öğrenci paneline geç' : 'Admin paneline geç'}
+              aria-label={
+                kullanici.rol === 'yonetici' ? 'Öğrenci paneline geç' : 'Admin paneline geç'
+              }
               sx={{
                 border: 1,
                 borderColor: 'divider',
@@ -196,28 +154,40 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         )}
         <ThemeToggle />
       </Box>
-      {kullanici.rol === 'ogrenci' && (
-        <IconButton
-          aria-label={okunmamis ? `Duyurular, ${okunmamis} okunmamış` : 'Duyurular'}
-          onClick={() => navigate('/duyurular')}
-          sx={{ border: 1, borderColor: 'divider', width: 44, height: 44 }}
-        >
-          <Badge variant="dot" color="primary" invisible={!okunmamis} overlap="circular">
-            <Bell size={20} strokeWidth={1.75} />
-          </Badge>
-        </IconButton>
-      )}
+      {kullanici.rol === 'ogrenci' && <BildirimZili />}
       <Box
         component="button"
         type="button"
         onClick={(e) => setAnchor(e.currentTarget)}
         aria-haspopup="menu"
-        aria-label="Hesap menüsü"
-        sx={{ display: 'flex', alignItems: 'center', gap: 1.5, border: 0, bgcolor: 'transparent', cursor: 'pointer', p: 0.5, borderRadius: 2, font: 'inherit', color: 'inherit', textAlign: 'left' }}
+        data-tur="hesap"
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5,
+          border: 0,
+          bgcolor: 'transparent',
+          cursor: 'pointer',
+          p: 0.5,
+          borderRadius: 2,
+          font: 'inherit',
+          color: 'inherit',
+          textAlign: 'left',
+        }}
       >
-        <Avatar sx={{ width: 44, height: 44, bgcolor: 'secondary.main', color: 'secondary.contrastText', fontWeight: 700, fontSize: '1rem' }}>
+        <Avatar
+          sx={{
+            width: 44,
+            height: 44,
+            bgcolor: 'secondary.main',
+            color: 'secondary.contrastText',
+            fontWeight: 700,
+            fontSize: '1rem',
+          }}
+        >
           {basHarfler(kullanici.ad_soyad)}
         </Avatar>
+        {!masaustu && <span className="sr-only"> Hesap menüsü, {kullanici.ad_soyad}</span>}
         {masaustu && (
           <Box>
             <Typography sx={{ fontWeight: 600, lineHeight: 1.2 }}>{kullanici.ad_soyad}</Typography>
@@ -227,7 +197,13 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           </Box>
         )}
       </Box>
-      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+      <Menu
+        anchorEl={anchor}
+        open={!!anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
         <Box sx={{ px: 2, py: 1 }}>
           <Typography sx={{ fontWeight: 600 }}>{kullanici.ad_soyad}</Typography>
           <Typography variant="body2" color="text.secondary">
@@ -235,6 +211,17 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           </Typography>
         </Box>
         <Divider />
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
+            navigate('/ayarlar');
+          }}
+        >
+          <ListItemIcon>
+            <Settings size={18} />
+          </ListItemIcon>
+          Ayarlar
+        </MenuItem>
         <MenuItem
           onClick={() => {
             setAnchor(null);

@@ -201,7 +201,7 @@ export function AssignmentsPage() {
       </Box>
 
       <SectionCard title="Ödev ve Proje Listesi" flush action={<SourceTag sistem="PUSULA" />}>
-        <Box sx={{ overflowX: 'auto' }}>
+        <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Ödevler tablosu">
             <TableHead>
               <TableRow>

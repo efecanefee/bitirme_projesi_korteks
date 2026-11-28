@@ -95,7 +95,7 @@ export function OnlineExamsPage() {
       </Box>
 
       <SectionCard title="Sanal Sınıf Video Kayıtları Arşivi" flush action={<SourceTag sistem="PUSULA" />}>
-        <Box sx={{ overflowX: 'auto' }}>
+        <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Sanal sınıf kayıtları tablosu">
             <TableHead>
               <TableRow>

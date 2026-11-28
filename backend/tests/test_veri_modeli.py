@@ -40,6 +40,14 @@ async def test_demo_verisi_sahte_servisle_ayni(oturum: AsyncSession) -> None:
     assert await _say(oturum, Kullanici) == 3
     assert await _say(oturum, Ders) == 5
     assert await _say(oturum, Etkinlik) == 13
+    # ER: KULLANICI.bolum_id, danisman_id
+    deniz_k = await oturum.scalar(sa.select(Kullanici).where(Kullanici.ogrenci_no == "2303022001"))
+    assert (
+        deniz_k is not None
+        and deniz_k.bolum is not None
+        and deniz_k.bolum.ad == "Bilgisayar Mühendisliği"
+    )
+    assert deniz_k.danisman_id is not None
     # Deniz: 14 değerlendirme, 5 ders × 8 hafta yoklama
     deniz = await oturum.scalar(sa.select(Kullanici).where(Kullanici.ogrenci_no == "2303022001"))
     assert deniz is not None

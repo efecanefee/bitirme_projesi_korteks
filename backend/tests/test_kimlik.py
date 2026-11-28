@@ -45,7 +45,7 @@ async def test_giris_sozlesmedeki_yaniti_doner(istemci: AsyncClient) -> None:
         "ad_soyad": "Deniz Yılmaz",
         "e_posta": "deniz.yilmaz@ogr.beykent.edu.tr",
         "rol": "ogrenci",
-        "bolum": "Bilgisayar Müh.",
+        "bolum": "Bilgisayar Mühendisliği",
         "sinif": 3,
         "riza": None,
     }

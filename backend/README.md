@@ -76,6 +76,7 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 
 | Tablo | Not |
 |---|---|
+| `bolum`, `danisman` | ER'deki `KULLANICI.bolum_id`, `danisman_id`. OBS'den gelir; danışman sisteme giriş yapmaz |
 | `kullanici`, `riza` | Rol (`ogrenci`/`yonetici`), bcrypt şifre özeti. KVKK onayları geçmişiyle tutulur; güncel olan en sonuncusudur |
 | `ders`, `ders_oturumu` | Ders ortaktır; haftalık program derse bağlıdır |
 | `ders_kaydi` | Öğrenci ↔ ders. Öğrenci verisi her zaman bunun üzerinden süzülür (FG-10) |
@@ -91,6 +92,27 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 - Enum'lar yerel PG enum değil `VARCHAR + CHECK`'tir; yeni değer eklemek tek satırlık göçtür.
 - **YZ ekibi için:** embedding boyutu `app/models/belge.py` içindeki `EMBEDDING_BOYUTU` (1024). Farklı
   boyutlu bir model seçilirse yeni göç gerekir; demo parçalarının `embedding` alanı boştur.
+
+## Ara rapora uyum
+
+Ara rapordaki (11.11.2026) ön tasarımdan bilinçli farklar. Final raporunda ER diyagramı (Şekil 3)
+bunlara göre güncellenmeli (İP-9):
+
+| Raporda | Uygulamada | Gerekçe |
+|---|---|---|
+| Duyurular `ETKINLIK` içinde (`tur=duyuru`) | Ayrı `DUYURU` + `DUYURU_OKUNDU` | API sözleşmesinde yayınlayan, özet ve öğrenci başına okundu bilgisi var |
+| `SOHBET_MESAJI.kullanici_id` | `SOHBET` → `SOHBET_MESAJI` | Sohbet geçmişi ekranı (FG-11) sohbet başlıkları ister |
+| — | `RIZA` | KVKK aydınlatma/rıza geçmişi (Tablo 1, R4) |
+| — | `DERS_OTURUMU` | Haftalık ders programı, bugünkü dersler (FG-04) |
+| — | `CEVAPLANAMAYAN_SORU` | FG-12 yönetici takibi |
+| `DERS` | + `gecme_notu`, `final_alt_siniri` | Bölüm 5.3: ders bazında parametre |
+| Anahtar kelime araması `rank_bm25` | `BELGE_PARCASI.arama` (Türkçe `tsvector`) da hazır | Hangisinin kullanılacağına RAG hattında (İP-5) karar verilir |
+
+Rapordan sunucu tarafına düşen ve sonraki adımlarda yapılacak işler:
+FG-02 akademik takvim (OBS) · FG-03 PSG sınav türü · FG-09 üç araç (final için gereken puan,
+kalan devamsızlık, yaklaşan sınav/ödev) · FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
+FOG-01 Locust yük testi (100 kullanıcı, p95 ≤ 2 sn) · FOG-06 HTTPS ve OWASP ZAP taraması ·
+FG-13 hatırlatmalar (isteğe bağlı).
 
 ## Klasör yapısı
 
@@ -116,10 +138,10 @@ tests/            pytest
 2. Veri modeli, göçler ve demo verisi (seed) ✓
 3. Kimlik doğrulama (JWT, rol, KVKK rızası) ✓
 4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular)
-5. `final_gerekli_puan` deterministik aracı
-6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon
+5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev
+6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü)
 7. Belge yükleme, sürümleme ve indeksleme altyapısı
-8. Asistan altyapısı (RAG modülü YZ ekibinden takılır)
+8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi)
 9. Yönetici istatistikleri
 10. Sözleşme genişletme (transkript, müfredat, sınav takvimi …)
-11. Güvenlik ve performans sertleştirme
+11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)

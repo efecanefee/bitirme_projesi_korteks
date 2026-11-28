@@ -41,4 +41,4 @@ Danışman: Dr. Öğr. Üyesi Ayşe Kale
 
 - Gereksinim analizi ve ön tasarım tamamlandı.
 - İstemci: tüm ekranlar sahte veri servisiyle çalışıyor (İP-4, İP-7 arayüz kısmı); API sözleşmesi `docs/openapi.yaml`.
-- Sunucu: iskelet, veri modeli (16 tablo, pgvector + Türkçe tam metin), göçler, demo verisi ve CI hazır; `docker compose up --build` DB, Redis ve sunucuyu demo verisiyle ayağa kaldırır.
+- Sunucu: iskelet, veri modeli (16 tablo, pgvector + Türkçe tam metin), göçler, demo verisi, kimlik doğrulama (JWT, KVKK rızası) ve CI hazır; `docker compose up --build` DB, Redis ve sunucuyu demo verisiyle ayağa kaldırır.

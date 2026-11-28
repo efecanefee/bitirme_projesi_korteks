@@ -57,6 +57,21 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 | `GET /api/v1/saglik` | Canlılık: süreç ayakta (Docker HEALTHCHECK bunu kullanır) |
 | `GET /api/v1/saglik/hazir` | Hazırlık: veritabanı ve Redis erişilebilir mi; değilse 503 |
 
+## Kimlik doğrulama
+
+| Uç nokta | Not |
+|---|---|
+| `POST /auth/login` | E-posta büyük/küçük harf ve boşluk duyarsız. Yanlış şifre ile olmayan hesap aynı yanıtı verir (ve aynı sürede). E-posta+IP başına 15 dk'da 5 hatalı denemeden sonra 429 |
+| `GET /auth/me` | Oturumdaki kullanıcı + güncel KVKK rızası |
+| `POST /auth/logout` | Belirteç süresi dolana kadar Redis'te iptal listesine alınır; her durumda 204 |
+| `PUT /auth/riza` | Yalnızca `KVKK_SURUMLERI` içindeki metin sürümleri kabul edilir; her değişiklik yeni satır (geçmiş korunur) |
+
+- JWT (HS256), 8 saat; içinde `sub`, `rol`, `jti`, `exp`. Her istekte kullanıcı DB'den okunur:
+  pasife alınan hesabın belirteci hemen geçersizleşir.
+- Uç noktalarda yetki: `AktifKullanici`, `Ogrenci`, `Yonetici` bağımlılıkları (`app/api/deps.py`).
+  Yanıtlar: 401 `"Oturum süresi doldu, tekrar giriş yap."`, 403 `"Bu işlem için yetkin yok."`
+- `ORTAM=uretim` iken varsayılan/kısa `JWT_SECRET` veya `BCRYPT_TURU < 12` ile sunucu açılmaz.
+
 ## Veri modeli
 
 | Tablo | Not |
@@ -85,8 +100,11 @@ app/
   config.py       Ortam değişkenleri (bkz. .env.example)
   db.py           Asenkron SQLAlchemy motoru ve oturum bağımlılığı
   models/         ER diyagramı tabloları (enums.py: sözleşmedeki enum değerleri)
-  core/           Güvenlik (şifre özeti; JWT kimlik adımında)
+  core/           Güvenlik (bcrypt, JWT), Redis istemcisi
+  schemas/        Pydantic şemaları (sözleşmedeki adlarla)
+  services/       İş mantığı (uç noktalardan bağımsız)
   seed.py         Demo verisi
+  api/deps.py     Ortak bağımlılıklar (oturum, rol)
   api/v1/         Uç noktalar
 alembic/          Şema göçleri
 tests/            pytest
@@ -96,7 +114,7 @@ tests/            pytest
 
 1. İskelet, sağlık uç noktası, compose, CI ✓
 2. Veri modeli, göçler ve demo verisi (seed) ✓
-3. Kimlik doğrulama (JWT, rol, KVKK rızası)
+3. Kimlik doğrulama (JWT, rol, KVKK rızası) ✓
 4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular)
 5. `final_gerekli_puan` deterministik aracı
 6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon

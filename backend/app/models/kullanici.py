@@ -22,7 +22,9 @@ class Kullanici(Base):
     olusturma: Mapped[datetime] = mapped_column(default=simdi, server_default=sa.func.now())
 
     rizalar: Mapped[list["Riza"]] = relationship(
-        back_populates="kullanici", order_by="Riza.tarih.desc()", cascade="all, delete-orphan"
+        back_populates="kullanici",
+        order_by="(Riza.tarih.desc(), Riza.id.desc())",
+        cascade="all, delete-orphan",
     )
 
     __table_args__ = (

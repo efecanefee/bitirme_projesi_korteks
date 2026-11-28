@@ -1,8 +1,11 @@
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+# Yalnızca geliştirme içindir; ORTAM=uretim iken kabul edilmez
+GELISTIRME_ANAHTARI = "gelistirme-icin-degistir-bu-anahtar-gizli-degil"
 
 
 class Settings(BaseSettings):
@@ -10,19 +13,42 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # uretim: güvensiz varsayılanlarla açılmayı reddeder
+    ortam: Literal["gelistirme", "uretim"] = "gelistirme"
     database_url: str = "postgresql+psycopg://korteks:korteks@localhost:5432/korteks"
     redis_url: str = "redis://localhost:6379/0"
-    jwt_secret: str = "gelistirme-icin-degistir"
+    jwt_secret: str = GELISTIRME_ANAHTARI
     jwt_expires_minutes: int = 480
+    # bcrypt maliyeti; testlerde hız için düşürülür, üretimde en az 12
+    bcrypt_turu: int = Field(default=12, ge=4, le=16)
+    # Kabul edilen KVKK aydınlatma metni sürümleri; ilki günceldir
+    # (istemci: frontend/src/features/legal/kvkkMetni.ts → KVKK_SURUM)
+    kvkk_surumleri: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["taslak-2026-11"]
+    )
+    # Kaba kuvvet koruması: pencere içinde e-posta+IP başına başarısız giriş sınırı
+    giris_deneme_siniri: int = 5
+    giris_deneme_penceresi_sn: int = 900
     # Virgülle ayrılmış liste: "http://localhost:5173,http://127.0.0.1:5173"
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "kvkk_surumleri", mode="before")
     @classmethod
     def _virgulle_ayir(cls, value: object) -> object:
         if isinstance(value, str):
             return [o.strip() for o in value.split(",") if o.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _uretim_denetimi(self) -> Self:
+        # HS256 için en az 32 bayt (RFC 7518 §3.2)
+        if len(self.jwt_secret.encode()) < 32:
+            raise ValueError("JWT_SECRET en az 32 bayt olmalı.")
+        if self.ortam == "uretim" and self.jwt_secret == GELISTIRME_ANAHTARI:
+            raise ValueError("Üretimde JWT_SECRET ayarlanmalı (varsayılan anahtar kullanılamaz).")
+        if self.ortam == "uretim" and self.bcrypt_turu < 12:
+            raise ValueError("Üretimde BCRYPT_TURU en az 12 olmalı.")
+        return self
 
 
 @lru_cache

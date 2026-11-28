@@ -237,6 +237,6 @@ tests/            pytest
 6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü) ✓
 7. Belge yükleme, sürümleme ve indeksleme altyapısı ✓
 8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi)
-9. Yönetici istatistikleri
+9. Yönetici istatistikleri ✓
 10. Sözleşme genişletme (transkript, müfredat, sınav takvimi …)
 11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)

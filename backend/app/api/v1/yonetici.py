@@ -7,11 +7,12 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
 from app.api.deps import Oturum, Yonetici
 from app.config import get_settings
-from app.models import SenkronLog
+from app.models import CevaplanamayanSoru, SenkronLog
 from app.models.enums import BelgeTur, KaynakSistem
 from app.rag.metin import DosyaHatasi
 from app.schemas import yonetici as sema
 from app.services import belgeler as belge_servisi
+from app.services import istatistik as istatistik_servisi
 from app.sync import kuyruk
 
 router = APIRouter(prefix="/yonetici", tags=["yonetici"])
@@ -112,3 +113,46 @@ async def belge_guncelle(
     if await belge_servisi.aktiflik(oturum, belge_id, istek.aktif_mi) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Belge bulunamadı.")
     return await belge_servisi.getir(oturum, belge_id)
+
+
+# ---------- Cevaplanamayan sorular ve istatistik (FG-12) ----------
+
+
+@router.get(
+    "/cevaplanamayan",
+    response_model=list[sema.CevaplanamayanSoru],
+    summary="Bulunamadı yanıtı verilen sorular (çözülmemişler ve sık tekrarlananlar önce)",
+)
+async def cevaplanamayan(_: Yonetici, oturum: Oturum) -> list[CevaplanamayanSoru]:
+    return list(
+        (
+            await oturum.scalars(
+                sa.select(CevaplanamayanSoru).order_by(
+                    CevaplanamayanSoru.cozuldu,
+                    CevaplanamayanSoru.tekrar.desc(),
+                    CevaplanamayanSoru.tarih.desc(),
+                )
+            )
+        ).all()
+    )
+
+
+@router.patch(
+    "/cevaplanamayan/{soru_id}",
+    response_model=sema.CevaplanamayanSoru,
+    summary="Çözüldü işaretle",
+)
+async def cevaplanamayan_guncelle(
+    soru_id: int, istek: sema.CevaplanamayanGuncelleme, _: Yonetici, oturum: Oturum
+) -> CevaplanamayanSoru:
+    kayit = await oturum.get(CevaplanamayanSoru, soru_id)
+    if kayit is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Kayıt bulunamadı.")
+    kayit.cozuldu = istek.cozuldu
+    await oturum.commit()
+    return kayit
+
+
+@router.get("/istatistik", response_model=sema.YoneticiIstatistik, summary="Son 14 gün (FG-12)")
+async def istatistik(_: Yonetici, oturum: Oturum) -> sema.YoneticiIstatistik:
+    return await istatistik_servisi.hesapla(oturum)

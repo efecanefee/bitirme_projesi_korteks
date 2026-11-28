@@ -7,6 +7,16 @@ interface KortiArayuzState {
   /** Paneldeki Korti kartı küçültüldü mü */
   kartKapali: boolean;
   setKartKapali: (kapali: boolean) => void;
+  /** Her sayfada açılan küçük Korti penceresi */
+  pencereAcik: boolean;
+  /** Pencerede sürmekte olan sohbet; asistan sayfasına taşınınca aynı sohbet açılır */
+  pencereSohbetId: number | null;
+  /** Pencere açılınca gönderilecek soru (pop-up'lardaki "Korti'ye sor" çipleri) */
+  bekleyenSoru: { soru: string; ders_kodu: string | null } | null;
+  setPencereAcik: (acik: boolean) => void;
+  setPencereSohbetId: (id: number | null) => void;
+  korteSor: (soru: string, ders_kodu?: string | null) => void;
+  bekleyeniAl: () => { soru: string; ders_kodu: string | null } | null;
 }
 
 /**
@@ -15,11 +25,27 @@ interface KortiArayuzState {
  */
 export const useKortiStore = create<KortiArayuzState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       kartKapali: false,
       setKartKapali: (kartKapali) => set({ kartKapali }),
+      pencereAcik: false,
+      pencereSohbetId: null,
+      bekleyenSoru: null,
+      setPencereAcik: (pencereAcik) => set({ pencereAcik }),
+      setPencereSohbetId: (pencereSohbetId) => set({ pencereSohbetId }),
+      korteSor: (soru, ders_kodu = null) => set({ pencereAcik: true, bekleyenSoru: { soru, ders_kodu } }),
+      bekleyeniAl: () => {
+        const b = get().bekleyenSoru;
+        if (b) set({ bekleyenSoru: null });
+        return b;
+      },
     }),
-    { name: 'korteks.korti', storage: createJSONStorage(() => localStorage) },
+    {
+      name: 'korteks.korti',
+      storage: createJSONStorage(() => localStorage),
+      // Yalnızca kart tercihi kalıcıdır; pencere ve sohbet kimliği sayfa yenilenince sıfırlanır
+      partialize: (s) => ({ kartKapali: s.kartKapali }),
+    },
   ),
 );
 

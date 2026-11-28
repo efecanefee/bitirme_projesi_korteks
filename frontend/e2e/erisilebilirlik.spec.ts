@@ -94,3 +94,14 @@ test('Korti penceresi WCAG 2.1 AA', async ({ page }) => {
   await expect(pencere.getByText('Korti yanıtı:')).toBeAttached();
   await tara(page);
 });
+
+test('panel ve takvim pop-up\'ları WCAG 2.1 AA', async ({ page }) => {
+  await ogrenciGirisi(page);
+  await page.getByRole('region', { name: 'Yaklaşan sınav ve ödevler' }).getByRole('button').first().click();
+  await expect(page.getByRole('link', { name: /Takvimde aç/ })).toBeVisible();
+  await tara(page);
+  await page.getByRole('link', { name: /Takvimde aç/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Takvim' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await tara(page);
+});

@@ -35,6 +35,7 @@ jobs:
       DATABASE_URL: postgresql+psycopg://korteks:korteks@localhost:5432/korteks
       REDIS_URL: redis://localhost:6379/0
       ENTEGRASYON: '1'
+      BELGE_DIZINI: ${{ runner.temp }}/belgeler
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

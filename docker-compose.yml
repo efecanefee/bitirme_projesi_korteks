@@ -15,7 +15,7 @@ services:
       DATABASE_URL: postgresql+psycopg://korteks:korteks@db:5432/korteks
       REDIS_URL: redis://redis:6379/0
       # Üretimde .env ile değiştirilmeli
-      JWT_SECRET: ${JWT_SECRET:-gelistirme-icin-degistir}
+      JWT_SECRET: ${JWT_SECRET:-gelistirme-icin-degistir-bu-anahtar-gizli-degil}
       # Boş veritabanına demo hesapları ve sentetik veri yükler (üretimde 0)
       DEMO_VERISI: ${DEMO_VERISI:-1}
     ports:

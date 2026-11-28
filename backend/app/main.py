@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -11,6 +12,10 @@ _VARSAYILAN_MESAJLAR = {
     404: "Aradığın kaynak bulunamadı.",
     405: "Bu işlem bu adreste desteklenmiyor.",
 }
+
+
+# Doğrulama hatası konumundaki bölüm adları (alan adı değil)
+_KONUMLAR = {"body", "query", "path", "header", "cookie"}
 
 
 def create_app() -> FastAPI:
@@ -38,6 +43,19 @@ def create_app() -> FastAPI:
         if not isinstance(detail, str) or detail in {"Not Found", "Method Not Allowed"}:
             detail = _VARSAYILAN_MESAJLAR.get(exc.status_code, "İstek işlenemedi.")
         return JSONResponse({"detail": detail}, status_code=exc.status_code, headers=exc.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def dogrulama_hatasi(_: Request, exc: RequestValidationError) -> JSONResponse:
+        # Sözleşme detail'i metin ister; hangi alanın hatalı olduğu da yazılır
+        alanlar = sorted(
+            {
+                str(e["loc"][-1])
+                for e in exc.errors()
+                if e.get("loc") and e["loc"][-1] not in _KONUMLAR
+            }
+        )
+        ek = f" ({', '.join(alanlar)})" if alanlar else ""
+        return JSONResponse({"detail": f"Gönderilen bilgiler geçersiz{ek}."}, status_code=422)
 
     app.include_router(api_router)
     return app

@@ -1,10 +1,37 @@
 """ER diyagramı tabloları. Alembic otomatik üretim için tüm modeller buradan içe aktarılır."""
 
-from sqlalchemy.orm import DeclarativeBase
+from app.models.akademik import (
+    Degerlendirme,
+    Ders,
+    DersKaydi,
+    DersOturumu,
+    Devamsizlik,
+    Duyuru,
+    DuyuruOkundu,
+    Etkinlik,
+)
+from app.models.asistan import CevaplanamayanSoru, Sohbet, SohbetMesaji
+from app.models.base import Base
+from app.models.belge import Belge, BelgeParcasi
+from app.models.kullanici import Kullanici, Riza
+from app.models.senkron import SenkronLog
 
-
-class Base(DeclarativeBase):
-    pass
-
-
-__all__ = ["Base"]
+__all__ = [
+    "Base",
+    "Belge",
+    "BelgeParcasi",
+    "CevaplanamayanSoru",
+    "Degerlendirme",
+    "Ders",
+    "DersKaydi",
+    "DersOturumu",
+    "Devamsizlik",
+    "Duyuru",
+    "DuyuruOkundu",
+    "Etkinlik",
+    "Kullanici",
+    "Riza",
+    "SenkronLog",
+    "Sohbet",
+    "SohbetMesaji",
+]

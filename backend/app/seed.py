@@ -19,6 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import sifre_ozeti
 from app.db import get_engine, get_sessionmaker
 from app.models import (
+    AkademikDonem,
+    AkademikTakvimOlayi,
     Base,
     Belge,
     BelgeParcasi,
@@ -46,6 +48,7 @@ from app.models.enums import (
     KaynakSistem,
     Rol,
     SenkronDurum,
+    TakvimTur,
 )
 
 TZ = ZoneInfo("Europe/Istanbul")
@@ -206,11 +209,14 @@ async def yukle(session: AsyncSession, simdi: datetime | None = None) -> None:
     )  # fmt: skip
     session.add_all([deniz, ece, yonetici])
 
+    # ---------- Akademik dönemler ve takvim (OBS, FG-02) ----------
+    await _akademik_takvim(session, s)
+
     # ---------- Dersler ve program (OBS) ----------
     dersler: dict[str, Ders] = {}
     for kod, ad, kredi, hoca, program in DERSLER:
         d = Ders(
-            kod=kod, ad=ad, kredi=kredi, donem=DONEM, ogretim_elemani=hoca,
+            kod=kod, ad=ad, kredi=kredi, akts=6, donem=DONEM, ogretim_elemani=hoca,
             devam_siniri=4, gecme_notu=60, final_alt_siniri=None,
             kaynak_sistem=OBS, dis_kimlik=f"ders:{kod}:{DONEM}", son_senkron=son(OBS),
         )  # fmt: skip
@@ -271,6 +277,34 @@ async def yukle(session: AsyncSession, simdi: datetime | None = None) -> None:
                     dis_kimlik=f"yoklama:2303022001:{kod}:{hafta}",
                     son_senkron=son(OBS),
                 )  # fmt: skip
+            )
+
+    # Geçmiş dönemler (transkript, GNO)
+    for donem_ad, dersler_ in GECMIS_DONEMLER:
+        for kod, ad, kredi, akts, harf in dersler_:
+            d = Ders(
+                kod=kod,
+                ad=ad,
+                kredi=kredi,
+                akts=akts,
+                donem=donem_ad,
+                ogretim_elemani="Belirtilmemiş",
+                devam_siniri=4,
+                gecme_notu=60,
+                kaynak_sistem=OBS,
+                dis_kimlik=f"ders:{kod}:{donem_ad}",
+                son_senkron=son(OBS),
+            )
+            session.add(
+                DersKaydi(
+                    ders=d,
+                    ogrenci_id=deniz.id,
+                    durum=DersKaydiDurum.gecti,
+                    harf_notu=harf,
+                    kaynak_sistem=OBS,
+                    dis_kimlik=f"kayit:2303022001:{kod}",
+                    son_senkron=son(OBS),
+                )
             )
 
     # İkinci öğrenci: yalnızca BİL303, farklı notlarla
@@ -385,6 +419,108 @@ def normal_soru(soru: str) -> str:
     """Tekrarları birleştirmek için: Türkçe küçük harf, tek boşluk, sondaki noktalama yok."""
     kucuk = soru.replace("I", "ı").replace("İ", "i").lower()
     return " ".join(kucuk.split()).rstrip("?!. ")
+
+
+# Deniz'in geçmiş dönemleri: (dönem, [(kod, ad, kredi, AKTS, harf notu)])
+GECMIS_DONEMLER: list[tuple[str, list[tuple[str, str, int, int, str]]]] = [
+    ("2024–2025 Güz", [
+        ("BİL101", "Bilgisayar Mühendisliğine Giriş", 3, 5, "AA"),
+        ("BİL103", "Algoritma ve Programlama I", 4, 6, "BA"),
+        ("MAT101", "Matematik I (Calculus I)", 4, 6, "CB"),
+        ("FİZ101", "Fizik I", 4, 6, "BB"),
+        ("TÜR101", "Türk Dili I", 2, 2, "AA"),
+        ("İNG101", "İngilizce I", 3, 5, "CC"),
+    ]),
+    ("2024–2025 Bahar", [
+        ("BİL102", "Algoritma ve Programlama II (OOP)", 4, 6, "AA"),
+        ("BİL104", "Ayrık Matematik", 3, 5, "BA"),
+        ("MAT102", "Matematik II (Calculus II)", 4, 6, "BB"),
+        ("FİZ102", "Fizik II", 4, 6, "CB"),
+        ("MAT104", "Lineer Cebir", 3, 5, "BB"),
+        ("TÜR102", "Türk Dili II", 2, 2, "AA"),
+    ]),
+    ("2025–2026 Güz", [
+        ("BİL201", "Veri Yapıları", 4, 6, "BA"),
+        ("BİL203", "Sayısal Tasarım ve Mantık Devreleri", 4, 6, "BB"),
+        ("BİL205", "Nesneye Yönelik Programlama", 3, 6, "AA"),
+        ("MAT201", "Diferansiyel Denklemler", 4, 6, "CC"),
+        ("ATA201", "Atatürk İlkeleri ve İnkılap Tarihi I", 2, 2, "AA"),
+        ("SEÇ201", "Web Teknolojilerine Giriş", 3, 4, "BB"),
+    ]),
+    ("2025–2026 Bahar", [
+        ("BİL202", "Bilgisayar Mimarisi ve Organizasyonu", 4, 6, "BB"),
+        ("BİL204", "Biçimsel Diller ve Otomata Teorisi", 3, 6, "BA"),
+        ("BİL206", "Programlama Dilleri Prensipleri", 3, 6, "BB"),
+        ("BİL208", "Sayısal Yöntemler", 3, 5, "CB"),
+        ("ATA202", "Atatürk İlkeleri ve İnkılap Tarihi II", 2, 2, "AA"),
+        ("SEÇ202", "Kullanıcı Arayüzü Tasarımı", 3, 5, "AA"),
+    ]),
+]  # fmt: skip
+
+
+async def _akademik_takvim(session: AsyncSession, s: Saat) -> None:
+    """Güncel dönem bugüne göre göreli (aktif hafta = AKTIF_HAFTA); geçmiş dönemler yaklaşık."""
+    b = s.donem_baslangici()
+    son = s.son_senkron(OBS)
+
+    def gun(n: int) -> date:
+        return b + timedelta(days=n)
+
+    guncel = AkademikDonem(
+        ad=DONEM,
+        kisa_ad="Güz dönemi",
+        baslangic=b,
+        bitis=gun(18 * 7 - 1),
+        toplam_hafta=14,
+        kaynak_sistem=OBS,
+        dis_kimlik=f"donem:{DONEM}",
+        son_senkron=son,
+    )
+    # (tür, başlık, başlangıç günü, bitiş günü) — gün 0: 1. haftanın pazartesisi.
+    # Dönem 28 Eylül 2026'da başladığında arayüzdeki akademik takvimle aynı tarihleri verir.
+    mazeret = (s.g(6).date() - b).days
+    olaylar = [
+        (TakvimTur.ders_kaydi, "Güz Yarıyılı Ders Kayıtları ve Danışman Onayları", -7, -1),
+        (TakvimTur.ders_baslangic, "Güz Yarıyılı Derslerinin Başlaması", 0, 0),
+        (TakvimTur.ekle_birak, "Ders Ekleme – Bırakma (Ekle/Sil) Haftası", 7, 11),
+        (TakvimTur.tatil, "29 Ekim Cumhuriyet Bayramı (Resmî Tatil)", 30, 31),
+        (TakvimTur.ara_sinav, "Güz Yarıyılı Ara Sınavları (Vize Haftası)", 8 * 7, 10 * 7 - 3),
+        (TakvimTur.mazeret, "Ara Sınav Mazeret Başvuruları Son Tarihi", mazeret, mazeret),
+        (TakvimTur.ders_bitis, "Güz Yarıyılı Derslerinin Sona Ermesi", 14 * 7 - 4, 14 * 7 - 4),
+        (TakvimTur.final, "Güz Yarıyılı Yarıyıl Sonu (Final) Sınavları", 14 * 7, 16 * 7 - 1),
+        (TakvimTur.butunleme, "Güz Yarıyılı Bütünleme Sınavları", 17 * 7, 18 * 7 - 1),
+    ]  # fmt: skip
+    for i, (tur, baslik, bas, bit) in enumerate(olaylar):
+        guncel.olaylar.append(
+            AkademikTakvimOlayi(
+                tur=tur,
+                baslik=baslik,
+                baslangic=gun(bas),
+                bitis=gun(bit),
+                kaynak_sistem=OBS,
+                dis_kimlik=f"takvim:{DONEM}:{i}",
+                son_senkron=son,
+            )  # fmt: skip
+        )
+    session.add(guncel)
+
+    # Geçmiş dönemler: güz = bir yıl önce aynı hafta, bahar = güzden 20 hafta sonra
+    for i, (ad, _) in enumerate(reversed(GECMIS_DONEMLER)):
+        yil_once = i // 2 + 1
+        bahar = ad.endswith("Bahar")
+        baslangic = b - timedelta(weeks=52 * yil_once) + timedelta(weeks=20 if bahar else 0)
+        session.add(
+            AkademikDonem(
+                ad=ad,
+                kisa_ad="Bahar dönemi" if bahar else "Güz dönemi",
+                baslangic=baslangic,
+                bitis=baslangic + timedelta(weeks=18),
+                toplam_hafta=14,
+                kaynak_sistem=OBS,
+                dis_kimlik=f"donem:{ad}",
+                son_senkron=son,
+            )  # fmt: skip
+        )
 
 
 # (başlık, tür, sürüm, aktif, gün, parça sayısı, ders kodu)

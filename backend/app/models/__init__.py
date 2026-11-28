@@ -16,8 +16,11 @@ from app.models.belge import Belge, BelgeParcasi
 from app.models.kullanici import Kullanici, Riza
 from app.models.kurum import Bolum, Danisman
 from app.models.senkron import SenkronLog
+from app.models.takvim import AkademikDonem, AkademikTakvimOlayi
 
 __all__ = [
+    "AkademikDonem",
+    "AkademikTakvimOlayi",
     "Base",
     "Belge",
     "BelgeParcasi",

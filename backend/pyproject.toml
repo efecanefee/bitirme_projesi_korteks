@@ -25,6 +25,9 @@ dev = [
   "httpx>=0.28",
   "ruff>=0.8",
   "mypy>=1.13",
+  "openapi-schema-validator>=0.6",
+  "pyyaml>=6.0",
+  "types-pyyaml>=6.0",
 ]
 
 [build-system]

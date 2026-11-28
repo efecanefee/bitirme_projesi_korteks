@@ -20,6 +20,7 @@ class Ders(SenkronKaynagi, Base):
     kod: Mapped[str] = mapped_column(sa.String(20))
     ad: Mapped[str] = mapped_column(sa.String(160))
     kredi: Mapped[int] = mapped_column(sa.SmallInteger)
+    akts: Mapped[int | None] = mapped_column(sa.SmallInteger)
     donem: Mapped[str] = mapped_column(sa.String(40))
     ogretim_elemani: Mapped[str] = mapped_column(sa.String(120))
     devam_siniri: Mapped[int] = mapped_column(sa.SmallInteger)

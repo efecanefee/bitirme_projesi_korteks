@@ -72,6 +72,25 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
   Yanıtlar: 401 `"Oturum süresi doldu, tekrar giriş yap."`, 403 `"Bu işlem için yetkin yok."`
 - `ORTAM=uretim` iken varsayılan/kısa `JWT_SECRET` veya `BCRYPT_TURU < 12` ile sunucu açılmaz.
 
+## Öğrenci uç noktaları
+
+| Uç nokta | Erişim | Not |
+|---|---|---|
+| `GET /panel` | öğrenci | Bugünkü dersler (İstanbul saatine göre), en yakın 4 sınav/ödev, devam (en çok kullanılan önce), GNO + son 2 not, son 3 duyuru, dönem/hafta/açıklama |
+| `GET /dersler`, `/notlar`, `/devam` | öğrenci | Yalnızca aktif dönem |
+| `GET /dersler/{kod}` | öğrenci | Aktif dönemde kayıtlı değilse 404 |
+| `GET /etkinlikler?baslangic&bitis[&tur]` | öğrenci | Sınırlar dahil; saat dilimli tarih zorunlu; en fazla 400 gün |
+| `GET /duyurular`, `POST /duyurular/{id}/okundu` | herkes | Derse bağlı duyuru yalnızca o derse kayıtlıya; yönetici genel duyuruları görür. Okundu öğrenci başına |
+| `GET /senkron/ozet` | herkes | Sistem başına son başarılı senkron ve son çalışmanın durumu (FOG-09) |
+
+- **Veri yalıtımı (FG-10):** tüm öğrenci sorguları `app/services/ogrenci.py` içinde ve
+  `DersKaydi.ogrenci_id` ile başlar; testler ikinci öğrenciyle (Ece) doğrular.
+- **Aktif dönem ve hafta** `akademik_donem` / `akademik_takvim` tablolarından hesaplanır.
+- **GNO:** harf notu kesinleşmiş derslerin AKTS ağırlıklı ortalaması (`GNO_AGIRLIGI=kredi` ile
+  kredi ağırlıklı). Katsayısı olmayan notlar (ör. MU) dışarıda kalır.
+- **Sözleşme testi:** `tests/sozlesme.py` yanıtları `docs/openapi.yaml`'a karşı katı doğrular:
+  şemadaki her alan yanıtta olmalı, fazlası olmamalı.
+
 ## Veri modeli
 
 | Tablo | Not |
@@ -85,6 +104,7 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 | `senkron_log` | Her senkronizasyon çalışması (FOG-09) |
 | `belge`, `belge_parcasi` | Sürümlü RAG belgeleri; aynı başlığın tek aktif sürümü olur. Parçada `embedding vector(1024)` (HNSW, kosinüs) ve Türkçe tam metin `arama tsvector` (GIN) |
 | `sohbet`, `sohbet_mesaji` | Asistan geçmişi; `kaynaklar` JSONB (sözleşmedeki `YanitKaynagi[]`) |
+| `akademik_donem`, `akademik_takvim` | Dönem başlangıcı/hafta sayısı ve takvim olayları (kayıt, ara sınav, final, tatil…) (FG-02) |
 | `cevaplanamayan_soru` | FG-12; aynı soru (normalize edilmiş) tekrar gelirse `tekrar` artar |
 
 - Senkronlanan her tabloda `kaynak_sistem`, `dis_kimlik`, `son_senkron` vardır; `(kaynak_sistem, dis_kimlik)`
@@ -105,11 +125,13 @@ bunlara göre güncellenmeli (İP-9):
 | — | `RIZA` | KVKK aydınlatma/rıza geçmişi (Tablo 1, R4) |
 | — | `DERS_OTURUMU` | Haftalık ders programı, bugünkü dersler (FG-04) |
 | — | `CEVAPLANAMAYAN_SORU` | FG-12 yönetici takibi |
+| — | `AKADEMIK_DONEM`, `AKADEMIK_TAKVIM` | FG-02 akademik takvim; panelde dönem/hafta |
+| `DERS` | + `akts` | Transkript ve AKTS ağırlıklı GNO |
 | `DERS` | + `gecme_notu`, `final_alt_siniri` | Bölüm 5.3: ders bazında parametre |
 | Anahtar kelime araması `rank_bm25` | `BELGE_PARCASI.arama` (Türkçe `tsvector`) da hazır | Hangisinin kullanılacağına RAG hattında (İP-5) karar verilir |
 
 Rapordan sunucu tarafına düşen ve sonraki adımlarda yapılacak işler:
-FG-02 akademik takvim (OBS) · FG-03 PSG sınav türü · FG-09 üç araç (final için gereken puan,
+FG-03 PSG sınav türü · FG-09 üç araç (final için gereken puan,
 kalan devamsızlık, yaklaşan sınav/ödev) · FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
 FOG-01 Locust yük testi (100 kullanıcı, p95 ≤ 2 sn) · FOG-06 HTTPS ve OWASP ZAP taraması ·
 FG-13 hatırlatmalar (isteğe bağlı).
@@ -137,7 +159,7 @@ tests/            pytest
 1. İskelet, sağlık uç noktası, compose, CI ✓
 2. Veri modeli, göçler ve demo verisi (seed) ✓
 3. Kimlik doğrulama (JWT, rol, KVKK rızası) ✓
-4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular)
+4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular) ✓
 5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev
 6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü)
 7. Belge yükleme, sürümleme ve indeksleme altyapısı

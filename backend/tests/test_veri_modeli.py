@@ -38,7 +38,11 @@ async def _say(oturum: AsyncSession, model: type) -> int:
 async def test_demo_verisi_sahte_servisle_ayni(oturum: AsyncSession) -> None:
     await _bos_demo(oturum)
     assert await _say(oturum, Kullanici) == 3
-    assert await _say(oturum, Ders) == 5
+    aktif_dersler = await oturum.scalar(
+        sa.select(sa.func.count()).select_from(Ders).where(Ders.donem == seed.DONEM)
+    )
+    assert aktif_dersler == 5
+    assert await _say(oturum, Ders) == 5 + 24  # + 4 geçmiş dönem × 6 ders
     assert await _say(oturum, Etkinlik) == 13
     # ER: KULLANICI.bolum_id, danisman_id
     deniz_k = await oturum.scalar(sa.select(Kullanici).where(Kullanici.ogrenci_no == "2303022001"))

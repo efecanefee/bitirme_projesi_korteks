@@ -16,6 +16,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       # Üretimde .env ile değiştirilmeli
       JWT_SECRET: ${JWT_SECRET:-gelistirme-icin-degistir}
+      # Boş veritabanına demo hesapları ve sentetik veri yükler (üretimde 0)
+      DEMO_VERISI: ${DEMO_VERISI:-1}
     ports:
       - "8000:8000"
     depends_on:

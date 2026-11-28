@@ -91,6 +91,20 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 - **Sözleşme testi:** `tests/sozlesme.py` yanıtları `docs/openapi.yaml`'a karşı katı doğrular:
   şemadaki her alan yanıtta olmalı, fazlası olmamalı.
 
+## Deterministik araçlar (FG-09)
+
+LLM aritmetik yapmaz; hesap `app/services/araclar.py` içinde yapılır, LLM yalnızca sonucu açıklar.
+
+| Araç | Erişim | Not |
+|---|---|---|
+| `final_gerekli_puan` | `GET /araclar/final-gerekli-puan/{kod}` | Rapor 5.3 sözde kodu: `maks((eşik − mevcut) / a_f, alt)`, tavan; >100 ulaşılamaz, ≤0 zaten geçti, final öncesi not yoksa veri_yok. Adımlar ve formül Türkçe biçimli |
+| `kalan_devamsizlik` | servis (asistan) | Katılmadı sayısı; izinli hak yemez. `guvenli` / `son_hak` / `doldu` |
+| `yaklasan_etkinlikler` | servis (asistan) | Önümüzdeki 7 gündeki sınav (PSG) ve ödevler (Pusula) |
+
+- Hesap `Decimal` iledir: kayan noktada `(60 − 60 × 0,3) ÷ 0,7` = 60,00000000000001 çıkar ve
+  tavan 61 olurdu (istemcideki başvuru uygulamasında bu hata vardır); doğrusu 60.
+- Birim testleri istemcideki başvuru testleriyle (`frontend/src/mocks/tools.test.ts`) birebir aynıdır.
+
 ## Veri modeli
 
 | Tablo | Not |
@@ -131,8 +145,7 @@ bunlara göre güncellenmeli (İP-9):
 | Anahtar kelime araması `rank_bm25` | `BELGE_PARCASI.arama` (Türkçe `tsvector`) da hazır | Hangisinin kullanılacağına RAG hattında (İP-5) karar verilir |
 
 Rapordan sunucu tarafına düşen ve sonraki adımlarda yapılacak işler:
-FG-03 PSG sınav türü · FG-09 üç araç (final için gereken puan,
-kalan devamsızlık, yaklaşan sınav/ödev) · FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
+FG-03 PSG sınav türü · FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
 FOG-01 Locust yük testi (100 kullanıcı, p95 ≤ 2 sn) · FOG-06 HTTPS ve OWASP ZAP taraması ·
 FG-13 hatırlatmalar (isteğe bağlı).
 
@@ -160,7 +173,7 @@ tests/            pytest
 2. Veri modeli, göçler ve demo verisi (seed) ✓
 3. Kimlik doğrulama (JWT, rol, KVKK rızası) ✓
 4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular) ✓
-5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev
+5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev ✓
 6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü)
 7. Belge yükleme, sürümleme ve indeksleme altyapısı
 8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi)

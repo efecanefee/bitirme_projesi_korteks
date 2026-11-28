@@ -6,7 +6,13 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, SenkronKaynagi, enum_sutunu, simdi
-from app.models.enums import DegerlendirmeTur, DersKaydiDurum, DevamDurum, EtkinlikTur
+from app.models.enums import (
+    DegerlendirmeTur,
+    DersKaydiDurum,
+    DevamDurum,
+    EtkinlikTur,
+    SinavTuru,
+)
 
 
 def _tekil_kaynak(tablo: str) -> sa.UniqueConstraint:
@@ -148,6 +154,8 @@ class Etkinlik(SenkronKaynagi, Base):
     tarih: Mapped[datetime] = mapped_column(index=True)
     yer: Mapped[str | None] = mapped_column(sa.String(160))
     sure_dk: Mapped[int | None] = mapped_column(sa.SmallInteger)
+    # FG-03: PSG sınavlarında sınav türü; diğer etkinliklerde boş
+    sinav_turu: Mapped[SinavTuru | None] = mapped_column(enum_sutunu(SinavTuru, "sinav_turu"))
 
     ders: Mapped[Ders | None] = relationship()
 

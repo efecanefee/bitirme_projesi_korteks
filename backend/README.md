@@ -105,6 +105,35 @@ LLM aritmetik yapmaz; hesap `app/services/araclar.py` içinde yapılır, LLM yal
   tavan 61 olurdu (istemcideki başvuru uygulamasında bu hata vardır); doğrusu 60.
 - Birim testleri istemcideki başvuru testleriyle (`frontend/src/mocks/tools.test.ts`) birebir aynıdır.
 
+## Senkronizasyon (İP-3)
+
+```
+OBS / Pusula / PSG ──► bağlayıcı ──► SenkronPaketi ──► senkron koşucusu ──► ortak veri modeli
+                      (app/integrations)  (ortak tipler)    (app/sync/calistirici.py)
+```
+
+- **Bağlayıcılar** (`app/integrations/`): her sistem `Baglayici` arayüzünü uygular ve kendi
+  biçimini ortak kayıt tiplerine (`kayitlar.py`) çevirir. Salt okur. Şimdilik sentetik
+  bağlayıcılar (rapor B2); gerçek erişim gelince yalnızca `getir()` yazılır ve
+  `BAGLAYICI_TURU` değiştirilir.
+- **Sistemler arası eşleme:** dersler her yerde **ders kodu + dönem**, öğrenciler **öğrenci
+  numarası** ile anılır; Pusula ve PSG kayıtları OBS'deki derslere böyle bağlanır.
+- **Koşucu:** paketi tek işlemde yazar. `(kaynak_sistem, dis_kimlik)` üzerinden upsert; yalnızca
+  içeriği değişen satır güncellenir, aynı paket ikinci kez gelince hiçbir şey değişmez
+  (`son_senkron` ilerler). Pakette olmayan kayıt silinir; bir tür için hiç kayıt gelmediyse
+  silme yapılmaz (boş yanıt koruması). Eşleşmeyen kayıt (bilinmeyen ders/öğrenci) atlanır.
+- **FOG-09:** bağlayıcı hatası, 30 sn zaman aşımı veya yazma hatasında hiçbir değişiklik
+  kalmaz; son başarılı veri tarihiyle gösterilmeye devam eder, günlüğe Türkçe hata yazılır.
+- **Eşzamanlılık:** aynı sistem için aynı anda tek senkron (Redis kilidi; uç nokta 409).
+- **Günlük** (`senkron_log`): eklenen, güncellenen, silinen, atlanan sayıları ve başlatan yönetici.
+- **İşçi** (`app/worker.py`, compose'da `worker`): açılışta ve `SENKRON_ARALIGI_DK`'da bir
+  OBS → Pusula → PSG sırasıyla senkronlar. `POST /yonetici/senkron/{sistem}` işi kuyruğa koyar,
+  bitmesini en fazla 35 sn bekleyip sonucu döndürür. İşçisiz geliştirmede `SENKRON_KIPI=aninda`.
+- **Demo verisi** de bu hattan yüklenir: `app.seed` hesapları açar, sonra üç sentetik
+  bağlayıcıyla senkron çalıştırır.
+- **Kesinti demosu:** `SENTETIK_HATA_ORANI=0.5 docker compose up` ile senkronların yarısı
+  hata verir; panel son başarılı veriyi göstermeye devam eder.
+
 ## Veri modeli
 
 | Tablo | Not |
@@ -114,8 +143,8 @@ LLM aritmetik yapmaz; hesap `app/services/araclar.py` içinde yapılır, LLM yal
 | `ders`, `ders_oturumu` | Ders ortaktır; haftalık program derse bağlıdır |
 | `ders_kaydi` | Öğrenci ↔ ders. Öğrenci verisi her zaman bunun üzerinden süzülür (FG-10) |
 | `degerlendirme`, `devamsizlik` | Ders kaydına bağlı (OBS) |
-| `etkinlik`, `duyuru`, `duyuru_okundu` | Sınav/ödev/materyal/sanal sınıf ve duyurular; `ders_id` boşsa herkese açık. Okundu bilgisi öğrenci başına |
-| `senkron_log` | Her senkronizasyon çalışması (FOG-09) |
+| `etkinlik`, `duyuru`, `duyuru_okundu` | PSG sınavlarında `sinav_turu` (FG-03). Sınav/ödev/materyal/sanal sınıf ve duyurular; `ders_id` boşsa herkese açık. Okundu bilgisi öğrenci başına |
+| `senkron_log` | Her senkronizasyon çalışması: durum, hata, eklenen/güncellenen/silinen/atlanan (FOG-09) |
 | `belge`, `belge_parcasi` | Sürümlü RAG belgeleri; aynı başlığın tek aktif sürümü olur. Parçada `embedding vector(1024)` (HNSW, kosinüs) ve Türkçe tam metin `arama tsvector` (GIN) |
 | `sohbet`, `sohbet_mesaji` | Asistan geçmişi; `kaynaklar` JSONB (sözleşmedeki `YanitKaynagi[]`) |
 | `akademik_donem`, `akademik_takvim` | Dönem başlangıcı/hafta sayısı ve takvim olayları (kayıt, ara sınav, final, tatil…) (FG-02) |
@@ -145,7 +174,7 @@ bunlara göre güncellenmeli (İP-9):
 | Anahtar kelime araması `rank_bm25` | `BELGE_PARCASI.arama` (Türkçe `tsvector`) da hazır | Hangisinin kullanılacağına RAG hattında (İP-5) karar verilir |
 
 Rapordan sunucu tarafına düşen ve sonraki adımlarda yapılacak işler:
-FG-03 PSG sınav türü · FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
+FOG-07 LLM istem kaydı ve ad/öğrenci no denetimi ·
 FOG-01 Locust yük testi (100 kullanıcı, p95 ≤ 2 sn) · FOG-06 HTTPS ve OWASP ZAP taraması ·
 FG-13 hatırlatmalar (isteğe bağlı).
 
@@ -160,6 +189,9 @@ app/
   core/           Güvenlik (bcrypt, JWT), Redis istemcisi
   schemas/        Pydantic şemaları (sözleşmedeki adlarla)
   services/       İş mantığı (uç noktalardan bağımsız)
+  integrations/   Bağlayıcı arayüzü, ortak kayıt tipleri, sentetik OBS/Pusula/PSG
+  sync/           Senkron koşucusu ve kuyruk
+  worker.py       arq işçisi (zamanlanmış/elle senkron)
   seed.py         Demo verisi
   api/deps.py     Ortak bağımlılıklar (oturum, rol)
   api/v1/         Uç noktalar
@@ -174,7 +206,7 @@ tests/            pytest
 3. Kimlik doğrulama (JWT, rol, KVKK rızası) ✓
 4. Öğrenci uç noktaları (panel, dersler, notlar, devam, etkinlikler, duyurular) ✓
 5. Deterministik araçlar (FG-09): `final_gerekli_puan`, kalan devamsızlık, yaklaşan sınav/ödev ✓
-6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü)
+6. OBS / Pusula / PSG sentetik bağlayıcıları ve senkronizasyon (İP-3; akademik takvim, PSG sınav türü) ✓
 7. Belge yükleme, sürümleme ve indeksleme altyapısı
 8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi)
 9. Yönetici istatistikleri

@@ -1,11 +1,11 @@
 from typing import Literal
 
-import redis.asyncio as aioredis
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.config import get_settings
+from app.core.redis import redis_baglan
 from app.db import get_engine
 
 router = APIRouter(prefix="/saglik", tags=["saglik"])
@@ -40,7 +40,7 @@ async def hazirlik(response: Response) -> Hazirlik:
     except Exception:
         vt = "hatali"
     try:
-        client = aioredis.from_url(get_settings().redis_url, socket_connect_timeout=2)
+        client = redis_baglan(get_settings().redis_url, socket_connect_timeout=2)
         try:
             await client.ping()
         finally:

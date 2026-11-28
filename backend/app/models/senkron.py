@@ -18,9 +18,12 @@ class SenkronLog(Base):
     bitis: Mapped[datetime | None]
     durum: Mapped[SenkronDurum] = mapped_column(enum_sutunu(SenkronDurum, "senkron_durum"))
     hata: Mapped[str | None] = mapped_column(sa.Text)
-    # Kaç kayıt eklendi/güncellendi; yönetici panelinde ayrıntı için
+    # Ayrıntı (yönetici paneli): eklenen, içeriği değişen, kaynakta silinen ve eşleşemediği
+    # için atlanan kayıt sayıları (ör. henüz senkronlanmamış bir derse ait etkinlik)
     eklenen: Mapped[int] = mapped_column(default=0, server_default="0")
     guncellenen: Mapped[int] = mapped_column(default=0, server_default="0")
+    silinen: Mapped[int] = mapped_column(default=0, server_default="0")
+    atlanan: Mapped[int] = mapped_column(default=0, server_default="0")
     # Elle tetiklendiyse yöneticinin kimliği
     baslatan_id: Mapped[int | None] = mapped_column(
         sa.ForeignKey("kullanici.id", ondelete="SET NULL")

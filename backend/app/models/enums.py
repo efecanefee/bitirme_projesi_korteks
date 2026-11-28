@@ -79,3 +79,13 @@ class TakvimTur(StrEnum):
     butunleme = "butunleme"
     tatil = "tatil"
     diger = "diger"
+
+
+class SinavTuru(StrEnum):
+    """PSG sınav türü (FG-03)."""
+
+    vize = "vize"
+    final = "final"
+    butunleme = "butunleme"
+    mazeret = "mazeret"
+    kisa_sinav = "kisa_sinav"

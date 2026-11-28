@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     saat_dilimi: str = "Europe/Istanbul"
     # GNO ağırlığı: akts (YÖK'te yaygın) veya kredi
     gno_agirligi: Literal["akts", "kredi"] = "akts"
+    # Senkronizasyon (İP-3)
+    baglayici_turu: Literal["sentetik"] = "sentetik"  # gerçek erişim gelince: "gercek"
+    senkron_araligi_dk: int = Field(default=30, ge=5, le=1440)
+    senkron_zaman_asimi_sn: float = Field(default=30, gt=0)
+    # kuyruk: arq işçisi çalıştırır (üretim) · aninda: istek içinde çalışır (geliştirme/test)
+    senkron_kipi: Literal["kuyruk", "aninda"] = "kuyruk"
+    # Sentetik bağlayıcıda kesinti benzetimi (FOG-09 demosu): 0–1 arası hata olasılığı
+    sentetik_hata_orani: float = Field(default=0.0, ge=0, le=1)
     # Kaba kuvvet koruması: pencere içinde e-posta+IP başına başarısız giriş sınırı
     giris_deneme_siniri: int = 5
     giris_deneme_penceresi_sn: int = 900

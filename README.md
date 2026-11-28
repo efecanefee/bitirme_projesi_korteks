@@ -33,7 +33,7 @@ Danışman: Dr. Öğr. Üyesi Ayşe Kale
 | Klasör | İçerik |
 |---|---|
 | `frontend/` | React + TypeScript istemci (bkz. [frontend/README.md](frontend/README.md)) |
-| `backend/` | FastAPI sunucu (sunucu ekibi) |
+| `backend/` | FastAPI sunucu (bkz. [backend/README.md](backend/README.md)) |
 | `docs/openapi.yaml` | İstemci–sunucu API sözleşmesi |
 | `docker-compose.yml` | Tek komutla kurulum: `docker compose up --build` |
 
@@ -41,3 +41,4 @@ Danışman: Dr. Öğr. Üyesi Ayşe Kale
 
 - Gereksinim analizi ve ön tasarım tamamlandı.
 - İstemci: tüm ekranlar sahte veri servisiyle çalışıyor (İP-4, İP-7 arayüz kısmı); API sözleşmesi `docs/openapi.yaml`.
+- Sunucu: iskelet, sağlık uç noktaları, göç altyapısı (pgvector) ve CI hazır; `docker compose up --build` DB, Redis ve sunucuyu ayağa kaldırır.

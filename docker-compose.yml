@@ -1,21 +1,28 @@
 # Tek komutla kurulum (FOG-10): docker compose up --build
-# backend ve veritabanı servisleri sunucu ekibi tarafından tamamlanacak.
+# Arayüz: http://localhost:8080  ·  API belgeleri: http://localhost:8000/api/v1/docs
 services:
   frontend:
     build: ./frontend
     ports:
       - "8080:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
   backend:
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://korteks:korteks@db:5432/korteks
       REDIS_URL: redis://redis:6379/0
+      # Üretimde .env ile değiştirilmeli
+      JWT_SECRET: ${JWT_SECRET:-gelistirme-icin-degistir}
+    ports:
+      - "8000:8000"
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   db:
     image: pgvector/pgvector:pg16
@@ -23,11 +30,25 @@ services:
       POSTGRES_USER: korteks
       POSTGRES_PASSWORD: korteks
       POSTGRES_DB: korteks
+    ports:
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U korteks -d korteks"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   pgdata:

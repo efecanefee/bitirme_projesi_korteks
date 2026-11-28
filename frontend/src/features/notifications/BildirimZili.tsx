@@ -9,6 +9,7 @@ import type { Bildirim } from './bildirimUret';
 import { izinDurumu, izinIste, tarayiciDestekliyor } from './tarayiciBildirimi';
 import { useAyarlar } from '@/app/ayarlar';
 import { EmptyState } from '@/components/states';
+import { zilSallanma } from '@/app/efektler';
 
 const MENUDE_EN_FAZLA = 6;
 
@@ -92,7 +93,10 @@ export function BildirimZili() {
               },
             }}
           >
-            <Bell size={20} strokeWidth={1.75} />
+            {/* Okunmamış bildirim varken zil aralıklı sallanır */}
+            <Box component="span" data-testid="zil-simgesi" data-sallaniyor={okunmamis > 0 || undefined} sx={okunmamis > 0 ? zilSallanma : { display: 'inline-flex' }}>
+              <Bell size={20} strokeWidth={1.75} />
+            </Box>
           </Badge>
         </IconButton>
       </Tooltip>

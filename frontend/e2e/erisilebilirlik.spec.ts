@@ -70,3 +70,16 @@ test('koyu tema panel WCAG 2.1 AA', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await tara(page);
 });
+
+test('daraltılmış menü WCAG 2.1 AA ve Ctrl+B', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Menü daraltma yalnızca masaüstünde');
+  await ogrenciGirisi(page);
+  await page.keyboard.press('Control+b');
+  await expect(page.getByRole('button', { name: 'Menüyü genişlet' })).toBeVisible();
+  await page.getByRole('button', { name: 'Derslerim' }).click();
+  await expect(page.getByRole('menu', { name: 'Derslerim' })).toBeVisible();
+  await tara(page);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+b');
+  await expect(page.getByRole('button', { name: 'Menüyü daralt' })).toBeVisible();
+});

@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { sayfaBasligi } from './sayfaBasligi';
 import { Box, Drawer, useMediaQuery, useTheme } from '@mui/material';
 import { Sidebar } from './Sidebar';
+import { menuKisayoluMu, useMenuStore } from './menuStore';
 import { Topbar } from './Topbar';
 import { CevrimdisiSeridi } from './CevrimdisiSeridi';
 import { KortiFab } from '@/components/korti/KortiFab';
@@ -21,6 +22,7 @@ function OgrenciBildirimleri() {
 }
 
 export const SIDEBAR_WIDTH = 288;
+export const SIDEBAR_DAR = 80;
 
 export function AppShell() {
   const theme = useTheme();
@@ -29,6 +31,20 @@ export function AppShell() {
   const ogrenci = useAuthStore((s) => s.kullanici?.rol === 'ogrenci');
   const { pathname } = useLocation();
   const ilk = useRef(true);
+  const daraltilmis = useMenuStore((s) => s.daraltilmis);
+  const menuDegistir = useMenuStore((s) => s.degistir);
+
+  // Ctrl+B / ⌘B: masaüstünde sol menüyü daraltır ya da genişletir
+  useEffect(() => {
+    if (!masaustu) return;
+    const tus = (e: KeyboardEvent) => {
+      if (!menuKisayoluMu(e)) return;
+      e.preventDefault();
+      menuDegistir();
+    };
+    window.addEventListener('keydown', tus);
+    return () => window.removeEventListener('keydown', tus);
+  }, [masaustu, menuDegistir]);
 
   // Sayfa değişince başlık güncellenir ve odak yeni sayfanın başlığına taşınır (WCAG 2.4.2, 2.4.3).
   // İlk açılışta odak taşınmaz; tarayıcı varsayılanı korunur.
@@ -49,30 +65,78 @@ export function AppShell() {
   }, [pathname]);
 
   return (
-    <Box sx={{ display: 'flex', height: '100dvh', overflow: 'hidden', bgcolor: 'background.default' }}>
+    // Arka plandaki yumuşak renk alanları sabit kalır, içerik üstünden kayar; cam kartlar bunu bulanık gösterir
+    <Box
+      sx={{
+        display: 'flex',
+        height: '100dvh',
+        overflow: 'hidden',
+        bgcolor: 'background.default',
+        background: (t) => t.palette.cam.zemin,
+      }}
+    >
       <Box
         component="a"
         href="#icerik"
-        sx={{ position: 'absolute', left: -9999, '&:focus': { left: 16, top: 16, zIndex: 2000, bgcolor: 'background.paper', color: 'text.primary', p: 1.5, borderRadius: 1 } }}
+        sx={{
+          position: 'absolute',
+          left: -9999,
+          '&:focus': {
+            left: 16,
+            top: 16,
+            zIndex: 2000,
+            bgcolor: 'background.paper',
+            color: 'text.primary',
+            p: 1.5,
+            borderRadius: 1,
+          },
+        }}
       >
         İçeriğe geç
       </Box>
       {masaustu ? (
         <Box
           component="aside"
-          sx={{ width: SIDEBAR_WIDTH, flexShrink: 0, borderRight: 1, borderColor: 'menu.kenar', bgcolor: 'menu.zemin', height: '100dvh', overflow: 'hidden' }}
+          sx={{
+            width: daraltilmis ? SIDEBAR_DAR : SIDEBAR_WIDTH,
+            flexShrink: 0,
+            borderRight: 1,
+            borderColor: 'menu.kenar',
+            bgcolor: 'menu.zemin',
+            height: '100dvh',
+            overflow: 'hidden',
+            transition: 'width .28s cubic-bezier(.2,.8,.2,1)',
+          }}
         >
-          <Sidebar />
+          <Sidebar daraltilabilir />
         </Box>
       ) : (
-        <Drawer open={acik} onClose={() => setAcik(false)} slotProps={{ paper: { sx: { width: SIDEBAR_WIDTH, bgcolor: 'menu.zemin' } } }}>
+        <Drawer
+          open={acik}
+          onClose={() => setAcik(false)}
+          slotProps={{ paper: { sx: { width: SIDEBAR_WIDTH, bgcolor: 'menu.zemin' } } }}
+        >
           <Sidebar onNavigate={() => setAcik(false)} />
         </Drawer>
       )}
-      <Box sx={{ flex: 1, minWidth: 0, height: '100dvh', overflowY: 'auto', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          height: '100dvh',
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         <Topbar onMenu={() => setAcik(true)} />
         <CevrimdisiSeridi />
-        <Box component="main" id="icerik" tabIndex={-1} sx={{ flex: 1, px: { xs: 2, sm: 3, md: 5 }, py: { xs: 3, md: 4 }, outline: 'none' }}>
+        <Box
+          component="main"
+          id="icerik"
+          tabIndex={-1}
+          sx={{ flex: 1, px: { xs: 2, sm: 3, md: 5 }, py: { xs: 3, md: 4 }, outline: 'none' }}
+        >
           <Outlet />
         </Box>
       </Box>

@@ -108,7 +108,10 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         gap: 2,
         px: { xs: 2, md: 5 },
         height: { xs: 64, md: 76 },
-        bgcolor: 'background.paper',
+        // Cam üst bar: içerik altından kayarken bulanık görünür
+        bgcolor: 'cam.acilir',
+        backdropFilter: 'blur(18px) saturate(150%)',
+        WebkitBackdropFilter: 'blur(18px) saturate(150%)',
         borderBottom: 1,
         borderColor: 'divider',
       }}

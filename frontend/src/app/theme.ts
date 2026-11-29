@@ -33,6 +33,22 @@ interface MenuRenkleri {
   kart: string;
 }
 
+/** Glass yüzeyler (Schott İTAM'daki glass-panel deseninin Korteks uyarlaması) */
+export interface CamRenkleri {
+  /** Yarı saydam yüzey */
+  yuzey: string;
+  /** Açılır pencereler için biraz daha opak yüzey */
+  acilir: string;
+  /** Üstten vuran ince ışık kenarı */
+  kenar: string;
+  /** Hover'da geçen ışık süpürmesi */
+  isik: string;
+  /** Sayfanın arkasındaki yumuşak renk alanları */
+  zemin: string;
+  /** Hover'da kalkan kartın gölgesi */
+  golge: string;
+}
+
 interface Belirtecler {
   zemin: string;
   yuzey: string;
@@ -49,6 +65,7 @@ interface Belirtecler {
   basariZemin: string;
   sistem: Record<KaynakSistem, string>;
   menu: MenuRenkleri;
+  cam: CamRenkleri;
 }
 
 const acik: Belirtecler = {
@@ -74,6 +91,15 @@ const acik: Belirtecler = {
     baslik: '#6F8FA3',
     rozet: '#1E3A52',
     kart: '#12293F',
+  },
+  cam: {
+    yuzey: 'rgba(255, 255, 255, 0.74)',
+    acilir: 'rgba(255, 255, 255, 0.9)',
+    kenar: 'rgba(255, 255, 255, 0.9)',
+    isik: 'rgba(255, 255, 255, 0.75)',
+    zemin:
+      'radial-gradient(900px 520px at 100% 0%, rgba(255, 92, 35, 0.10), transparent 60%), radial-gradient(800px 600px at 0% 100%, rgba(200, 243, 255, 0.85), transparent 65%), linear-gradient(160deg, #F4FBFD 0%, #EEF9FC 55%, #FFF6F1 100%)',
+    golge: '0 12px 30px rgba(11, 27, 43, 0.10)',
   },
 };
 
@@ -101,6 +127,15 @@ const koyu: Belirtecler = {
     rozet: '#1E3A52',
     kart: '#0F2234',
   },
+  cam: {
+    yuzey: 'rgba(15, 34, 52, 0.72)',
+    acilir: 'rgba(15, 34, 52, 0.92)',
+    kenar: 'rgba(234, 248, 253, 0.10)',
+    isik: 'rgba(200, 243, 255, 0.14)',
+    zemin:
+      'radial-gradient(900px 520px at 100% 0%, rgba(255, 92, 35, 0.12), transparent 60%), radial-gradient(800px 600px at 0% 100%, rgba(58, 123, 213, 0.16), transparent 65%), linear-gradient(160deg, #0B1B2B 0%, #0A1826 100%)',
+    golge: '0 12px 30px rgba(0, 0, 0, 0.35)',
+  },
 };
 
 export const belirtecler: Record<PaletteMode, Belirtecler> = { light: acik, dark: koyu };
@@ -115,6 +150,7 @@ declare module '@mui/material/styles' {
     vurguMetin: string;
     basariZemin: string;
     menu: MenuRenkleri;
+    cam: CamRenkleri;
   }
   interface PaletteOptions {
     sistem?: Record<KaynakSistem, string>;
@@ -125,6 +161,7 @@ declare module '@mui/material/styles' {
     vurguMetin?: string;
     basariZemin?: string;
     menu?: MenuRenkleri;
+    cam?: CamRenkleri;
   }
   interface TypographyVariants {
     sayi: React.CSSProperties;
@@ -151,7 +188,10 @@ const KONTRAST_CIZGI: Record<PaletteMode, string> = { light: '#6B8597', dark: '#
 
 export function createAppTheme(mode: PaletteMode, { kontrast = false }: TemaSecenekleri = {}): Theme {
   const temel = belirtecler[mode];
-  const t: Belirtecler = kontrast ? { ...temel, metinIkincil: temel.metin, cizgi: KONTRAST_CIZGI[mode] } : temel;
+  // Yüksek kontrastta cam yüzeyler opaklaşır ve arka plan düzleşir (okunurluk önce gelir)
+  const t: Belirtecler = kontrast
+    ? { ...temel, metinIkincil: temel.metin, cizgi: KONTRAST_CIZGI[mode], cam: { ...temel.cam, yuzey: temel.yuzey, acilir: temel.yuzey, zemin: temel.zemin, isik: 'transparent' } }
+    : temel;
   return createTheme({
     palette: {
       mode,
@@ -172,6 +212,7 @@ export function createAppTheme(mode: PaletteMode, { kontrast = false }: TemaSece
       vurguMetin: t.vurguMetin,
       basariZemin: t.basariZemin,
       menu: t.menu,
+      cam: t.cam,
     },
     shape: { borderRadius: 10 },
     typography: {
@@ -205,7 +246,17 @@ export function createAppTheme(mode: PaletteMode, { kontrast = false }: TemaSece
       },
       MuiPaper: {
         defaultProps: { elevation: 0 },
-        styleOverrides: { root: { backgroundImage: 'none' }, outlined: { borderColor: t.cizgi } },
+        styleOverrides: {
+          root: { backgroundImage: 'none' },
+          // Kartlar cam yüzey: yarı saydam zemin + arka planı bulanıklaştırma + üstte ince ışık kenarı
+          outlined: {
+            borderColor: t.cizgi,
+            backgroundColor: t.cam.yuzey,
+            backdropFilter: 'blur(16px) saturate(140%)',
+            WebkitBackdropFilter: 'blur(16px) saturate(140%)',
+            boxShadow: `inset 0 1px 0 ${t.cam.kenar}`,
+          },
+        },
       },
       MuiButton: {
         defaultProps: { disableElevation: true },
@@ -265,6 +316,17 @@ export function createAppTheme(mode: PaletteMode, { kontrast = false }: TemaSece
       },
       MuiMenu: {
         styleOverrides: { paper: { border: `1px solid ${t.cizgi}` } },
+      },
+      // Açılır menüler, balonlar ve pencereler daha opak cam: içerik her zaman okunur kalır
+      MuiPopover: {
+        styleOverrides: {
+          paper: { backgroundColor: t.cam.acilir, backdropFilter: 'blur(20px) saturate(150%)', WebkitBackdropFilter: 'blur(20px) saturate(150%)', boxShadow: t.cam.golge },
+        },
+      },
+      MuiDialog: {
+        styleOverrides: {
+          paper: { backgroundColor: t.cam.acilir, backdropFilter: 'blur(20px) saturate(150%)', WebkitBackdropFilter: 'blur(20px) saturate(150%)' },
+        },
       },
       MuiTooltip: { defaultProps: { arrow: true } },
     },

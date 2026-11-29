@@ -28,8 +28,11 @@ describe('Bildirim zili', () => {
     girisYap();
     renderRoute(<BildirimZili />);
     await userEvent.click(await screen.findByRole('button', { name: /okunmamış/ }));
+    expect(screen.getByTestId('zil-simgesi')).toHaveAttribute('data-sallaniyor', 'true');
     await userEvent.click(await screen.findByRole('button', { name: 'Tümünü okundu say' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Bildirimler', hidden: true })).toBeInTheDocument());
+    // Okunmamış kalmayınca zil durur
+    expect(screen.getByTestId('zil-simgesi')).not.toHaveAttribute('data-sallaniyor');
   });
 });
 
@@ -42,6 +45,14 @@ describe('Dikkat kartı', () => {
     expect(within(kart).getAllByText('Acil').length).toBeGreaterThan(0);
     await userEvent.click(within(kart).getByRole('button', { name: 'Algoritma Analizi ara sınavı: kapat' }));
     await waitFor(() => expect(satir).not.toBeInTheDocument());
+  });
+
+  it('başlığa basınca da ilgili sayfaya gider', async () => {
+    girisYap();
+    const { router } = renderRoute(<DikkatKarti />);
+    const kart = await screen.findByRole('region', { name: 'Dikkat edilmesi gerekenler' });
+    await userEvent.click(await within(kart).findByText('Algoritma Analizi ara sınavı'));
+    await waitFor(() => expect(decodeURIComponent(router.state.location.pathname)).toBe('/derslerim/BİL301'));
   });
 
   it('"Sonra hatırlat" menüsü üç seçenek sunar ve seçilince uyarıyı gizler', async () => {

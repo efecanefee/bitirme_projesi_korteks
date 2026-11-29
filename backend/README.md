@@ -105,6 +105,21 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 - Redis'e ulaşılamazsa panel doğrudan veritabanından hesaplanır; istek düşmez.
 - Yük testi: `yuk/README.md` (Locust, 100 eşzamanlı kullanıcı). Sonuçlar `docs/yuk-testi.md`.
 
+## HTTPS ve güvenlik (FOG-06)
+
+- **HTTPS:** `docker compose --profile https up -d` → https://localhost (Caddy, `deploy/Caddyfile`).
+  HTTP 308 ile HTTPS'e yönlenir; HSTS bir yıl. Yerelde Caddy'nin kendi sertifikası kullanılır
+  (`docker compose exec caddy caddy trust` ile tarayıcıya güvenilir yapılır). Gerçek sunucuda
+  `DOMAIN=<alan adı> TLS=<yönetici e-postası>` verilince sertifika Let's Encrypt'ten alınır.
+- **Başlıklar** (`frontend/guvenlik-basliklari.conf`, her nginx bloğuna eklenir): CSP
+  (`script-src 'self'`, satır içi betik ve eval yok), `X-Frame-Options: DENY`, `nosniff`,
+  `Referrer-Policy`, `Permissions-Policy`, COOP/CORP. `style-src 'unsafe-inline'` MUI için gerekli.
+- **OWASP ZAP:** `.github/workflows/zap.yml` (elle ve haftalık): arayüz taraması + OpenAPI'den
+  token'lı API taraması; yüksek riskli bulgu varsa iş kırmızı. Sonuçlar `docs/guvenlik-taramasi.md`.
+- **Girdi:** yol, sorgu ya da gövdede NUL karakteri 500 yerine 422 döner.
+- **Loglar:** erişim logunda IP'nin son kısmı maskelenir (`app/core/log.py`, Caddy'de `ip_mask`);
+  Authorization başlığı ve istek gövdesi loglanmaz.
+
 ## Deterministik araçlar (FG-09)
 
 LLM aritmetik yapmaz; hesap `app/services/araclar.py` içinde yapılır, LLM yalnızca sonucu açıklar.
@@ -298,4 +313,4 @@ tests/            pytest
 10. Sözleşme genişletme: akademik takvim (FG-02), PSG sınav türü (FG-03), transkript (YANO/AGNO), profil ve danışman, müfredat / AKTS bilgi paketi,
     duyuru kategorisi, "ne olur?" aracı ✓
 11. Performans: Redis panel önbelleği, Locust yük testi (FOG-01; panel ilk yükleme p95 200 ms) ✓
-    — kalan güvenlik: HTTPS + OWASP ZAP (FOG-06), loglarda IP maskeleme
+12. Güvenlik: HTTPS (Caddy), CSP/HSTS, OWASP ZAP taraması (FOG-06), loglarda IP maskeleme ✓

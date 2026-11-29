@@ -1,0 +1,55 @@
+# HTTPS sonlandırma (FOG-06): docker compose --profile https up -d
+#
+# DOMAIN verilmezse https://localhost, Caddy'nin kendi yerel sertifika otoritesiyle
+# (tarayıcı ilk açılışta uyarır; `docker compose exec caddy caddy trust` ile güvenilir yapılır).
+# Gerçek sunucuda DOMAIN=<alan adı> ve TLS=<yönetici e-postası> verilince sertifika
+# Let's Encrypt'ten otomatik alınır ve yenilenir; 80 ve 443 portları dışarı açık olmalı ve
+# alan adı sunucuya yönlenmiş olmalı.
+
+# Hata logları (ör. arka uca ulaşılamadı) da istek bilgisi taşır; onlarda da IP maskelenir
+{
+	# SNI göndermeyen istemciler (ör. Java, noktasız "localhost" için) de sertifikayı alsın
+	default_sni {$DOMAIN:localhost}
+
+	log default {
+		format filter {
+			wrap console
+			fields {
+				request>remote_ip ip_mask 24 32
+				request>client_ip ip_mask 24 32
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+			}
+		}
+	}
+}
+
+{$DOMAIN:localhost} {
+	# internal: Caddy'nin yerel sertifika otoritesi. Gerçek sunucuda TLS=<e-posta> verilince
+	# sertifika Let's Encrypt'ten (ACME) alınır.
+	tls {$TLS:internal}
+	encode zstd gzip
+
+	header {
+		# Tarayıcı bu alan adına bir yıl yalnızca HTTPS ile bağlanır
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy frontend:80 {
+		header_up X-Forwarded-Proto https
+	}
+
+	log {
+		# İstemci IP'si ve Authorization başlığı loglanmaz (KVKK)
+		format filter {
+			wrap console
+			fields {
+				request>remote_ip ip_mask 24 32
+				request>client_ip ip_mask 24 32
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+			}
+		}
+	}
+}

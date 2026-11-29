@@ -63,7 +63,8 @@ function KopyalaDugmesi({ metin }: { metin: string }) {
   );
 }
 
-export function AssistantBubble({ mesaj, onSelect, selected }: { mesaj: SohbetMesaji; onSelect: () => void; selected: boolean }) {
+/** `kompakt`: Korti penceresinde maskot gizlenir, iç boşluk küçülür. */
+export function AssistantBubble({ mesaj, onSelect, selected, kompakt = false }: { mesaj: SohbetMesaji; onSelect: () => void; selected: boolean; kompakt?: boolean }) {
   const geriBildirim = useGeriBildirim();
   const [hesap, setHesap] = useState(false);
   const arac = mesaj.kaynaklar.find((k) => k.tip === 'arac');
@@ -73,7 +74,7 @@ export function AssistantBubble({ mesaj, onSelect, selected }: { mesaj: SohbetMe
 
   return (
     <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-      <Box sx={{ mt: 0.25, display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
+      <Box sx={{ mt: 0.25, display: kompakt ? 'none' : { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
         <KortiMascot state={kortiDurumu(mesaj)} size={52} mini decorative />
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, maxWidth: 820 }}>
@@ -84,8 +85,8 @@ export function AssistantBubble({ mesaj, onSelect, selected }: { mesaj: SohbetMe
             borderColor: selected ? 'primary.light' : 'divider',
             borderRadius: 3,
             bgcolor: 'background.paper',
-            px: 3,
-            py: 2.25,
+            px: kompakt ? 2 : 3,
+            py: kompakt ? 1.5 : 2.25,
             cursor: 'pointer',
           }}
         >
@@ -156,7 +157,7 @@ export function AssistantBubble({ mesaj, onSelect, selected }: { mesaj: SohbetMe
   );
 }
 
-export function TypingBubble() {
+export function TypingBubble({ kompakt = false }: { kompakt?: boolean }) {
   const [saniye, setSaniye] = useState(0);
   useEffect(() => {
     const t = window.setInterval(() => setSaniye((s) => s + 1), 1000);
@@ -164,10 +165,10 @@ export function TypingBubble() {
   }, []);
   return (
     <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }} role="status">
-      <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
+      <Box sx={{ display: kompakt ? 'none' : { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
         <KortiMascot state="think" size={64} decorative />
       </Box>
-      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 3, bgcolor: 'background.paper', px: 3, py: 2, display: 'flex', gap: 0.75, alignItems: 'center' }}>
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 3, bgcolor: 'background.paper', px: kompakt ? 2 : 3, py: kompakt ? 1.5 : 2, display: 'flex', gap: 0.75, alignItems: 'center' }}>
         {[0, 1, 2].map((i) => (
           <Box
             key={i}

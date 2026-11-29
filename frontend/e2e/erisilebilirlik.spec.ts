@@ -83,3 +83,14 @@ test('daraltılmış menü WCAG 2.1 AA ve Ctrl+B', async ({ page, isMobile }) =>
   await page.keyboard.press('Control+b');
   await expect(page.getByRole('button', { name: 'Menüyü daralt' })).toBeVisible();
 });
+
+test('Korti penceresi WCAG 2.1 AA', async ({ page }) => {
+  await ogrenciGirisi(page);
+  await page.goto('/takvim');
+  await page.getByRole('button', { name: "Korti'ye sor" }).click();
+  const pencere = page.getByRole('dialog', { name: 'Korti' });
+  await pencere.getByRole('textbox', { name: "Korti'ye sorunu yaz" }).fill('Bu hafta neyim var?');
+  await pencere.getByRole('button', { name: 'Gönder' }).click();
+  await expect(pencere.getByText('Korti yanıtı:')).toBeAttached();
+  await tara(page);
+});

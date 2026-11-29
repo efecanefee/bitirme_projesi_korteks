@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { KortiMascot } from './KortiMascot';
 import { KortiFab } from './KortiFab';
 import { kortiDurumu, SORU_ODAKLA_OLAYI, useKortiStore } from './kortiStore';
 import { KortiCard } from '@/features/dashboard/KortiCard';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ColorModeProvider } from '@/app/Providers';
+import { girisYap } from '@/test/render';
 
 function Konum() {
   const { pathname, search } = useLocation();
@@ -14,19 +16,22 @@ function Konum() {
 }
 
 function kur(url: string, icerik: React.ReactNode = null) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
-    <ColorModeProvider>
-      <MemoryRouter initialEntries={[url]}>
-        <Routes>
-          <Route path="*" element={<>{icerik}<KortiFab /><Konum /></>} />
-        </Routes>
-      </MemoryRouter>
-    </ColorModeProvider>,
+    <QueryClientProvider client={client}>
+      <ColorModeProvider>
+        <MemoryRouter initialEntries={[url]}>
+          <Routes>
+            <Route path="*" element={<>{icerik}<KortiFab /><Konum /></>} />
+          </Routes>
+        </MemoryRouter>
+      </ColorModeProvider>
+    </QueryClientProvider>,
   );
 }
 
 afterEach(() => {
-  useKortiStore.setState({ kartKapali: false });
+  useKortiStore.setState({ kartKapali: false, pencereAcik: false, pencereSohbetId: null, bekleyenSoru: null });
   localStorage.clear();
 });
 
@@ -59,10 +64,42 @@ describe('paneldeki Korti kartı ve sağ alttaki düğme', () => {
     expect(useKortiStore.getState().kartKapali).toBe(false);
   });
 
-  it('diğer sayfalarda düğme asistana götürür', async () => {
+  it('diğer sayfalarda düğme Korti penceresini açar; sohbet asistan sayfasına taşınır', async () => {
+    girisYap();
     kur('/takvim');
     await userEvent.click(screen.getByRole('button', { name: "Korti'ye sor" }));
-    expect(screen.getByTestId('konum')).toHaveTextContent('/asistan');
+    const pencere = screen.getByRole('dialog', { name: 'Korti' });
+    expect(screen.getByTestId('konum')).toHaveTextContent('/takvim');
+    expect(within(pencere).getByRole('textbox', { name: "Korti'ye sorunu yaz" })).toHaveFocus();
+
+    await userEvent.type(within(pencere).getByRole('textbox', { name: "Korti'ye sorunu yaz" }), 'Bütünlemeye kimler girebilir?{Enter}');
+    expect(await within(pencere).findByText('Korti yanıtı:')).toBeInTheDocument();
+    const id = useKortiStore.getState().pencereSohbetId;
+    expect(id).not.toBeNull();
+
+    await userEvent.click(within(pencere).getByRole('button', { name: 'Asistan sayfasında aç' }));
+    expect(screen.getByTestId('konum')).toHaveTextContent(`/asistan?sohbet=${id}`);
+    expect(screen.queryByRole('dialog', { name: 'Korti' })).not.toBeInTheDocument();
+  });
+
+  it('pencere Esc ile kapanır ve odak düğmeye döner', async () => {
+    girisYap();
+    kur('/derslerim/MAT301');
+    await userEvent.click(screen.getByRole('button', { name: "Korti'ye sor" }));
+    expect(screen.getByText('Çevrim içi · MAT301 bağlamı')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Korti' })).not.toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(screen.getByRole('button', { name: "Korti'ye sor" })).toHaveFocus();
+  });
+
+  it('başka bir yerden gelen soru pencereyi açıp gönderir', async () => {
+    girisYap();
+    kur('/notlar');
+    useKortiStore.getState().korteSor('MAT301 finalden kaç almam gerekiyor?', 'MAT301');
+    const pencere = await screen.findByRole('dialog', { name: 'Korti' });
+    await within(pencere).findByText('Korti yanıtı:');
+    expect(within(pencere).getByText('MAT301 finalden kaç almam gerekiyor?')).toBeInTheDocument();
   });
 
   it('asistan sayfasında düğme soru kutusuna odaklanma isteği gönderir', async () => {

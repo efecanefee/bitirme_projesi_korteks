@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Box,
-  Button,
   Chip,
   FormControl,
   InputLabel,
@@ -16,9 +15,11 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { Award, Download, GraduationCap, TrendingUp } from 'lucide-react';
+import { Award, GraduationCap, TrendingUp } from 'lucide-react';
 import { SectionCard } from '@/components/SectionCard';
 import { SourceTag } from '@/components/SourceTag';
+import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
+import type { Rapor } from '@/lib/disaAktar';
 import { useAuthStore } from '@/features/auth/authStore';
 import { sayi } from '@/lib/format';
 
@@ -130,26 +131,16 @@ export function TranscriptPage() {
 
   const gorunenDonemler = TRANSKRIPT_VERISI.filter((d) => (seciliDonem === 'TUMU' ? true : d.id === seciliDonem));
 
-  const transkriptIndir = () => {
-    const satirlar = [
-      `İSTANBUL BEYKENT ÜNİVERSİTESİ - NOT DÖKÜM BELGESİ (TRANSKRİPT)`,
-      `Öğrenci: ${kullanici?.ad_soyad ?? 'Deniz Yılmaz'} (${kullanici?.ogrenci_no ?? '2303022001'})`,
-      `Bölüm: ${kullanici?.bolum ?? 'Bilgisayar Mühendisliği'} | Sınıf: ${kullanici?.sinif ?? 3}`,
-      `Genel Not Ortalaması (AGNO): 3,12 / 4,00 | Tamamlanan AKTS: 120 / 240`,
-      `-------------------------------------------------------------------------`,
-      ...TRANSKRIPT_VERISI.flatMap((d) => [
-        `\n[${d.yariyil}. Yarıyıl - ${d.ad}] (YANO: ${d.yano ? sayi(d.yano, 2) : 'Devam'} | AGNO: ${sayi(d.agno, 2)})`,
-        ...d.dersler.map((x) => `  ${x.kod} | ${x.ad.padEnd(38, ' ')} | Kredi: ${x.kredi} | AKTS: ${x.akts} | Harf: ${x.harf}`),
-      ]),
-    ];
-    const blob = new Blob([satirlar.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Transkript_${kullanici?.ogrenci_no ?? '2303022001'}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  // Transkript dışa aktarma (madde 3): CSV, PDF ve Word; her yarıyıl ayrı tablo
+  const rapor = (): Rapor => ({
+    baslik: 'Transkript',
+    aciklama: `${kullanici?.ad_soyad ?? ''} (${kullanici?.ogrenci_no ?? ''}) · ${kullanici?.bolum ?? ''} · Kaynak: OBS`,
+    tablolar: gorunenDonemler.map((d) => ({
+      baslik: `${d.yariyil}. yarıyıl · ${d.ad} (YANO ${d.yano !== null ? sayi(d.yano, 2) : 'devam'} · AGNO ${sayi(d.agno, 2)})`,
+      sutunlar: ['Kod', 'Ders', 'Kredi', 'AKTS', 'Harf', 'Durum'],
+      satirlar: d.dersler.map((x) => [x.kod, x.ad, x.kredi, x.akts, x.harf, x.durum]),
+    })),
+  });
 
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
@@ -177,9 +168,7 @@ export function TranscriptPage() {
               ))}
             </Select>
           </FormControl>
-          <Button variant="outlined" startIcon={<Download size={18} />} onClick={transkriptIndir}>
-            Transkript İndir
-          </Button>
+          <DisaAktarDugmesi rapor={rapor} />
         </Stack>
       </Stack>
 

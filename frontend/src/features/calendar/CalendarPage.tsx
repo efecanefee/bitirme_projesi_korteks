@@ -13,7 +13,7 @@ import {
   alpha,
   useTheme,
 } from '@mui/material';
-import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import dayjs from '@/lib/dayjs';
 import { useEtkinlikler } from '@/api/queries';
 import { SourceTag } from '@/components/SourceTag';
@@ -24,6 +24,7 @@ import { saat, saatTr } from '@/lib/format';
 import type { Etkinlik, EtkinlikTur } from '@/api/types';
 import { usePopup, tiklanabilirSatir } from '@/lib/popup';
 import { EtkinlikPopup } from '@/features/popups/Popuplar';
+import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
 
 type Filtre = 'hepsi' | 'sinav' | 'odev';
 const TUR_ETIKETI: Partial<Record<EtkinlikTur, string>> = {
@@ -186,11 +187,9 @@ export function CalendarPage() {
             <ToggleButton value="sinav">Sınavlar</ToggleButton>
             <ToggleButton value="odev">Ödevler</ToggleButton>
           </ToggleButtonGroup>
-          <Button
-            variant="outlined"
-            startIcon={<CalendarPlus size={18} />}
+          <DisaAktarDugmesi
             disabled={ajanda.length === 0}
-            onClick={() =>
+            ics={() =>
               indirIcs(
                 'korteks-takvim.ics',
                 ajanda.map((e) => ({
@@ -201,9 +200,18 @@ export function CalendarPage() {
                 })),
               )
             }
-          >
-            Dışa aktar
-          </Button>
+            rapor={() => ({
+              baslik: `Takvim ${ay.format('MMMM YYYY')}`,
+              aciklama: 'Kaynak: PSG (sınavlar), Pusula (ödevler) · Korteks',
+              tablolar: [
+                {
+                  baslik: 'Etkinlikler',
+                  sutunlar: ['Tarih', 'Saat', 'Ders', 'Etkinlik', 'Tür', 'Yer', 'Kaynak'],
+                  satirlar: ajanda.map((e) => [dayjs(e.tarih).format('D MMMM dddd'), saatTr(saat(e.tarih)), e.ders_kodu, e.baslik, e.tur, e.yer, e.kaynak_sistem]),
+                },
+              ],
+            })}
+          />
         </Stack>
       </Stack>
 

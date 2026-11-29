@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Alert, Box, Button, Chip, Skeleton, Stack, Typography } from '@mui/material';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Alert, Box, Button, Chip, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { CalendarPlus, CheckCheck, Clock, HelpCircle, MapPin, Sparkles, User } from 'lucide-react';
 import { useDersDetayi, useDuyuruOkundu, useFinalGerekli } from '@/api/queries';
 import type { Duyuru, Etkinlik, PanelOzeti } from '@/api/types';
@@ -517,6 +517,76 @@ export function DonemPopup({
           </Satir>
         ))
       )}
+    </BilgiPopover>
+  );
+}
+
+/**
+ * "Ne olur?" (madde 17): Not senaryoları arayüzde hesaplanmaz (rapor 5.3, A3). Mevcut
+ * final-gerekli-puan aracının sonucu adımlarıyla gösterilir; "Finalden 70 alırsam?" gibi
+ * varsayımsal sorular Korti'ye, oradan sunucudaki deterministik araçlara gider.
+ */
+export function NeOlurPopup({ kod, ad, anchor, onKapat }: { kod: string | null; ad?: string; anchor: HTMLElement | null; onKapat: () => void }) {
+  const final = useFinalGerekli(kod ?? '');
+  const korteSor = useKortiStore((s) => s.korteSor);
+  const [soru, setSoru] = useState('');
+  if (!kod) return null;
+  const sor = (q: string) => {
+    korteSor(q, kod);
+    onKapat();
+  };
+  const f = final.data;
+  const hazir = [`${kod} finalden 50 alırsam geçer miyim?`, `${kod} finalden 70 alırsam ortalamam ne olur?`, `${kod} bütünlemeden 60 alırsam geçer miyim?`];
+  return (
+    <BilgiPopover anchor={anchor} onKapat={onKapat} baslik={`Ne olur? · ${kod}${ad ? ` ${ad}` : ''}`} kaynak={f && <SourceTag sistem={f.kaynak_sistem} sonSenkron={f.son_senkron} />} git={{ etiket: 'Ders sayfasında aç', to: `/derslerim/${encodeURIComponent(kod)}` }}>
+      {final.isPending ? (
+        <Skeleton variant="rounded" height={90} />
+      ) : f ? (
+        <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'yuzeyIkincil' }}>
+          <Typography sx={{ fontWeight: 600 }}>
+            {f.durum === 'hesaplandi' && `Geçmek için finalden en az ${f.gerekli}`}
+            {f.durum === 'zaten_gecti' && 'Final notundan bağımsız olarak geçiyorsun'}
+            {f.durum === 'ulasilamaz' && 'Finalden 100 alsan da geçme notuna ulaşılamıyor'}
+            {f.durum === 'veri_yok' && 'Hesap için yeterli not henüz açıklanmadı'}
+          </Typography>
+          {f.adimlar.length > 0 && (
+            <Box component="ol" sx={{ m: 0, mt: 1, pl: 2.5 }}>
+              {f.adimlar.map((a, i) => (
+                <Typography key={i} component="li" variant="body2" color="text.secondary">
+                  {a.etiket}: <b>{a.deger}</b>
+                </Typography>
+              ))}
+            </Box>
+          )}
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
+            {f.formul} · Sunucudaki hesaplama aracı
+          </Typography>
+        </Box>
+      ) : null}
+      <Typography variant="body2" sx={{ mt: 1.5, mb: 0.75, fontWeight: 600 }}>
+        Başka bir senaryo sor
+      </Typography>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+        {hazir.map((q) => (
+          <Chip key={q} size="small" icon={<Sparkles size={14} />} label={q.replace(`${kod} `, '')} variant="outlined" onClick={() => sor(q)} sx={{ borderRadius: 999 }} />
+        ))}
+      </Stack>
+      <Box
+        component="form"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          if (soru.trim()) sor(`${kod} ${soru.trim()}`);
+        }}
+        sx={{ display: 'flex', gap: 1, mt: 1.25 }}
+      >
+        <TextField size="small" fullWidth value={soru} onChange={(e) => setSoru(e.target.value)} placeholder="Vizeden 80 alsaydım ortalamam?" slotProps={{ htmlInput: { 'aria-label': 'Senaryonu yaz', maxLength: 300 } }} />
+        <Button type="submit" variant="contained" disabled={!soru.trim()}>
+          Sor
+        </Button>
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+        Korti senaryoyu sunucudaki araçlarla hesaplar; sonuç Korti penceresinde açılır.
+      </Typography>
     </BilgiPopover>
   );
 }

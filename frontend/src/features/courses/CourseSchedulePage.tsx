@@ -1,10 +1,10 @@
-import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
-import { CalendarPlus } from 'lucide-react';
+import { Box, Skeleton, Stack, Typography } from '@mui/material';
 import { useDersler } from '@/api/queries';
 import { ErrorState } from '@/components/states';
 import { indirIcs } from '@/lib/ics';
 import dayjs from '@/lib/dayjs';
 import { HaftalikProgram } from './HaftalikProgram';
+import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
 
 export function CourseSchedulePage() {
   const { data: dersler, isPending, isError, error, refetch } = useDersler();
@@ -45,9 +45,23 @@ export function CourseSchedulePage() {
             OBS derslik oturumları ve Pusula sanal sınıf saatleri haftalık çizelgede
           </Typography>
         </Box>
-        <Button variant="outlined" startIcon={<CalendarPlus size={18} />} onClick={takvimeAktar} disabled={oturumlar.length === 0}>
-          Programı dışa aktar (.ics)
-        </Button>
+        <DisaAktarDugmesi
+          disabled={oturumlar.length === 0}
+          ics={takvimeAktar}
+          rapor={() => ({
+            baslik: 'Haftalık ders programı',
+            aciklama: 'Kaynak: OBS · Korteks',
+            tablolar: [
+              {
+                baslik: 'Oturumlar',
+                sutunlar: ['Gün', 'Başlangıç', 'Bitiş', 'Ders kodu', 'Ders', 'Derslik', 'Öğretim elemanı'],
+                satirlar: [...oturumlar]
+                  .sort((a, b) => a.gun - b.gun || a.baslangic.localeCompare(b.baslangic))
+                  .map((o) => [dayjs().isoWeekday(o.gun).format('dddd'), o.baslangic, o.bitis, o.dersKodu, o.dersAdi, o.yer, o.ogretimElemani]),
+              },
+            ],
+          })}
+        />
       </Stack>
 
       {isError && <ErrorState error={error} onRetry={() => void refetch()} />}

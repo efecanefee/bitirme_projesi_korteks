@@ -1,8 +1,9 @@
 import dayjs from './dayjs';
 
 /**
- * Yönetici raporlarının dışa aktarımı (FG-12, İP-8): CSV, PDF (yazdırma görünümü) ve Word.
- * Veri yalnızca mevcut yönetici uç noktalarından gelir; dışa aktarım tamamen tarayıcıda yapılır.
+ * Rapor dışa aktarımı: CSV, PDF (yazdırma görünümü) ve Word. Yönetici raporları (FG-12, İP-8) ve
+ * öğrencinin kendi not, devam, takvim ve program tabloları. Veri yalnızca ekrandaki sunucu
+ * verisidir; dışa aktarım tamamen tarayıcıda yapılır, hiçbir yere gönderilmez.
  */
 export interface RaporTablosu {
   baslik: string;

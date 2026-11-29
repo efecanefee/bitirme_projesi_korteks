@@ -297,4 +297,5 @@ tests/            pytest
 9. Yönetici istatistikleri ✓
 10. Sözleşme genişletme: akademik takvim (FG-02), PSG sınav türü (FG-03), transkript (YANO/AGNO), profil ve danışman, müfredat / AKTS bilgi paketi,
     duyuru kategorisi, "ne olur?" aracı ✓
-11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)
+11. Performans: Redis panel önbelleği, Locust yük testi (FOG-01; panel ilk yükleme p95 200 ms) ✓
+    — kalan güvenlik: HTTPS + OWASP ZAP (FOG-06), loglarda IP maskeleme

@@ -12,7 +12,7 @@
 | Hedef | `docker compose --profile https up` → https://localhost (Caddy → nginx → FastAPI) |
 | Arayüz taraması | `zap-baseline.py` (örümcek + pasif kurallar), 23 adres |
 | API taraması | `zap-api-scan.py`, `docs/openapi.yaml` sözleşmesinden 42 adres, demo öğrenci token'ıyla, aktif saldırı kuralları dahil |
-| Yeniden üretmek | GitHub → Actions → **zap** → Run workflow (`.github/workflows/zap.yml`); raporlar iş çıktısında |
+| Yeniden üretmek | GitHub → Actions → **zap** → Run workflow (`.github/workflows/zap.yml`); raporlar iş çıktısında. 29.11.2026'da GitHub'da da çalıştırıldı: yüksek risk 0, orta 1 (yereldeki ile aynı) |
 
 API taramasında `/auth/login` ve `/auth/logout` hariç tutuldu: biri taramanın token'ını iptal
 eder, diğeri giriş hız sınırını doldurup demo hesabı 15 dk kilitler. İkisi de testlerle
@@ -24,6 +24,7 @@ sınanıyor (`backend/tests/test_kimlik.py`).
 |---|---|---|---|
 | Yüksek | — | — | Yok |
 | Orta | CSP: `style-src 'unsafe-inline'` [10055] | Arayüz | **Kabul.** MUI (emotion) stilleri çalışma anında `<style>` olarak ekler. Betikler için CSP katı (`script-src 'self'`, satır içi betik ve eval yok), bu yüzden XSS ile betik çalıştırma engelli. Kalıcı çözüm: emotion'a nonce verip Caddy'de istek başına nonce üretmek (ileri iş). |
+| Düşük | Cross-Origin-Embedder-Policy eksik [90004] | Arayüz | **Kabul.** COEP yalnızca `SharedArrayBuffer` gibi izole bağlam gerektiren özellikler için gerekli; uygulama bunları kullanmıyor. COOP ve CORP zaten `same-origin`. (Yalnızca GitHub Actions'taki taramada raporlandı.) |
 | Düşük | Timestamp Disclosure - Unix [10096] | `assets/mui-*.js` | **Yanlış alarm.** Kütüphane kodundaki bir sayı sabiti; zaman bilgisi sızmıyor. |
 | Düşük | Unexpected Content-Type [100001] | Var olmayan adresler | **Beklenen.** Tek sayfa uygulama, bilinmeyen adreslere `index.html` döner (istemci tarafı yönlendirme). |
 | Bilgi | Re-examine Cache-control [10015] | `index.html` | `index.html` bilerek `no-cache`: yeni sürüm yayınlanınca eski dosyaya bağlı kalınmaz. Hash'li dosyalar bir yıl önbelleklenir. |

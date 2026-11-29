@@ -1,5 +1,8 @@
 import { api } from './client';
 import type {
+  AkademikTakvimOlayi,
+  Profil,
+  Transkript,
   Belge,
   CevaplanamayanSoru,
   DersDetayi,
@@ -47,6 +50,10 @@ export const endpoints = {
   devam: () => api<DevamOzeti[]>('/devam'),
   etkinlikler: (q: { baslangic: string; bitis: string; tur?: EtkinlikTur }) =>
     api<Etkinlik[]>('/etkinlikler', { query: q }),
+  akademikTakvim: (donem?: string) =>
+    api<AkademikTakvimOlayi[]>('/akademik-takvim', { query: { donem } }),
+  transkript: () => api<Transkript>('/transkript'),
+  profil: () => api<Profil>('/profil'),
   duyurular: {
     liste: () => api<Duyuru[]>('/duyurular'),
     okundu: (id: number) => api<void>(`/duyurular/${id}/okundu`, { method: 'POST' }),

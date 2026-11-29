@@ -13,6 +13,9 @@ export const qk = {
   devam: ['devam'] as const,
   etkinlikler: (b: string, e: string, t?: EtkinlikTur) => ['etkinlikler', b, e, t] as const,
   duyurular: ['duyurular'] as const,
+  akademikTakvim: (donem?: string) => ['akademik-takvim', donem] as const,
+  transkript: ['transkript'] as const,
+  profil: ['profil'] as const,
   finalGerekli: (kod: string) => ['araclar', 'final', kod] as const,
   sohbetler: ['asistan', 'sohbetler'] as const,
   mesajlar: (id: number) => ['asistan', 'mesajlar', id] as const,
@@ -23,6 +26,14 @@ export const qk = {
     senkron: ['yonetici', 'senkron'] as const,
   },
 };
+
+export const useAkademikTakvim = (donem?: string) =>
+  useQuery({ queryKey: qk.akademikTakvim(donem), queryFn: () => endpoints.akademikTakvim(donem) });
+
+export const useTranskript = () =>
+  useQuery({ queryKey: qk.transkript, queryFn: endpoints.transkript });
+
+export const useProfil = () => useQuery({ queryKey: qk.profil, queryFn: endpoints.profil });
 
 export const usePanel = () => useQuery({ queryKey: qk.panel, queryFn: endpoints.panel });
 

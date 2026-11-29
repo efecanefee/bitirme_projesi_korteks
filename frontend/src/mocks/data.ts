@@ -6,6 +6,7 @@
  */
 import dayjs from '@/lib/dayjs';
 import type {
+  AkademikTakvimOlayi,
   Belge,
   CevaplanamayanSoru,
   DersKaydi,
@@ -15,7 +16,9 @@ import type {
   Etkinlik,
   KaynakSistem,
   Kullanici,
+  Profil,
   SenkronLog,
+  SinavTuru,
   Sohbet,
   SohbetMesaji,
 } from '@/api/types';
@@ -198,16 +201,21 @@ export const devamKayitlari: Devamsizlik[] = dersKayitlari.flatMap((k) => {
 
 let etkId = 500;
 const etk = (
-  e: Omit<Etkinlik, 'id' | 'son_senkron' | 'tarih' | 'aciklama' | 'yer' | 'sure_dk'> & {
+  e: Omit<
+    Etkinlik,
+    'id' | 'son_senkron' | 'tarih' | 'aciklama' | 'yer' | 'sure_dk' | 'sinav_turu'
+  > & {
     tarih: dayjs.Dayjs;
     aciklama?: string | null;
     yer?: string | null;
     sure_dk?: number | null;
+    sinav_turu?: SinavTuru | null;
   },
 ): Etkinlik => ({
   aciklama: null,
   yer: null,
   sure_dk: null,
+  sinav_turu: null,
   ...e,
   id: ++etkId,
   tarih: e.tarih.toISOString(),
@@ -215,20 +223,144 @@ const etk = (
 });
 
 export const etkinlikler: Etkinlik[] = [
-  etk({ ders_id: 1, ders_kodu: 'BİL301', tur: 'sinav', baslik: 'Algoritma Analizi ara sınavı', tarih: g(1, '10:00'), yer: 'Ayazağa D-301', sure_dk: 75, kaynak_sistem: 'PSG' }),
+  etk({ ders_id: 1, ders_kodu: 'BİL301', tur: 'sinav', baslik: 'Algoritma Analizi ara sınavı', tarih: g(1, '10:00'), yer: 'Ayazağa D-301', sure_dk: 75, sinav_turu: 'vize', kaynak_sistem: 'PSG' }),
   etk({ ders_id: 2, ders_kodu: 'BİL303', tur: 'odev', baslik: 'ER diyagramı ödevi teslimi', tarih: g(3, '23:59'), yer: 'PDF yükleme', kaynak_sistem: 'PUSULA' }),
   etk({ ders_id: 5, ders_kodu: 'MAT301', tur: 'odev', baslik: 'Problem seti 3', tarih: g(5, '23:59'), yer: 'Pusula ödev alanı', kaynak_sistem: 'PUSULA' }),
-  etk({ ders_id: 4, ders_kodu: 'BİL307', tur: 'sinav', baslik: 'Yazılım Mühendisliği kısa sınavı', tarih: g(6, '14:00'), yer: 'Ayazağa A-112', sure_dk: 30, kaynak_sistem: 'PSG' }),
+  etk({ ders_id: 4, ders_kodu: 'BİL307', tur: 'sinav', baslik: 'Yazılım Mühendisliği kısa sınavı', tarih: g(6, '14:00'), yer: 'Ayazağa A-112', sure_dk: 30, sinav_turu: 'kisa_sinav', kaynak_sistem: 'PSG' }),
   etk({ ders_id: 3, ders_kodu: 'BİL305', tur: 'odev', baslik: 'Süreç zamanlama simülasyonu', tarih: g(10, '23:59'), yer: 'Kod + rapor', kaynak_sistem: 'PUSULA' }),
   etk({ ders_id: 4, ders_kodu: 'BİL307', tur: 'odev', baslik: 'Dönem projesi teslimi', tarih: g(20, '23:59'), yer: 'GitHub bağlantısı', kaynak_sistem: 'PUSULA' }),
-  etk({ ders_id: 2, ders_kodu: 'BİL303', tur: 'sinav', baslik: 'Veritabanı Sistemleri ara sınavı', tarih: g(-8, '09:00'), yer: 'Ayazağa B-204', sure_dk: 90, kaynak_sistem: 'PSG' }),
-  etk({ ders_id: 5, ders_kodu: 'MAT301', tur: 'sinav', baslik: 'Olasılık ve İstatistik ara sınavı', tarih: g(-8, '13:00'), yer: 'Ayazağa C-105', sure_dk: 90, kaynak_sistem: 'PSG' }),
+  etk({ ders_id: 2, ders_kodu: 'BİL303', tur: 'sinav', baslik: 'Veritabanı Sistemleri ara sınavı', tarih: g(-8, '09:00'), yer: 'Ayazağa B-204', sure_dk: 90, sinav_turu: 'vize', kaynak_sistem: 'PSG' }),
+  etk({ ders_id: 5, ders_kodu: 'MAT301', tur: 'sinav', baslik: 'Olasılık ve İstatistik ara sınavı', tarih: g(-8, '13:00'), yer: 'Ayazağa C-105', sure_dk: 90, sinav_turu: 'vize', kaynak_sistem: 'PSG' }),
   etk({ ders_id: 5, ders_kodu: 'MAT301', tur: 'materyal', baslik: `Hafta ${AKTIF_HAFTA - 1} ders notları.pdf`, tarih: g(-4, '16:20'), kaynak_sistem: 'PUSULA' }),
   etk({ ders_id: 5, ders_kodu: 'MAT301', tur: 'sanal_sinif', baslik: `Sanal sınıf kaydı · Hafta ${AKTIF_HAFTA - 2}`, aciklama: '96 dk · İzlenmedi', tarih: g(-9, '13:00'), kaynak_sistem: 'PUSULA' }),
   etk({ ders_id: 3, ders_kodu: 'BİL305', tur: 'sanal_sinif', baslik: `Sanal sınıf kaydı · Hafta ${AKTIF_HAFTA - 1}`, aciklama: '104 dk · İzlendi', tarih: g(-7, '11:00'), kaynak_sistem: 'PUSULA' }),
   etk({ ders_id: 2, ders_kodu: 'BİL303', tur: 'materyal', baslik: 'Normalizasyon sunumu.pdf', tarih: g(-2, '10:00'), kaynak_sistem: 'PUSULA' }),
   etk({ ders_id: 1, ders_kodu: 'BİL301', tur: 'materyal', baslik: 'Dinamik programlama örnekleri.pdf', tarih: g(-3, '12:00'), kaynak_sistem: 'PUSULA' }),
 ];
+
+// ---------- Transkript: tamamlanmış dönemler (OBS) ----------
+
+/** Önceki dönemlerin dersleri; aktif dönem `dersKayitlari`'ndan gelir. */
+export const gecmisDonemler: {
+  donem: string;
+  dersler: [kod: string, ad: string, kredi: number, akts: number, harf: string][];
+}[] = [
+  {
+    donem: '2024–2025 Güz',
+    dersler: [
+      ['BİL101', 'Programlamaya Giriş', 4, 7, 'BA'],
+      ['MAT101', 'Matematik I', 4, 7, 'BB'],
+      ['FİZ101', 'Fizik I', 3, 6, 'CB'],
+      ['TÜR101', 'Türk Dili I', 2, 2, 'AA'],
+      ['İNG101', 'Akademik İngilizce I', 3, 4, 'BA'],
+      ['BİL103', 'Bilgisayar Mühendisliğine Giriş', 2, 4, 'AA'],
+    ],
+  },
+  {
+    donem: '2024–2025 Bahar',
+    dersler: [
+      ['BİL102', 'Nesneye Yönelik Programlama', 4, 7, 'AA'],
+      ['MAT102', 'Matematik II', 4, 7, 'CB'],
+      ['FİZ102', 'Fizik II', 3, 6, 'CC'],
+      ['TÜR102', 'Türk Dili II', 2, 2, 'BA'],
+      ['İNG102', 'Akademik İngilizce II', 3, 4, 'BB'],
+      ['BİL104', 'Ayrık Matematik', 3, 4, 'BA'],
+    ],
+  },
+  {
+    donem: '2025–2026 Güz',
+    dersler: [
+      ['BİL201', 'Veri Yapıları', 4, 7, 'BA'],
+      ['BİL203', 'Mantık Devreleri', 3, 6, 'BB'],
+      ['MAT201', 'Lineer Cebir', 3, 6, 'CB'],
+      ['BİL205', 'Web Programlama', 3, 5, 'AA'],
+      ['ATA201', 'Atatürk İlkeleri ve İnkılap Tarihi I', 2, 2, 'BB'],
+      ['SEÇ201', 'Girişimcilik', 2, 4, 'BA'],
+    ],
+  },
+  {
+    donem: '2025–2026 Bahar',
+    dersler: [
+      ['BİL202', 'Bilgisayar Organizasyonu', 4, 7, 'BB'],
+      ['BİL204', 'Sayısal Yöntemler', 3, 6, 'CC'],
+      ['MAT202', 'Diferansiyel Denklemler', 3, 6, 'DC'],
+      ['BİL206', 'Yazılım Geliştirme Pratikleri', 3, 5, 'AA'],
+      ['ATA202', 'Atatürk İlkeleri ve İnkılap Tarihi II', 2, 2, 'BA'],
+      ['SEÇ202', 'İletişim Becerileri', 2, 4, 'AA'],
+    ],
+  },
+];
+
+/** Aktif dönem derslerinin AKTS değerleri (OBS ders kataloğu). */
+export const aktifDersAkts: Record<string, number> = {
+  BİL301: 7,
+  BİL303: 6,
+  BİL305: 6,
+  BİL307: 5,
+  MAT301: 6,
+};
+
+// ---------- Akademik takvim (OBS, FG-02) ----------
+
+const tg = (tarih: string) => tarih; // ISO tarih (YYYY-MM-DD)
+let takvimId = 700;
+const takvim = (
+  tur: AkademikTakvimOlayi['tur'],
+  baslik: string,
+  baslangic: string,
+  bitis = baslangic,
+): AkademikTakvimOlayi => ({
+  id: ++takvimId,
+  donem: DONEM,
+  tur,
+  baslik,
+  baslangic: tg(baslangic),
+  bitis: tg(bitis),
+  kaynak_sistem: 'OBS',
+  son_senkron: sonSenkron.OBS,
+});
+
+/** Tarihler dönem başına göre hesaplanır, böylece demo her zaman "dönem ortası"nda açılır. */
+export const akademikTakvim = (): AkademikTakvimOlayi[] => {
+  const b = donemBaslangici();
+  const t = (hafta: number, gun = 0) =>
+    b
+      .add(hafta - 1, 'week')
+      .add(gun, 'day')
+      .format('YYYY-MM-DD');
+  takvimId = 700;
+  return [
+    takvim('ders_kaydi', 'Ders kaydı', t(0, 0), t(0, 4)),
+    takvim('ders_baslangic', 'Derslerin başlaması', t(1)),
+    takvim('ekle_birak', 'Ekle-bırak', t(2, 0), t(2, 4)),
+    takvim('tatil', 'Cumhuriyet Bayramı', t(6, 2)),
+    takvim('ara_sinav', 'Ara sınav haftası', t(8, 0), t(9, 4)),
+    takvim('mazeret', 'Ara sınav mazeret sınavları', t(11, 0), t(11, 4)),
+    takvim('ders_bitis', 'Derslerin sona ermesi', t(14, 4)),
+    takvim('final', 'Final sınavları', t(15, 0), t(16, 4)),
+    takvim('butunleme', 'Bütünleme sınavları', t(17, 0), t(17, 4)),
+  ];
+};
+
+// ---------- Profil ve danışman (OBS) ----------
+
+export const profilBilgisi: Omit<Profil, 'ad_soyad' | 'ogrenci_no' | 'e_posta' | 'sinif'> = {
+  bolum: {
+    ad: 'Bilgisayar Mühendisliği',
+    program: 'Bilgisayar Mühendisliği (İngilizce)',
+    fakulte: 'Mühendislik-Mimarlık Fakültesi',
+    yerleske: 'Ayazağa',
+  },
+  danisman: {
+    unvan: 'Dr. Öğr. Üyesi',
+    ad_soyad: 'Kerem Aksoy',
+    e_posta: 'kerem.aksoy@ornek.edu.tr',
+    ofis: 'Ayazağa D-214',
+    gorusme_saatleri: 'Salı 14:00–16:00, Perşembe 10:00–11:00',
+  },
+  kaynak_sistem: 'OBS',
+  son_senkron: sonSenkron.OBS,
+};
 
 // ---------- Duyurular ----------
 

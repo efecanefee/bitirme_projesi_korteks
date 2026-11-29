@@ -84,9 +84,14 @@ async def genel_ortalama(oturum: AsyncSession, ogrenci_id: int) -> float | None:
             .where(DersKaydi.ogrenci_id == ogrenci_id, DersKaydi.harf_notu.is_not(None))
         )
     ).all()
+    return ortalama([(h, k, a) for h, k, a in satirlar])
+
+
+def ortalama(dersler: list[tuple[str | None, int, int | None]]) -> float | None:
+    """(harf, kredi, akts) listesinin ağırlıklı ortalaması; GNO, YANO ve AGNO bunu kullanır."""
     akts_ile = get_settings().gno_agirligi == "akts"
     toplam = agirlik = 0.0
-    for harf, kredi, akts in satirlar:
+    for harf, kredi, akts in dersler:
         katsayi = HARF_KATSAYILARI.get(harf or "")
         if katsayi is None:
             continue

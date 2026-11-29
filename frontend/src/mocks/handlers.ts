@@ -7,10 +7,13 @@ import type {
   DevamOzeti,
   KaynakSistem,
   PanelOzeti,
+  Profil,
   SenkronOzeti,
   SohbetMesaji,
   SoruIstegi,
   TokenYaniti,
+  Transkript,
+  TranskriptDonemi,
   YoneticiIstatistik,
 } from '@/api/types';
 import { API_PREFIX } from '@/api/client';
@@ -18,6 +21,8 @@ import { finalGerekliHesapla } from './tools';
 import { yanitUret } from './assistant';
 import {
   AKTIF_HAFTA,
+  aktifDersAkts,
+  akademikTakvim,
   DONEM,
   TOPLAM_HAFTA,
   belgeler,
@@ -27,8 +32,10 @@ import {
   devamKayitlari,
   duyurular,
   etkinlikler,
+  gecmisDonemler,
   kullanicilar,
   mesajlar,
+  profilBilgisi,
   senkronLoglari,
   sohbetler,
   sonSenkron,
@@ -61,9 +68,80 @@ function devamOzeti(kayitId: number): DevamOzeti {
   };
 }
 
+const HARF_KATSAYILARI: Record<string, number> = {
+  AA: 4,
+  BA: 3.5,
+  BB: 3,
+  CB: 2.5,
+  CC: 2,
+  DC: 1.5,
+  DD: 1,
+  FD: 0.5,
+  FF: 0,
+};
+
+/** Sunucudaki `akademik.ortalama` ile aynı: AKTS ağırlıklı, harfi olmayan ders sayılmaz. */
+function ortalama(dersler: { harf_notu: string | null; akts: number | null; kredi: number }[]) {
+  let toplam = 0;
+  let agirlik = 0;
+  for (const d of dersler) {
+    const k = d.harf_notu ? HARF_KATSAYILARI[d.harf_notu] : undefined;
+    if (k === undefined) continue;
+    const a = d.akts ?? d.kredi;
+    toplam += k * a;
+    agirlik += a;
+  }
+  return agirlik ? Math.round((toplam / agirlik) * 100) / 100 : null;
+}
+
+function transkript(): Transkript {
+  const donemler: TranskriptDonemi['dersler'][] = [
+    ...gecmisDonemler.map((d) =>
+      d.dersler.map(([kod, ad, kredi, akts, harf]) => ({
+        kod,
+        ad,
+        kredi,
+        akts,
+        harf_notu: harf,
+        katsayi: HARF_KATSAYILARI[harf] ?? null,
+        durum: (HARF_KATSAYILARI[harf] ?? 0) >= 1 ? ('gecti' as const) : ('kaldi' as const),
+      })),
+    ),
+    dersKayitlari.map((k) => ({
+      kod: k.ders.kod,
+      ad: k.ders.ad,
+      kredi: k.ders.kredi,
+      akts: aktifDersAkts[k.ders.kod] ?? null,
+      harf_notu: k.harf_notu,
+      katsayi: k.harf_notu ? (HARF_KATSAYILARI[k.harf_notu] ?? null) : null,
+      durum: k.durum,
+    })),
+  ];
+  const adlar = [...gecmisDonemler.map((d) => d.donem), DONEM];
+  const birikmis: TranskriptDonemi['dersler'] = [];
+  const sonuc = donemler.map((dersler, i) => {
+    birikmis.push(...dersler);
+    return {
+      donem: adlar[i] ?? DONEM,
+      dersler,
+      yano: ortalama(dersler),
+      agno: ortalama(birikmis),
+      tamamlanan_akts: dersler
+        .filter((d) => d.durum === 'gecti')
+        .reduce((t, d) => t + (d.akts ?? 0), 0),
+    };
+  });
+  return {
+    donemler: sonuc,
+    agno: ortalama(birikmis),
+    toplam_akts: sonuc.reduce((t, d) => t + d.tamamlanan_akts, 0),
+    kaynak_sistem: 'OBS',
+    son_senkron: sonSenkron.OBS,
+  };
+}
+
 function genelOrtalama() {
-  // Önceki dönemlerden gelen GNO (sentetik)
-  return 3.12;
+  return transkript().agno;
 }
 
 export const handlers = [
@@ -185,6 +263,39 @@ export const handlers = [
         .filter((e) => dayjs(e.tarih).isBetween(bas, bit, null, '[]') && (!tur || e.tur === tur))
         .sort((a, b) => a.tarih.localeCompare(b.tarih)),
     );
+  }),
+
+  http.get(url('/akademik-takvim'), async ({ request }) => {
+    if (!oturum(request)) return yetkisiz();
+    await gecikme();
+    const donem = new URL(request.url).searchParams.get('donem');
+    if (donem && donem !== DONEM) {
+      const gecmis = gecmisDonemler.some((d) => d.donem === donem);
+      return gecmis
+        ? HttpResponse.json([])
+        : HttpResponse.json({ detail: 'Dönem bulunamadı.' }, { status: 404 });
+    }
+    return HttpResponse.json(akademikTakvim());
+  }),
+  http.get(url('/transkript'), async ({ request }) => {
+    const k = oturum(request);
+    if (!k) return yetkisiz();
+    if (k.rol !== 'ogrenci') return yasak();
+    await gecikme();
+    return HttpResponse.json(transkript());
+  }),
+  http.get(url('/profil'), async ({ request }) => {
+    const k = oturum(request);
+    if (!k) return yetkisiz();
+    if (k.rol !== 'ogrenci' || !k.ogrenci_no) return yasak();
+    await gecikme();
+    return HttpResponse.json<Profil>({
+      ...profilBilgisi,
+      ad_soyad: k.ad_soyad,
+      ogrenci_no: k.ogrenci_no,
+      e_posta: k.e_posta,
+      sinif: k.sinif,
+    });
   }),
 
   http.get(url('/duyurular'), async ({ request }) => {

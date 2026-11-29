@@ -152,6 +152,9 @@ export interface DevamOzeti {
 
 export type EtkinlikTur = 'sinav' | 'odev' | 'duyuru' | 'materyal' | 'sanal_sinif';
 
+/** PSG sınav türü (FG-03). */
+export type SinavTuru = 'vize' | 'final' | 'butunleme' | 'mazeret' | 'kisa_sinav';
+
 export interface Etkinlik extends KaynakBilgisi {
   id: number;
   ders_id: number | null;
@@ -163,6 +166,8 @@ export interface Etkinlik extends KaynakBilgisi {
   /** Sınavlar için salon, ödevler için teslim biçimi vb. */
   yer: string | null;
   sure_dk: number | null;
+  /** Yalnızca PSG sınavlarında dolu (FG-03). */
+  sinav_turu: SinavTuru | null;
 }
 
 export interface Duyuru extends KaynakBilgisi {
@@ -311,4 +316,68 @@ export interface YoneticiIstatistik {
   bulunamadi_oran: number;
   niyet_dagilimi: { niyet: Niyet; sayi: number }[];
   gunluk: { tarih: IsoDate; soru: number; ortalama_sure_ms: number }[];
+}
+
+// ---------- Akademik takvim (FG-02), transkript, profil ----------
+
+export type TakvimTur =
+  | 'ders_kaydi'
+  | 'ders_baslangic'
+  | 'ekle_birak'
+  | 'ara_sinav'
+  | 'mazeret'
+  | 'ders_bitis'
+  | 'final'
+  | 'butunleme'
+  | 'tatil'
+  | 'diger';
+
+export interface AkademikTakvimOlayi extends KaynakBilgisi {
+  id: number;
+  donem: string;
+  tur: TakvimTur;
+  baslik: string;
+  baslangic: IsoDate;
+  bitis: IsoDate;
+}
+
+export interface TranskriptDersi {
+  kod: string;
+  ad: string;
+  kredi: number;
+  akts: number | null;
+  harf_notu: string | null;
+  katsayi: number | null;
+  durum: DersKaydiDurum;
+}
+
+export interface TranskriptDonemi {
+  donem: string;
+  dersler: TranskriptDersi[];
+  /** Dönem ortalaması; harf notları kesinleşmemişse null. */
+  yano: number | null;
+  /** O döneme kadarki genel ortalama (paneldeki GNO ile aynı hesap). */
+  agno: number | null;
+  tamamlanan_akts: number;
+}
+
+export interface Transkript extends KaynakBilgisi {
+  donemler: TranskriptDonemi[];
+  agno: number | null;
+  toplam_akts: number;
+}
+
+export interface Profil extends KaynakBilgisi {
+  ad_soyad: string;
+  ogrenci_no: string;
+  e_posta: string;
+  sinif: number | null;
+  bolum: { ad: string; program: string | null; fakulte: string; yerleske: string | null } | null;
+  danisman: {
+    unvan: string;
+    ad_soyad: string;
+    e_posta: string;
+    ofis: string | null;
+    gorusme_saatleri: string | null;
+  } | null;
 }

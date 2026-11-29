@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useDuyuruOkundu, useDuyurular } from '@/api/queries';
 import { SourceTag } from '@/components/SourceTag';
+import { DuyuruKapsami, DuyuruSeridi } from './DuyuruBelirteci';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import dayjs from '@/lib/dayjs';
 import type { KaynakSistem } from '@/api/types';
@@ -18,7 +19,8 @@ export function AnnouncementsPage() {
   const istenen = params.get('filtre') as Filtre | null;
   const filtre: Filtre = istenen && FILTRELER.includes(istenen) ? istenen : 'hepsi';
   const setFiltre = (f: Filtre) => setParams(f === 'hepsi' ? {} : { filtre: f }, { replace: true });
-  const [acik, setAcik] = useState<number | null>(null);
+  // Paneldeki pop-up'tan gelinince (?duyuru=…) o duyuru açık gelir
+  const [acik, setAcik] = useState<number | null>(() => Number(params.get('duyuru')) || null);
 
   const liste = (data ?? []).filter((d) =>
     filtre === 'hepsi' ? true : filtre === 'okunmamis' ? !d.okundu : d.kaynak_sistem === filtre,
@@ -66,18 +68,21 @@ export function AnnouncementsPage() {
                   }}
                   sx={{ width: '100%', textAlign: 'left', border: 0, bgcolor: 'transparent', font: 'inherit', color: 'inherit', cursor: 'pointer', px: 3, py: 2, display: 'flex', gap: 2, '&:hover': { bgcolor: 'yuzeyIkincil' } }}
                 >
+                  <DuyuruSeridi d={d} />
                   <Box aria-hidden sx={{ width: 8, height: 8, mt: 1, borderRadius: '50%', flexShrink: 0, bgcolor: d.okundu ? 'transparent' : 'primary.main' }} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                      <Typography sx={{ fontWeight: d.okundu ? 500 : 700 }}>
-                        {d.baslik}
-                        {!d.okundu && <span className="sr-only"> (okunmamış)</span>}
-                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
+                        <DuyuruKapsami d={d} />
+                        <Typography sx={{ fontWeight: d.okundu ? 500 : 700 }}>
+                          {d.baslik}
+                          {!d.okundu && <span className="sr-only"> (okunmamış)</span>}
+                        </Typography>
+                      </Box>
                       <SourceTag sistem={d.kaynak_sistem} sonSenkron={d.son_senkron} />
                     </Stack>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                       {d.yayinlayan} · {dayjs(d.tarih).format('D MMMM, HH.mm')}
-                      {d.ders_kodu ? ` · ${d.ders_kodu}` : ''}
                     </Typography>
                     {genis && <Typography sx={{ mt: 1.5 }}>{d.ozet}</Typography>}
                   </Box>

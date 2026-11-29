@@ -9,6 +9,8 @@ import { SectionCard } from '@/components/SectionCard';
 import { SourceTag } from '@/components/SourceTag';
 import { CardSkeleton, ErrorState } from '@/components/states';
 import { AttendanceRow } from '@/features/dashboard/DashboardPage';
+import { usePopup } from '@/lib/popup';
+import { DevamPopup } from '@/features/popups/Popuplar';
 import { sayi } from '@/lib/format';
 import type { FinalGerekliSonuc } from '@/api/types';
 
@@ -40,6 +42,7 @@ export function GradesPage() {
   const dersler = useDersler();
   const notlar = useNotlar();
   const devam = useDevam();
+  const devamPopup = usePopup<string>();
   const finaller = useQueries({
     queries: (dersler.data ?? []).map((k) => ({
       queryKey: qk.finalGerekli(k.ders.kod),
@@ -72,7 +75,7 @@ export function GradesPage() {
       <Stack spacing={3}>
         {devamsizlikGorunumu && (
           <SectionCard title="Devam durumu" flush action={<SourceTag sistem="OBS" sonSenkron={devam.data?.[0]?.son_senkron} />}>
-            {devam.isPending ? <CardSkeleton rows={5} /> : devam.data?.map((d) => <AttendanceRow key={d.ders_kaydi_id} d={d} />)}
+            {devam.isPending ? <CardSkeleton rows={5} /> : devam.data?.map((d) => <AttendanceRow key={d.ders_kaydi_id} d={d} onAc={(e) => devamPopup.ac(e, d.ders_kodu)} />)}
             <Typography variant="caption" color="text.secondary" component="p" sx={{ px: 3, py: 2, borderTop: 1, borderColor: 'divider' }}>
               Teorik derslerin en az %70'ine devam zorunludur; sınırı aşan öğrenci final ve bütünleme sınavlarına giremez (Yönetmelik, Madde 18).
             </Typography>
@@ -153,13 +156,14 @@ export function GradesPage() {
 
         {!devamsizlikGorunumu && (
           <SectionCard title="Devam durumu" flush action={<SourceTag sistem="OBS" sonSenkron={devam.data?.[0]?.son_senkron} />}>
-            {devam.isPending ? <CardSkeleton rows={5} /> : devam.data?.map((d) => <AttendanceRow key={d.ders_kaydi_id} d={d} />)}
+            {devam.isPending ? <CardSkeleton rows={5} /> : devam.data?.map((d) => <AttendanceRow key={d.ders_kaydi_id} d={d} onAc={(e) => devamPopup.ac(e, d.ders_kodu)} />)}
             <Typography variant="caption" color="text.secondary" component="p" sx={{ px: 3, py: 2, borderTop: 1, borderColor: 'divider' }}>
               Teorik derslerin en az %70'ine devam zorunludur; sınırı aşan öğrenci final ve bütünleme sınavlarına giremez (Yönetmelik, Madde 18).
             </Typography>
           </SectionCard>
         )}
       </Stack>
+      <DevamPopup kod={devamPopup.oge} anchor={devamPopup.anchor} onKapat={devamPopup.kapat} />
     </Box>
   );
 }

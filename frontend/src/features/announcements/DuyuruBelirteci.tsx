@@ -5,12 +5,12 @@ import { KATEGORI } from './duyuruKategori';
 
 /** Soldaki şerit duyurunun kategorisinin renginde. */
 export function DuyuruSeridi({ d }: { d: Pick<Duyuru, 'kategori'> }) {
-  return <Box aria-hidden sx={{ width: 4, alignSelf: 'stretch', borderRadius: 2, flexShrink: 0, bgcolor: KATEGORI[d.kategori].renk }} />;
+  return <Box aria-hidden sx={{ width: 4, alignSelf: 'stretch', borderRadius: 2, flexShrink: 0, bgcolor: (KATEGORI[d.kategori] ?? KATEGORI.genel).renk }} />;
 }
 
 /** Kategori çipi; derse özel duyuruda ders kodu da yazar. */
 export function DuyuruKapsami({ d }: { d: Pick<Duyuru, 'kategori' | 'ders_kodu'> }) {
-  const k = KATEGORI[d.kategori];
+  const k = KATEGORI[d.kategori] ?? KATEGORI.genel;
   return (
     <Chip
       size="small"

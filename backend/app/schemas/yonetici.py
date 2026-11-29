@@ -1,10 +1,10 @@
 """Yönetici uç noktalarının şemaları. Sözleşme: docs/openapi.yaml."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.enums import BelgeTur, IndeksDurumu, KaynakSistem, SenkronDurum
+from app.models.enums import BelgeTur, IndeksDurumu, KaynakSistem, Niyet, SenkronDurum
 
 
 class SenkronLog(BaseModel):
@@ -32,3 +32,39 @@ class Belge(BaseModel):
 
 class BelgeGuncelleme(BaseModel):
     aktif_mi: bool
+
+
+class CevaplanamayanSoru(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    soru: str
+    tarih: datetime
+    en_yuksek_benzerlik: float
+    tekrar: int
+    cozuldu: bool
+
+
+class CevaplanamayanGuncelleme(BaseModel):
+    cozuldu: bool
+
+
+class NiyetSayisi(BaseModel):
+    niyet: Niyet
+    sayi: int
+
+
+class GunlukIstatistik(BaseModel):
+    tarih: date
+    soru: int
+    ortalama_sure_ms: int
+
+
+class YoneticiIstatistik(BaseModel):
+    toplam_soru: int
+    ortalama_sure_ms: int
+    p95_sure_ms: int
+    olumlu_oran: float
+    bulunamadi_oran: float
+    niyet_dagilimi: list[NiyetSayisi]
+    gunluk: list[GunlukIstatistik]

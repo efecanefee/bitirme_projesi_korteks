@@ -18,6 +18,7 @@ from app.integrations.kayitlar import (
     DuyuruBilgisi,
     EtkinlikBilgisi,
     KayitBilgisi,
+    MufredatBilgisi,
     NotBilgisi,
     OgrenciProfili,
     OturumBilgisi,
@@ -31,6 +32,7 @@ from app.models.enums import (
     DevamDurum,
     EtkinlikTur,
     KaynakSistem,
+    MufredatTur,
 )
 
 
@@ -96,6 +98,22 @@ class SentetikObs(_Sentetik):
                 gorusme_saatleri="Salı 14:00–16:00 · Perşembe 10:00–12:00",
             )  # fmt: skip
         )
+        for yariyil, plan in v.MUFREDAT.items():
+            for kod, ad, zorunlu, teorik, uygulama, kredi, akts in plan:
+                p.mufredat.append(
+                    MufredatBilgisi(
+                        dis_kimlik=f"mufredat:BM:{kod}",
+                        bolum="bolum:BM",
+                        yariyil=yariyil,
+                        kod=kod,
+                        ad=ad,
+                        tur=MufredatTur.zorunlu if zorunlu else MufredatTur.secmeli,
+                        teorik=teorik,
+                        uygulama=uygulama,
+                        kredi=kredi,
+                        akts=akts,
+                    )  # fmt: skip
+                )
         for no, (sinif, bolum, danisman) in v.OGRENCILER.items():
             p.ogrenciler.append(OgrenciProfili(no, sinif=sinif, bolum=bolum, danisman=danisman))
 

@@ -1,10 +1,16 @@
-"""10. adım: akademik takvim (FG-02), sınav türü (FG-03), transkript, profil."""
+"""10. adım: akademik takvim (FG-02), sınav türü (FG-03), transkript, profil, müfredat."""
 
 from datetime import UTC, datetime, timedelta
 
 import pytest
+import sqlalchemy as sa
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.integrations.kayitlar import SenkronPaketi
+from app.integrations.sentetik import SentetikObs
+from app.models import Kullanici, MufredatDersi
+from app.sync.calistirici import senkronize
 from tests.conftest import entegrasyon, giris_yap
 from tests.sozlesme import dogrula
 
@@ -88,9 +94,67 @@ async def test_profil(istemci: AsyncClient) -> None:
     assert p["danisman"]["ad_soyad"] == "Elif Arslan"
 
 
-@pytest.mark.parametrize("yol", ["/transkript", "/profil"])
+@pytest.mark.parametrize("yol", ["/transkript", "/profil", "/mufredat"])
 async def test_yetki(istemci: AsyncClient, yol: str) -> None:
     assert (
         await istemci.get(f"{API}{yol}", headers=await giris_yap(istemci, "yonetici"))
     ).status_code == 403
     assert (await istemci.get(f"{API}{yol}")).status_code == 401
+
+
+# ---------- Müfredat (AKTS bilgi paketi) ----------
+
+
+async def test_mufredat(istemci: AsyncClient) -> None:
+    r = await istemci.get(f"{API}/mufredat", headers=await giris_yap(istemci))
+    assert r.status_code == 200
+    dogrula("/mufredat", "get", 200, r.json())
+    m = r.json()
+    assert m["bolum"] == "Bilgisayar Mühendisliği"
+    assert [y["yariyil"] for y in m["yariyillar"]] == list(range(1, 9))
+    assert all(y["akts"] == 30 for y in m["yariyillar"])
+    assert (m["toplam_akts"], m["tamamlanan_akts"], m["alinan_akts"], m["kalan_akts"]) == (
+        240, 120, 30, 90,
+    )  # fmt: skip
+    assert m["aktif_yariyil"] == 5
+    durum = {d["kod"]: (d["durum"], d["harf_notu"]) for y in m["yariyillar"] for d in y["dersler"]}
+    assert durum["BİL101"] == ("tamamlandi", "AA")
+    assert durum["BİL301"] == ("aliniyor", None)
+    assert durum["BİL402"] == ("alinmadi", None)
+    assert {d["tur"] for y in m["yariyillar"] for d in y["dersler"]} == {"zorunlu", "secmeli"}
+
+
+async def test_mufredat_tamamlanan_akts_transkriptle_ayni(istemci: AsyncClient) -> None:
+    b = await giris_yap(istemci)
+    m = (await istemci.get(f"{API}/mufredat", headers=b)).json()
+    t = (await istemci.get(f"{API}/transkript", headers=b)).json()
+    assert m["tamamlanan_akts"] == t["toplam_akts"]
+
+
+async def test_mufredat_ogrenciye_gore(istemci: AsyncClient) -> None:
+    m = (await istemci.get(f"{API}/mufredat", headers=await giris_yap(istemci, "ogrenci2"))).json()
+    durum = {d["kod"]: d["durum"] for y in m["yariyillar"] for d in y["dersler"]}
+    assert durum.pop("BİL303") == "aliniyor"
+    assert set(durum.values()) == {"alinmadi"}
+    assert (m["tamamlanan_akts"], m["alinan_akts"], m["aktif_yariyil"]) == (0, 6, 5)
+
+
+async def test_bolumu_olmayan_ogrenci_404(istemci: AsyncClient, oturum: AsyncSession) -> None:
+    await oturum.execute(
+        sa.update(Kullanici).where(Kullanici.ogrenci_no == "2303022001").values(bolum_id=None)
+    )
+    r = await istemci.get(f"{API}/mufredat", headers=await giris_yap(istemci))
+    assert r.status_code == 404 and r.json() == {"detail": "Bölüm bilgisi bulunamadı."}
+
+
+async def test_mufredattan_kalkan_ders_senkronla_silinir(oturum: AsyncSession) -> None:
+    class Eksik(SentetikObs):
+        def _paket(self, s):  # type: ignore[no-untyped-def]
+            p: SenkronPaketi = super()._paket(s)
+            p.mufredat = [m for m in p.mufredat if m.kod != "SEÇ404"]
+            return p
+
+    kayit = await senkronize(oturum, Eksik())
+    assert kayit.silinen == 1
+    kodlar = set(await oturum.scalars(sa.select(MufredatDersi.kod)))
+    assert "SEÇ404" not in kodlar and len(kodlar) == 43

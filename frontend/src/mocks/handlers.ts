@@ -6,6 +6,8 @@ import type {
   DersDetayi,
   DevamOzeti,
   KaynakSistem,
+  Mufredat,
+  MufredatDurum,
   PanelOzeti,
   Profil,
   SenkronOzeti,
@@ -21,7 +23,6 @@ import { finalGerekliHesapla } from './tools';
 import { yanitUret } from './assistant';
 import {
   AKTIF_HAFTA,
-  aktifDersAkts,
   akademikTakvim,
   DONEM,
   TOPLAM_HAFTA,
@@ -33,8 +34,10 @@ import {
   duyurular,
   etkinlikler,
   gecmisDonemler,
+  gecmisHarfler,
   kullanicilar,
   mesajlar,
+  mufredat,
   profilBilgisi,
   senkronLoglari,
   sohbetler,
@@ -97,21 +100,27 @@ function ortalama(dersler: { harf_notu: string | null; akts: number | null; kred
 function transkript(): Transkript {
   const donemler: TranskriptDonemi['dersler'][] = [
     ...gecmisDonemler.map((d) =>
-      d.dersler.map(([kod, ad, kredi, akts, harf]) => ({
-        kod,
-        ad,
-        kredi,
-        akts,
-        harf_notu: harf,
-        katsayi: HARF_KATSAYILARI[harf] ?? null,
-        durum: (HARF_KATSAYILARI[harf] ?? 0) >= 1 ? ('gecti' as const) : ('kaldi' as const),
-      })),
+      mufredat
+        .filter((m) => m.yariyil === d.yariyil && gecmisHarfler[m.kod])
+        .map((m) => {
+          const harf = gecmisHarfler[m.kod] ?? null;
+          const katsayi = harf ? (HARF_KATSAYILARI[harf] ?? null) : null;
+          return {
+            kod: m.kod,
+            ad: m.ad,
+            kredi: m.kredi,
+            akts: m.akts,
+            harf_notu: harf,
+            katsayi,
+            durum: (katsayi ?? 0) >= 1 ? ('gecti' as const) : ('kaldi' as const),
+          };
+        }),
     ),
     dersKayitlari.map((k) => ({
       kod: k.ders.kod,
       ad: k.ders.ad,
       kredi: k.ders.kredi,
-      akts: aktifDersAkts[k.ders.kod] ?? null,
+      akts: mufredat.find((m) => m.kod === k.ders.kod)?.akts ?? null,
       harf_notu: k.harf_notu,
       katsayi: k.harf_notu ? (HARF_KATSAYILARI[k.harf_notu] ?? null) : null,
       durum: k.durum,
@@ -135,6 +144,38 @@ function transkript(): Transkript {
     donemler: sonuc,
     agno: ortalama(birikmis),
     toplam_akts: sonuc.reduce((t, d) => t + d.tamamlanan_akts, 0),
+    kaynak_sistem: 'OBS',
+    son_senkron: sonSenkron.OBS,
+  };
+}
+
+const MUFREDAT_DURUMU = { gecti: 'tamamlandi', devam: 'aliniyor', kaldi: 'kaldi' } as const;
+
+function mufredatOzeti(): Mufredat {
+  const kayit = new Map(transkript().donemler.flatMap((d) => d.dersler.map((x) => [x.kod, x] as const)));
+  const yariyillar = [...new Set(mufredat.map((m) => m.yariyil))].map((yariyil) => {
+    const dersler = mufredat
+      .filter((m) => m.yariyil === yariyil)
+      .map(({ yariyil: _y, ...m }) => {
+        void _y;
+        const k = kayit.get(m.kod);
+        const durum: MufredatDurum = k ? MUFREDAT_DURUMU[k.durum] : 'alinmadi';
+        return { ...m, durum, harf_notu: durum === 'aliniyor' ? null : (k?.harf_notu ?? null) };
+      });
+    return { yariyil, akts: dersler.reduce((t, d) => t + d.akts, 0), dersler };
+  });
+  const tum = yariyillar.flatMap((y) => y.dersler);
+  const akts = (d: string) => tum.filter((x) => x.durum === d).reduce((t, x) => t + x.akts, 0);
+  const toplam = tum.reduce((t, x) => t + x.akts, 0);
+  return {
+    bolum: profilBilgisi.bolum?.ad ?? '',
+    program: profilBilgisi.bolum?.program ?? null,
+    toplam_akts: toplam,
+    tamamlanan_akts: akts('tamamlandi'),
+    alinan_akts: akts('aliniyor'),
+    kalan_akts: Math.max(toplam - akts('tamamlandi') - akts('aliniyor'), 0),
+    aktif_yariyil: yariyillar.find((y) => y.dersler.some((d) => d.durum === 'aliniyor'))?.yariyil ?? null,
+    yariyillar,
     kaynak_sistem: 'OBS',
     son_senkron: sonSenkron.OBS,
   };
@@ -283,6 +324,13 @@ export const handlers = [
     if (k.rol !== 'ogrenci') return yasak();
     await gecikme();
     return HttpResponse.json(transkript());
+  }),
+  http.get(url('/mufredat'), async ({ request }) => {
+    const k = oturum(request);
+    if (!k) return yetkisiz();
+    if (k.rol !== 'ogrenci') return yasak();
+    await gecikme();
+    return HttpResponse.json(mufredatOzeti());
   }),
   http.get(url('/profil'), async ({ request }) => {
     const k = oturum(request);

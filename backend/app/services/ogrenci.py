@@ -26,9 +26,17 @@ from app.models import (
     DuyuruOkundu,
     Etkinlik,
     Kullanici,
+    MufredatDersi,
     SenkronLog,
 )
-from app.models.enums import DersKaydiDurum, DevamDurum, EtkinlikTur, KaynakSistem, SenkronDurum
+from app.models.enums import (
+    DersKaydiDurum,
+    DevamDurum,
+    EtkinlikTur,
+    KaynakSistem,
+    MufredatDurum,
+    SenkronDurum,
+)
 from app.schemas import ogrenci as sema
 from app.services import akademik
 
@@ -536,4 +544,85 @@ async def profil(oturum: AsyncSession, ogrenci_id: int) -> sema.Profil:
             gorusme_saatleri=d.gorusme_saatleri,
         ) if d else None,
         kaynak_sistem=KaynakSistem.OBS, son_senkron=son,
+    )  # fmt: skip
+
+
+# ---------- Müfredat ----------
+
+# Aynı ders birden çok kez alındıysa (ör. kalıp tekrar) en ileri durum gösterilir
+_MUFREDAT_ONCELIK = {
+    DersKaydiDurum.gecti: (MufredatDurum.tamamlandi, 3),
+    DersKaydiDurum.devam: (MufredatDurum.aliniyor, 2),
+    DersKaydiDurum.kaldi: (MufredatDurum.kaldi, 1),
+}
+
+
+async def mufredat(oturum: AsyncSession, ogrenci_id: int) -> sema.Mufredat | None:
+    """Öğrencinin bölümünün ders planı; her dersin durumu öğrencinin kayıtlarından çıkar.
+
+    Bölümü bilinmeyen öğrenci için None. Ders planı dışındaki kayıtlar AKTS'ye katılmaz.
+    """
+    k = await oturum.scalar(
+        sa.select(Kullanici)
+        .where(Kullanici.id == ogrenci_id)
+        .options(selectinload(Kullanici.bolum))
+    )
+    if k is None or k.bolum is None:
+        return None
+    plan = (
+        await oturum.scalars(
+            sa.select(MufredatDersi)
+            .where(MufredatDersi.bolum_id == k.bolum.id)
+            .order_by(MufredatDersi.yariyil, MufredatDersi.kod)
+        )
+    ).all()
+    durumlar: dict[str, tuple[MufredatDurum, int, str | None]] = {}
+    for kod, kayit_durumu, harf in (
+        await oturum.execute(
+            sa.select(Ders.kod, DersKaydi.durum, DersKaydi.harf_notu)
+            .join(Ders, DersKaydi.ders_id == Ders.id)
+            .where(DersKaydi.ogrenci_id == ogrenci_id)
+        )
+    ).all():
+        yeni, oncelik = _MUFREDAT_ONCELIK[kayit_durumu]
+        if kod not in durumlar or oncelik > durumlar[kod][1]:
+            durumlar[kod] = (yeni, oncelik, harf)
+
+    yariyillar: dict[int, list[sema.MufredatDersi]] = {}
+    for m in plan:
+        mdurum, _, harf = durumlar.get(m.kod, (MufredatDurum.alinmadi, 0, None))
+        yariyillar.setdefault(m.yariyil, []).append(
+            sema.MufredatDersi(
+                kod=m.kod,
+                ad=m.ad,
+                tur=m.tur,
+                teorik=m.teorik,
+                uygulama=m.uygulama,
+                kredi=m.kredi,
+                akts=m.akts,
+                durum=mdurum,
+                harf_notu=None if mdurum == MufredatDurum.aliniyor else harf,
+            )  # fmt: skip
+        )
+
+    def akts(d: MufredatDurum) -> int:
+        return sum(x.akts for ds in yariyillar.values() for x in ds if x.durum == d)
+
+    toplam = sum(m.akts for m in plan)
+    tamamlanan, alinan = akts(MufredatDurum.tamamlandi), akts(MufredatDurum.aliniyor)
+    return sema.Mufredat(
+        bolum=k.bolum.ad, program=k.bolum.program, toplam_akts=toplam,
+        tamamlanan_akts=tamamlanan, alinan_akts=alinan,
+        kalan_akts=max(toplam - tamamlanan - alinan, 0),
+        aktif_yariyil=min(
+            (y for y, ds in yariyillar.items()
+             if any(x.durum == MufredatDurum.aliniyor for x in ds)),
+            default=None,
+        ),
+        yariyillar=[
+            sema.MufredatYariyili(yariyil=y, akts=sum(x.akts for x in ds), dersler=ds)
+            for y, ds in yariyillar.items()
+        ],
+        kaynak_sistem=KaynakSistem.OBS,
+        son_senkron=max((m.son_senkron for m in plan), default=k.bolum.son_senkron),
     )  # fmt: skip

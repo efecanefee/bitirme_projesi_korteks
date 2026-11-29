@@ -119,6 +119,16 @@ paths:
       summary: Dönem bazında dersler, harf notları, YANO ve AGNO
       responses:
         '200': { description: Transkript, content: { application/json: { schema: { $ref: '#/components/schemas/Transkript' } } } }
+  /mufredat:
+    get:
+      tags: [ogrenci]
+      summary: Müfredat / AKTS bilgi paketi (OBS ders planı + öğrencinin durumu)
+      description: >
+        Öğrencinin bölümünün yarıyıllara göre ders planı. Her dersin durumu öğrencinin ders
+        kayıtlarından ders koduyla çıkar. Ders planı dışındaki dersler AKTS toplamlarına girmez.
+      responses:
+        '200': { description: Ders planı, content: { application/json: { schema: { $ref: '#/components/schemas/Mufredat' } } } }
+        '404': { $ref: '#/components/responses/Hata' }
   /profil:
     get:
       tags: [ogrenci]
@@ -261,6 +271,8 @@ components:
     Niyet: { type: string, enum: [belge, kisisel, karma, bulunamadi] }
     SenkronDurum: { type: string, enum: [basarili, hatali, calisiyor] }
     SinavTuru: { type: string, enum: [vize, final, butunleme, mazeret, kisa_sinav] }
+    MufredatTur: { type: string, enum: [zorunlu, secmeli] }
+    MufredatDurum: { type: string, enum: [tamamlandi, aliniyor, kaldi, alinmadi] }
     TakvimTur: { type: string, enum: [ders_kaydi, ders_baslangic, ekle_birak, ara_sinav, mazeret, ders_bitis, final, butunleme, tatil, diger] }
 
     GirisIstegi:
@@ -576,6 +588,37 @@ components:
         donemler: { type: array, items: { $ref: '#/components/schemas/TranskriptDonemi' } }
         agno: { type: number, nullable: true }
         toplam_akts: { type: integer }
+        kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
+        son_senkron: { type: string, format: date-time }
+    MufredatDersi:
+      type: object
+      properties:
+        kod: { type: string }
+        ad: { type: string }
+        tur: { $ref: '#/components/schemas/MufredatTur' }
+        teorik: { type: integer, description: Haftalık teorik saat }
+        uygulama: { type: integer, description: Haftalık uygulama saati }
+        kredi: { type: integer }
+        akts: { type: integer }
+        durum: { $ref: '#/components/schemas/MufredatDurum' }
+        harf_notu: { type: string, nullable: true, description: Yalnızca tamamlanan veya kalınan derslerde }
+    MufredatYariyili:
+      type: object
+      properties:
+        yariyil: { type: integer }
+        akts: { type: integer }
+        dersler: { type: array, items: { $ref: '#/components/schemas/MufredatDersi' } }
+    Mufredat:
+      type: object
+      properties:
+        bolum: { type: string }
+        program: { type: string, nullable: true }
+        toplam_akts: { type: integer, description: Mezuniyet için gereken AKTS (ders planının toplamı) }
+        tamamlanan_akts: { type: integer }
+        alinan_akts: { type: integer, description: Bu dönem alınan derslerin AKTS toplamı }
+        kalan_akts: { type: integer }
+        aktif_yariyil: { type: integer, nullable: true, description: Şu an alınan derslerin en küçük yarıyılı }
+        yariyillar: { type: array, items: { $ref: '#/components/schemas/MufredatYariyili' } }
         kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
         son_senkron: { type: string, format: date-time }
     Profil:

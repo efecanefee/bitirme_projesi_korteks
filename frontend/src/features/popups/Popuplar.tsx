@@ -4,6 +4,7 @@ import { CalendarPlus, CheckCheck, Clock, HelpCircle, MapPin, Sparkles, User } f
 import { useDersDetayi, useDuyuruOkundu, useFinalGerekli } from '@/api/queries';
 import type { Duyuru, Etkinlik, PanelOzeti } from '@/api/types';
 import { BilgiPopover } from '@/components/BilgiPopover';
+import { HatirlatDugmesi } from '@/features/notifications/HatirlatDugmesi';
 import { DevamHalkasi, SeviyeEtiketi } from '@/components/DevamHalkasi';
 import { SourceTag } from '@/components/SourceTag';
 import { useKortiStore } from '@/components/korti/kortiStore';
@@ -262,6 +263,7 @@ export function EtkinlikPopup({
         >
           Takvime ekle
         </Button>
+        {(e.tur === 'sinav' || e.tur === 'odev') && <HatirlatDugmesi e={e} />}
         {ekDugmeler}
       </Stack>
       <KortiCipleri

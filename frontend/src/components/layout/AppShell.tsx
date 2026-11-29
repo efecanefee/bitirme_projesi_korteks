@@ -16,8 +16,8 @@ import { useTarayiciBildirimleri } from '@/features/notifications/tarayiciBildir
 
 /** Öğrenci oturumunda bildirimleri izler ve izinliyse tarayıcı bildirimi gönderir (FG-13). */
 function OgrenciBildirimleri() {
-  const { tumu } = useBildirimler();
-  useTarayiciBildirimleri(tumu);
+  const { aktif } = useBildirimler();
+  useTarayiciBildirimleri(aktif);
   return <BildirimIzniPenceresi />;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAyarlar } from '@/app/ayarlar';
+import { sessizMi, useKurallar } from './kurallar';
 import type { Bildirim } from './bildirimUret';
 import { useBildirimStore } from './bildirimStore';
 
@@ -57,7 +58,11 @@ export function useTarayiciBildirimleri(liste: Bildirim[]) {
 
   useEffect(() => {
     if (!acik || izinDurumu() !== 'granted') return;
-    const yeni = liste.filter((b) => b.onem !== 'bilgi' && gonderilen[b.id] !== b.imza).slice(0, 3);
+    // Sessiz saatlerde gönderilmez; gönderilmediği için sessiz saat bitince (dakikalık yenilemede) gider
+    if (sessizMi(useKurallar.getState().kurallar.sessiz)) return;
+    const yeni = liste
+      .filter((b) => (b.kanal ? b.kanal.tarayici : b.onem !== 'bilgi') && gonderilen[b.id] !== b.imza)
+      .slice(0, 3);
     for (const b of yeni) {
       gonderildi(b.id, b.imza);
       void goster(b).catch(() => {

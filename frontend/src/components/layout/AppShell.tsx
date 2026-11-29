@@ -6,6 +6,9 @@ import { Sidebar } from './Sidebar';
 import { menuKisayoluMu, useMenuStore } from './menuStore';
 import { Topbar } from './Topbar';
 import { CevrimdisiSeridi } from './CevrimdisiSeridi';
+import { SunucuUyarisi } from './SunucuUyarisi';
+import { sunucuyuIzle } from '@/app/sunucuDurumu';
+import { useQueryClient } from '@tanstack/react-query';
 import { KortiFab } from '@/components/korti/KortiFab';
 import { useAuthStore } from '@/features/auth/authStore';
 import { TanitimTuru } from '@/features/tour/TanitimTuru';
@@ -32,6 +35,9 @@ export function AppShell() {
   const { pathname } = useLocation();
   const ilk = useRef(true);
   const daraltilmis = useMenuStore((s) => s.daraltilmis);
+  const qc = useQueryClient();
+  // Sunucu yanıt vermezse (internet varken) üst ortada yüzen uyarı (FOG-09)
+  useEffect(() => sunucuyuIzle(qc), [qc]);
   const menuDegistir = useMenuStore((s) => s.degistir);
 
   // Ctrl+B / ⌘B: masaüstünde sol menüyü daraltır ya da genişletir
@@ -131,6 +137,7 @@ export function AppShell() {
       >
         <Topbar onMenu={() => setAcik(true)} />
         <CevrimdisiSeridi />
+        <SunucuUyarisi />
         <Box
           component="main"
           id="icerik"

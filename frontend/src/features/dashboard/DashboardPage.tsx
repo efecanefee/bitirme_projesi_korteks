@@ -312,6 +312,7 @@ export function DashboardPage() {
         <Stack spacing={3}>
           <SectionCard
             title="Bugünkü dersler"
+            tur="bugun"
             action={
               <SourceTag sistem="OBS" ek="ders programı" sonSenkron={data?.devam[0]?.son_senkron} />
             }

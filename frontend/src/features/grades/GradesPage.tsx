@@ -12,6 +12,7 @@ import { AttendanceRow } from '@/features/dashboard/DashboardPage';
 import { usePopup } from '@/lib/popup';
 import { DevamPopup, NeOlurPopup } from '@/features/popups/Popuplar';
 import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import type { Rapor } from '@/lib/disaAktar';
 import { HelpCircle } from 'lucide-react';
 import { sayi } from '@/lib/format';
@@ -114,9 +115,12 @@ export function GradesPage() {
         direction={{ xs: 'column', sm: 'row' }}
         sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-start' }, gap: 2 }}
       >
-        <Typography variant="h1">
-          {devamsizlikGorunumu ? 'Devamsızlık Durumu' : 'Not Listesi ve Devam'}
-        </Typography>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <Typography variant="h1">
+            {devamsizlikGorunumu ? 'Devamsızlık Durumu' : 'Not Listesi ve Devam'}
+          </Typography>
+          <SayfaTuruDugmesi tur="notlar" />
+        </Stack>
         <DisaAktarDugmesi rapor={rapor} disabled={yukleniyor} />
       </Stack>
       <Typography color="text.secondary" sx={{ mt: 0.75, mb: 4 }}>
@@ -164,6 +168,7 @@ export function GradesPage() {
 
         <SectionCard
           title="Bu dönemin notları"
+          tur="notlar-tablo"
           flush
           action={<SourceTag sistem="OBS" sonSenkron={notlar.data?.[0]?.son_senkron} />}
         >
@@ -259,6 +264,7 @@ export function GradesPage() {
                       startIcon={<HelpCircle size={15} />}
                       aria-haspopup="dialog"
                       aria-label={`${k.ders.ad}: ne olur?`}
+                      data-tur="ne-olur"
                       onClick={(e) => neOlur.ac(e, { kod: k.ders.kod, ad: k.ders.ad })}
                       sx={{ whiteSpace: 'nowrap' }}
                     >

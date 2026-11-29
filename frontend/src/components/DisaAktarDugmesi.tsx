@@ -27,7 +27,7 @@ export function DisaAktarDugmesi({ rapor, disabled, ics }: { rapor: () => Rapor;
   };
   return (
     <>
-      <Button variant="outlined" startIcon={<Download size={16} />} onClick={(e) => setAnchor(e.currentTarget)} disabled={disabled} aria-haspopup="menu" loading={bekleyen !== null}>
+      <Button data-tur="disa-aktar" variant="outlined" startIcon={<Download size={16} />} onClick={(e) => setAnchor(e.currentTarget)} disabled={disabled} aria-haspopup="menu" loading={bekleyen !== null}>
         Dışa aktar
       </Button>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>

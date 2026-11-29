@@ -25,6 +25,7 @@ import type { Etkinlik, EtkinlikTur } from '@/api/types';
 import { usePopup, tiklanabilirSatir } from '@/lib/popup';
 import { EtkinlikPopup } from '@/features/popups/Popuplar';
 import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 
 type Filtre = 'hepsi' | 'sinav' | 'odev';
 const TUR_ETIKETI: Partial<Record<EtkinlikTur, string>> = {
@@ -137,7 +138,10 @@ export function CalendarPage() {
         }}
       >
         <Box>
-          <Typography variant="h1">Takvim</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Takvim</Typography>
+            <SayfaTuruDugmesi tur="takvim" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             PSG sınav tarihleri ve Pusula ödev teslimleri tek takvimde
           </Typography>
@@ -177,6 +181,7 @@ export function CalendarPage() {
         </Stack>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <ToggleButtonGroup
+            data-tur="takvim-filtre"
             size="small"
             exclusive
             value={filtre}
@@ -207,7 +212,15 @@ export function CalendarPage() {
                 {
                   baslik: 'Etkinlikler',
                   sutunlar: ['Tarih', 'Saat', 'Ders', 'Etkinlik', 'Tür', 'Yer', 'Kaynak'],
-                  satirlar: ajanda.map((e) => [dayjs(e.tarih).format('D MMMM dddd'), saatTr(saat(e.tarih)), e.ders_kodu, e.baslik, e.tur, e.yer, e.kaynak_sistem]),
+                  satirlar: ajanda.map((e) => [
+                    dayjs(e.tarih).format('D MMMM dddd'),
+                    saatTr(saat(e.tarih)),
+                    e.ders_kodu,
+                    e.baslik,
+                    e.tur,
+                    e.yer,
+                    e.kaynak_sistem,
+                  ]),
                 },
               ],
             })}
@@ -226,7 +239,11 @@ export function CalendarPage() {
             alignItems: 'start',
           }}
         >
-          <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+          <Paper
+            variant="outlined"
+            data-tur="takvim-izgara"
+            sx={{ borderRadius: 3, overflow: 'hidden' }}
+          >
             <Box role="group" aria-label={`${ay.format('MMMM YYYY')} takvimi`}>
               <Box
                 aria-hidden

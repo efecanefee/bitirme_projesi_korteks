@@ -11,6 +11,7 @@ import { useBildirimler } from '@/features/notifications/useBildirimler';
 import { useBildirimStore } from '@/features/notifications/bildirimStore';
 import { BildirimSatiri } from '@/features/notifications/BildirimOgesi';
 import { BildirimAyarlari } from '@/features/notifications/BildirimAyarlari';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { TUR_ETIKETI } from '@/features/notifications/bildirimEtiketleri';
 import type { BildirimTur } from '@/features/notifications/bildirimUret';
 
@@ -36,31 +37,65 @@ export function NotificationsPage() {
       'korteks-hatirlatmalar.ics',
       (etkinlikler ?? [])
         .filter((e) => e.tur === 'sinav' || e.tur === 'odev')
-        .map((e) => ({ baslik: `${e.ders_kodu ?? ''} ${e.baslik}`.trim(), baslangic: e.tarih, sureDk: e.sure_dk ?? 30, aciklama: e.yer ?? undefined })),
+        .map((e) => ({
+          baslik: `${e.ders_kodu ?? ''} ${e.baslik}`.trim(),
+          baslangic: e.tarih,
+          sureDk: e.sure_dk ?? 30,
+          aciklama: e.yer ?? undefined,
+        })),
     );
 
   return (
     <Box sx={{ maxWidth: 1300, mx: 'auto' }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}
+      >
         <Box>
-          <Typography variant="h1">Bildirimler ve hatırlatmalar</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Bildirimler ve hatırlatmalar</Typography>
+            <SayfaTuruDugmesi tur="bildirimler" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Yaklaşan sınav ve ödevler, devamsızlık uyarıları, yeni duyurular ve senkron sorunları.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5}>
-          <Button variant="outlined" startIcon={<CheckCheck size={18} />} onClick={() => hepsiOkundu(tumu)} disabled={okunmamis === 0}>
+          <Button
+            variant="outlined"
+            startIcon={<CheckCheck size={18} />}
+            onClick={() => hepsiOkundu(tumu)}
+            disabled={okunmamis === 0}
+          >
             Tümünü okundu say
           </Button>
-          <Button variant="contained" startIcon={<CalendarPlus size={18} />} onClick={takvimeAktar} disabled={!etkinlikler?.length}>
+          <Button
+            variant="contained"
+            startIcon={<CalendarPlus size={18} />}
+            onClick={takvimeAktar}
+            disabled={!etkinlikler?.length}
+          >
             Takvime aktar (.ics)
           </Button>
         </Stack>
       </Stack>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.25fr 1fr' }, gap: 3, alignItems: 'start' }}>
-        <SectionCard title="Aktif uyarı ve hatırlatmalar" flush>
-          <Stack direction="row" spacing={1} sx={{ px: 3, py: 1.5, flexWrap: 'wrap', rowGap: 1 }} role="group" aria-label="Bildirim türü">
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: '1.25fr 1fr' },
+          gap: 3,
+          alignItems: 'start',
+        }}
+      >
+        <SectionCard title="Aktif uyarı ve hatırlatmalar" tur="bildirim-liste" flush>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ px: 3, py: 1.5, flexWrap: 'wrap', rowGap: 1 }}
+            role="group"
+            aria-label="Bildirim türü"
+          >
             <Chip
               label={`Hepsi (${tumu.length})`}
               color={filtre === 'hepsi' ? 'primary' : 'default'}
@@ -80,9 +115,14 @@ export function NotificationsPage() {
             ))}
           </Stack>
           {!yukleniyor && liste.length === 0 ? (
-            <EmptyState title="Her şey yolunda">Yaklaşan sınav, ödev veya devam uyarın yok.</EmptyState>
+            <EmptyState title="Her şey yolunda">
+              Yaklaşan sınav, ödev veya devam uyarın yok.
+            </EmptyState>
           ) : (
-            <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, borderTop: 1, borderColor: 'divider' }}>
+            <Box
+              component="ul"
+              sx={{ listStyle: 'none', m: 0, p: 0, borderTop: 1, borderColor: 'divider' }}
+            >
               {liste.map((b) => (
                 <BildirimSatiri
                   key={b.id}
@@ -98,7 +138,7 @@ export function NotificationsPage() {
           )}
         </SectionCard>
 
-        <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
+        <Paper variant="outlined" data-tur="bildirim-kurallar" sx={{ p: 3, borderRadius: 3 }}>
           <Typography variant="h2" sx={{ fontSize: '1.125rem', mb: 2 }}>
             Hatırlatma kuralları
           </Typography>

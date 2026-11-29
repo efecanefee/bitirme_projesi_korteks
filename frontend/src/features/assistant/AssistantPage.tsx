@@ -20,19 +20,30 @@ import { ApiError } from '@/api/client';
 import { AssistantBubble, TypingBubble, UserBubble } from './MessageItem';
 import { SourcesPanel } from './SourcesPanel';
 import { SohbetGecmisi } from './SohbetGecmisi';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { useCevrimici } from '@/lib/useCevrimici';
 import { KortiMascot } from '@/components/korti/KortiMascot';
 import { SORU_ODAKLA_OLAYI } from '@/components/korti/kortiStore';
 
-const GENEL_ONERILER = ['Bütünlemeye kimler girebilir?', 'Bu hafta neyim var?', 'Ders kaydı ne zaman?'];
-const dersOnerileri = (kod: string) => [`${kod} finalden kaç almam gerekiyor?`, `${kod} devam durumum nasıl?`, `${kod} sınavım hangi salonda?`];
+const GENEL_ONERILER = [
+  'Bütünlemeye kimler girebilir?',
+  'Bu hafta neyim var?',
+  'Ders kaydı ne zaman?',
+];
+const dersOnerileri = (kod: string) => [
+  `${kod} finalden kaç almam gerekiyor?`,
+  `${kod} devam durumum nasıl?`,
+  `${kod} sınavım hangi salonda?`,
+];
 
 export function AssistantPage() {
   const theme = useTheme();
   const genis = useMediaQuery(theme.breakpoints.up('lg'));
   const [params, setParams] = useSearchParams();
   // Sohbet geçmişi sayfasından gelinince (?sohbet=…) o sohbet açılır
-  const [sohbetId, setSohbetId] = useState<number | null>(() => Number(params.get('sohbet')) || null);
+  const [sohbetId, setSohbetId] = useState<number | null>(
+    () => Number(params.get('sohbet')) || null,
+  );
   const [deger, setDeger] = useState('');
   const [seciliId, setSeciliId] = useState<number | null>(null);
   const [gecmisAcik, setGecmisAcik] = useState(false);
@@ -122,14 +133,34 @@ export function AssistantPage() {
         height: { lg: 'calc(100dvh - 76px - 64px)' },
       }}
     >
-      <Paper variant="outlined" sx={{ borderRadius: 3, display: 'flex', flexDirection: 'column', minHeight: { xs: 'calc(100dvh - 64px - 48px)', lg: 0 }, overflow: 'hidden' }}>
-        <Stack direction="row" spacing={1} sx={{ px: 3, py: 1.5, borderBottom: 1, borderColor: 'divider', alignItems: 'center' }}>
+      <Paper
+        variant="outlined"
+        sx={{
+          borderRadius: 3,
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: { xs: 'calc(100dvh - 64px - 48px)', lg: 0 },
+          overflow: 'hidden',
+        }}
+      >
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ px: 3, py: 1.5, borderBottom: 1, borderColor: 'divider', alignItems: 'center' }}
+        >
           <Typography variant="h1" component="h1" sx={{ fontSize: '1.125rem', flex: 1 }}>
             Asistan
           </Typography>
+          <SayfaTuruDugmesi tur="asistan" />
           <Tooltip title="Geçmiş sohbetler">
             <span>
-              <IconButton aria-label="Geçmiş sohbetler" aria-haspopup="dialog" onClick={() => setGecmisAcik(true)} disabled={!sohbetler.data?.length}>
+              <IconButton
+                data-tur="asistan-gecmis"
+                aria-label="Geçmiş sohbetler"
+                aria-haspopup="dialog"
+                onClick={() => setGecmisAcik(true)}
+                disabled={!sohbetler.data?.length}
+              >
                 <History size={20} />
               </IconButton>
             </span>
@@ -151,16 +182,33 @@ export function AssistantPage() {
           }}
         />
 
-        <Box ref={listeRef} sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 4 }, py: 3 }} role="log" aria-live="polite" aria-label="Sohbet">
+        <Box
+          ref={listeRef}
+          sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 4 }, py: 3 }}
+          role="log"
+          aria-live="polite"
+          aria-label="Sohbet"
+        >
           {bos ? (
-            <Box sx={{ maxWidth: 560, mx: 'auto', textAlign: 'center', pt: { xs: 2, md: 6 }, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <Box
+              sx={{
+                maxWidth: 560,
+                mx: 'auto',
+                textAlign: 'center',
+                pt: { xs: 2, md: 6 },
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+              }}
+            >
               <KortiMascot state={deger.trim() ? 'listen' : 'idle'} size={180} decorative />
               <Typography variant="h2" sx={{ mt: 2 }}>
                 Merhaba, ben Korti
               </Typography>
               <Typography sx={{ fontWeight: 600, mt: 0.5 }}>Ne öğrenmek istersin?</Typography>
               <Typography color="text.secondary" sx={{ mt: 1 }}>
-                Yönetmelik ve akademik takvim sorularını kaynak göstererek; not, devam ve sınav sorularını kendi OBS, Pusula ve PSG verinle hesaplayarak yanıtlarım.
+                Yönetmelik ve akademik takvim sorularını kaynak göstererek; not, devam ve sınav
+                sorularını kendi OBS, Pusula ve PSG verinle hesaplayarak yanıtlarım.
               </Typography>
             </Box>
           ) : (
@@ -168,7 +216,11 @@ export function AssistantPage() {
               {liste.map((m) => (
                 <Stack key={m.id} spacing={3}>
                   <UserBubble text={m.soru} />
-                  <AssistantBubble mesaj={m} selected={genis && secili?.id === m.id && liste.length > 1} onSelect={() => setSeciliId(m.id)} />
+                  <AssistantBubble
+                    mesaj={m}
+                    selected={genis && secili?.id === m.id && liste.length > 1}
+                    onSelect={() => setSeciliId(m.id)}
+                  />
                 </Stack>
               ))}
               {bekleyenSoru && (
@@ -181,12 +233,18 @@ export function AssistantPage() {
                 <Alert
                   severity="error"
                   action={
-                    <Button color="inherit" size="small" onClick={() => sor.variables && gonder(sor.variables.soru)}>
+                    <Button
+                      color="inherit"
+                      size="small"
+                      onClick={() => sor.variables && gonder(sor.variables.soru)}
+                    >
                       Tekrar dene
                     </Button>
                   }
                 >
-                  {sor.error instanceof ApiError ? sor.error.message : 'Yanıt alınamadı. Bağlantını kontrol edip tekrar dene.'}
+                  {sor.error instanceof ApiError
+                    ? sor.error.message
+                    : 'Yanıt alınamadı. Bağlantını kontrol edip tekrar dene.'}
                 </Alert>
               )}
             </Stack>
@@ -209,18 +267,44 @@ export function AssistantPage() {
               sx={{ mb: 1.5 }}
             />
           )}
-          <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: 1.5 }} aria-label="Önerilen sorular">
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ overflowX: 'auto', pb: 1.5 }}
+            aria-label="Önerilen sorular"
+          >
             {oneriler.map((o) => (
-              <Chip key={o} label={o} variant="outlined" onClick={() => gonder(o)} disabled={sor.isPending || !cevrimici} sx={{ borderRadius: 999, fontSize: '0.9375rem', height: 38, px: 0.5 }} />
+              <Chip
+                key={o}
+                label={o}
+                variant="outlined"
+                onClick={() => gonder(o)}
+                disabled={sor.isPending || !cevrimici}
+                sx={{ borderRadius: 999, fontSize: '0.9375rem', height: 38, px: 0.5 }}
+              />
             ))}
           </Stack>
         </Box>
         {!cevrimici && (
           <Alert severity="info" variant="outlined" sx={{ mx: { xs: 2, sm: 3 }, mb: 1 }}>
-            Çevrimdışısın. Korti yanıt verebilmek için sunucuya bağlanmalı; geçmiş sohbetlerini yine de okuyabilirsin.
+            Çevrimdışısın. Korti yanıt verebilmek için sunucuya bağlanmalı; geçmiş sohbetlerini yine
+            de okuyabilirsin.
           </Alert>
         )}
-        <Box component="form" onSubmit={submit} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-end', px: { xs: 2, sm: 3 }, py: 2, borderTop: 1, borderColor: 'divider' }}>
+        <Box
+          component="form"
+          data-tur="asistan-soru"
+          onSubmit={submit}
+          sx={{
+            display: 'flex',
+            gap: 1.5,
+            alignItems: 'flex-end',
+            px: { xs: 2, sm: 3 },
+            py: 2,
+            borderTop: 1,
+            borderColor: 'divider',
+          }}
+        >
           <TextField
             inputRef={girdiRef}
             value={deger}
@@ -233,17 +317,19 @@ export function AssistantPage() {
             autoFocus
             slotProps={{ htmlInput: { 'aria-label': 'Sorunu yaz', maxLength: 1000 } }}
           />
-          <Button type="submit" variant="contained" startIcon={<ArrowUp size={18} />} disabled={!deger.trim() || sor.isPending || !cevrimici} sx={{ minHeight: 56, px: 3, flexShrink: 0 }}>
+          <Button
+            type="submit"
+            variant="contained"
+            startIcon={<ArrowUp size={18} />}
+            disabled={!deger.trim() || sor.isPending || !cevrimici}
+            sx={{ minHeight: 56, px: 3, flexShrink: 0 }}
+          >
             Gönder
           </Button>
         </Box>
       </Paper>
 
-      {genis ? (
-        <SourcesPanel mesaj={secili} />
-      ) : (
-        secili && <SourcesPanel mesaj={secili} />
-      )}
+      {genis ? <SourcesPanel mesaj={secili} /> : secili && <SourcesPanel mesaj={secili} />}
     </Box>
   );
 }

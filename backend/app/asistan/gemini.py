@@ -66,8 +66,8 @@ class GeminiAsistan:
             method="POST",
         )
         with urllib.request.urlopen(istek, timeout=15.0) as yanit:
-             sonuc: dict[str, Any] = json.loads(yanit.read().decode("utf-8"))
-             return sonuc
+            sonuc: dict[str, Any] = json.loads(yanit.read().decode("utf-8"))
+            return sonuc
 
     async def _gemini_cagir(self, istem: str) -> str:
         if not self.api_key:
@@ -134,7 +134,8 @@ class GeminiAsistan:
             "[DURUM]\nBu sorunun yanıtı erişilen resmi yönetmelik belgelerinde ve öğrencinin "
             "OBS/Pusula/PSG kayıtlarında yer almıyor.\n\n"
             "Hiçbir kural, tarih veya sayı uydurmadan; bu bilginin mevcut belgelerde ve öğrenci "
-            f"verilerinde bulunmadığını nazikçe açıkla ve öğrenciyi '{ONERILEN_BIRIM}' birimine yönlendir:"
+            f"verilerinde bulunmadığını nazikçe açıkla ve öğrenciyi '{ONERILEN_BIRIM}' "
+            "birimine yönlendir:"
         )
 
     async def yanitla(self, soru: str, baglam: AsistanBaglami) -> YanitTaslagi:

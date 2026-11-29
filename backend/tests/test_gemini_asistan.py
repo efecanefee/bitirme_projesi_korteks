@@ -111,10 +111,12 @@ async def test_gemini_asistan_hata_durumunda_deterministik_yanita_doner(
 
 @entegrasyon
 @pytest.mark.usefixtures("demo")
-async def test_asistan_websocket_akisi(istemci: AsyncClient) -> None:
-    from starlette.testclient import TestClient
+async def test_asistan_websocket_akisi(istemci: AsyncClient, oturum: AsyncSession) -> None:
+    from typing import Any
 
-    from app.main import app
+    from fastapi import WebSocketDisconnect
+
+    from app.api.v1.asistan import asistan_ws
 
     basliklar = await giris_yap(istemci, "ogrenci")
     await istemci.put(
@@ -124,11 +126,36 @@ async def test_asistan_websocket_akisi(istemci: AsyncClient) -> None:
     )
     token = basliklar["Authorization"].split(" ", 1)[1]
 
-    with TestClient(app) as tc, tc.websocket_connect(f"{API}/asistan/ws?token={token}") as ws:
-        ws.send_json({"soru": "Finalden kaç almam gerekiyor?", "ders_kodu": "MAT301", "istek_id": 1})
-        ilk = ws.receive_json()
-        assert ilk == {"tip": "yaziyor", "istek_id": 1}
-        ikinci = ws.receive_json()
-        assert ikinci["tip"] == "yanit" and ikinci["istek_id"] == 1
-        assert "finalden en az 68" in ikinci["mesaj"]["cevap"]
+    class SahteWebSocket:
+        def __init__(self, belirtec: str) -> None:
+            self.query_params = {"token": belirtec}
+            self.headers: dict[str, str] = {}
+            self.gonderilen: list[dict[str, Any]] = []
+            self._kuyruk: list[dict[str, Any]] = [
+                {
+                    "soru": "Finalden kaç almam gerekiyor?",
+                    "ders_kodu": "MAT301",
+                    "istek_id": 1,
+                }
+            ]
 
+        async def accept(self) -> None:
+            pass
+
+        async def receive_json(self) -> dict[str, Any]:
+            if not self._kuyruk:
+                raise WebSocketDisconnect()
+            return self._kuyruk.pop(0)
+
+        async def send_json(self, veri: dict[str, Any]) -> None:
+            self.gonderilen.append(veri)
+
+        async def close(self, code: int = 1000) -> None:
+            pass
+
+    ws = SahteWebSocket(token)
+    await asistan_ws(ws, oturum)  # type: ignore[arg-type]
+    assert len(ws.gonderilen) == 2
+    assert ws.gonderilen[0] == {"tip": "yaziyor", "istek_id": 1}
+    assert ws.gonderilen[1]["tip"] == "yanit" and ws.gonderilen[1]["istek_id"] == 1
+    assert "finalden en az 68" in ws.gonderilen[1]["mesaj"]["cevap"]

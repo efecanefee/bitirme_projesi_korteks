@@ -121,4 +121,3 @@ async def asistan_ws(ws: WebSocket, oturum: Oturum) -> None:
                 )
     except WebSocketDisconnect:
         return
-

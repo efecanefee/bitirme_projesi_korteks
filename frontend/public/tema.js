@@ -3,7 +3,8 @@
 (function () {
   try {
     var t = localStorage.getItem('korteks.tema');
-    var koyu = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // İlk açılış açık temadır; 'sistem' yalnızca kullanıcı seçerse cihaz ayarını izler (colorMode.ts ile aynı)
+    var koyu = t === 'dark' || (t === 'sistem' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var zemin = koyu ? '#0B1B2B' : '#F4FBFD';
     document.documentElement.style.colorScheme = koyu ? 'dark' : 'light';
     document.documentElement.style.backgroundColor = zemin;

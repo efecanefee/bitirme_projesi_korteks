@@ -190,7 +190,9 @@ export function AssistantPage() {
 
         <Box
           ref={listeRef}
-          sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 4 }, py: 3 }}
+          // Kaydırılabilir alan klavyeyle de kaydırılabilsin (WCAG 2.1.1, axe scrollable-region-focusable)
+          tabIndex={0}
+          sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 4 }, py: 3, '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'secondary.main', outlineOffset: -2 } }}
           role="log"
           aria-live="polite"
           aria-label="Sohbet"

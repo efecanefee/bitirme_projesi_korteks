@@ -243,18 +243,18 @@ export default function KortiMascot({
   const esnet = (e: RPointerEvent<HTMLDivElement>) => {
     const c = cekme.current;
     if (!c) return;
-    const sinir = (v: number) => Math.max(-70, Math.min(70, v));
+    const sinir = (v: number) => Math.max(-160, Math.min(160, v));
     const dx = sinir(e.clientX - c.x);
     const dy = sinir(e.clientY - c.y);
     if (!c.esnedi && Math.hypot(dx, dy) < 4) return;
     c.esnedi = true;
     const el = e.currentTarget;
     el.classList.add('k-cekiliyor');
-    el.style.setProperty('--cx', `${(dx * 0.35).toFixed(1)}px`);
-    el.style.setProperty('--cy', `${(dy * 0.35).toFixed(1)}px`);
-    el.style.setProperty('--csk', `${(dx / 6).toFixed(1)}deg`);
-    el.style.setProperty('--csx', (1 + Math.abs(dx) / 220 - Math.abs(dy) / 420).toFixed(3));
-    el.style.setProperty('--csy', (1 + Math.abs(dy) / 220 - Math.abs(dx) / 420).toFixed(3));
+    el.style.setProperty('--cx', `${(dx * 0.5).toFixed(1)}px`);
+    el.style.setProperty('--cy', `${(dy * 0.5).toFixed(1)}px`);
+    el.style.setProperty('--csk', `${Math.max(-38, Math.min(38, dx / 3)).toFixed(1)}deg`);
+    el.style.setProperty('--csx', Math.max(0.55, 1 + Math.abs(dx) / 110 - Math.abs(dy) / 260).toFixed(3));
+    el.style.setProperty('--csy', Math.max(0.55, 1 + Math.abs(dy) / 110 - Math.abs(dx) / 260).toFixed(3));
   };
   const birak = (e: RPointerEvent<HTMLDivElement>) => {
     const c = cekme.current;
@@ -265,7 +265,7 @@ export default function KortiMascot({
     ['--cx', '--cy', '--csk', '--csx', '--csy'].forEach((d) => el.style.removeProperty(d));
     if (c.esnedi) {
       tikYut.current = true;
-      yenidenOynat(el, 'k-jole', 860);
+      yenidenOynat(el, 'k-jole-guclu', 1100);
     }
   };
   const utanmaRef = useRef(0);

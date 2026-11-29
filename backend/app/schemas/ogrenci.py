@@ -8,6 +8,7 @@ from app.models.enums import (
     DegerlendirmeTur,
     DersKaydiDurum,
     DevamDurum,
+    DuyuruKategori,
     EtkinlikTur,
     KaynakSistem,
     MufredatDurum,
@@ -104,6 +105,7 @@ class Duyuru(KaynakBilgisi):
     yayinlayan: str
     tarih: datetime
     ders_kodu: str | None
+    kategori: DuyuruKategori
     okundu: bool
 
 

@@ -14,8 +14,8 @@ from app.asistan import arama
 from app.asistan.arayuz import BelgeSonucu, DersBilgisi
 from app.asistan.kalkan import Kalkan, Kimlik
 from app.models import IstemKaydi, Kullanici
-from app.models.enums import EtkinlikTur
-from app.schemas.araclar import FinalGerekliSonuc
+from app.models.enums import DegerlendirmeTur, EtkinlikTur
+from app.schemas.araclar import FinalGerekliSonuc, NeOlurSonuc
 from app.schemas.ogrenci import Etkinlik
 from app.services import araclar, ogrenci
 from app.services.araclar import KalanDevamsizlik
@@ -43,6 +43,16 @@ class SunucuBaglami:
 
     async def kalan_devamsizlik(self, ders_kodu: str | None = None) -> list[KalanDevamsizlik]:
         return await araclar.kalan_devamsizlik(self._oturum, self._ogrenci_id, ders_kodu)
+
+    async def ne_olur(
+        self,
+        ders_kodu: str,
+        puanlar: dict[DegerlendirmeTur, float],
+        butunleme: float | None = None,
+    ) -> NeOlurSonuc | None:
+        return await araclar.ne_olur_turle(
+            self._oturum, self._ogrenci_id, ders_kodu, puanlar, butunleme
+        )
 
     async def yaklasan_etkinlikler(self, gun: int = 7) -> list[Etkinlik]:
         return await araclar.yaklasan_etkinlikler(self._oturum, self._ogrenci_id, self.simdi, gun)

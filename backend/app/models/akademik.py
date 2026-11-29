@@ -10,6 +10,7 @@ from app.models.enums import (
     DegerlendirmeTur,
     DersKaydiDurum,
     DevamDurum,
+    DuyuruKategori,
     EtkinlikTur,
     SinavTuru,
 )
@@ -173,6 +174,9 @@ class Duyuru(SenkronKaynagi, Base):
     ozet: Mapped[str] = mapped_column(sa.Text)
     yayinlayan: Mapped[str] = mapped_column(sa.String(120))
     tarih: Mapped[datetime] = mapped_column(index=True)
+    kategori: Mapped[DuyuruKategori] = mapped_column(
+        enum_sutunu(DuyuruKategori, "duyuru_kategori"), server_default=DuyuruKategori.genel.value
+    )
 
     ders: Mapped[Ders | None] = relationship()
 

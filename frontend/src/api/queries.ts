@@ -1,6 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endpoints } from './endpoints';
-import type { BelgeTur, EtkinlikTur, KaynakSistem, SohbetMesaji, SoruIstegi } from './types';
+import type {
+  BelgeTur,
+  EtkinlikTur,
+  KaynakSistem,
+  NeOlurIstegi,
+  SohbetMesaji,
+  SoruIstegi,
+} from './types';
 
 /** Sorgu anahtarları tek yerde: geçersiz kılma (invalidate) hatalarını önler. */
 export const qk = {
@@ -72,6 +79,10 @@ export const useDuyuruOkundu = () => {
     },
   });
 };
+
+/** "Ne olur?" senaryosu: sonuç saklanmaz, her hesap ayrı istektir. */
+export const useNeOlur = (kod: string) =>
+  useMutation({ mutationFn: (body: NeOlurIstegi) => endpoints.araclar.neOlur(kod, body) });
 
 export const useFinalGerekli = (kod: string) =>
   useQuery({

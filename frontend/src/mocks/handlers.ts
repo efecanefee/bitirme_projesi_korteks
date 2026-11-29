@@ -7,6 +7,7 @@ import type {
   DevamOzeti,
   KaynakSistem,
   Mufredat,
+  NeOlurIstegi,
   MufredatDurum,
   PanelOzeti,
   Profil,
@@ -19,7 +20,7 @@ import type {
   YoneticiIstatistik,
 } from '@/api/types';
 import { API_PREFIX } from '@/api/client';
-import { finalGerekliHesapla } from './tools';
+import { SenaryoHatasi, finalGerekliHesapla, neOlurHesapla } from './tools';
 import { yanitUret } from './assistant';
 import {
   AKTIF_HAFTA,
@@ -367,6 +368,29 @@ export const handlers = [
     return HttpResponse.json(
       finalGerekliHesapla(kayit.ders, degerlendirmeler.filter((d) => d.ders_kaydi_id === kayit.id), sonSenkron.OBS),
     );
+  }),
+
+  http.post(url('/araclar/ne-olur/:kod'), async ({ request, params }) => {
+    const k = oturum(request);
+    if (!k) return yetkisiz();
+    if (k.rol !== 'ogrenci') return yasak();
+    await gecikme();
+    const kayit = dersKayitlari.find((x) => x.ders.kod === decodeURIComponent(String(params.kod)));
+    if (!kayit) return HttpResponse.json({ detail: 'Ders bulunamadı.' }, { status: 404 });
+    const istek = (await request.json()) as NeOlurIstegi;
+    const gecmis = transkript()
+      .donemler.flatMap((d) => d.dersler)
+      .filter((d) => d.harf_notu && d.kod !== kayit.ders.kod)
+      .map((d) => ({ harf: d.harf_notu as string, akts: d.akts ?? d.kredi }));
+    const akts = mufredat.find((m) => m.kod === kayit.ders.kod)?.akts ?? kayit.ders.kredi;
+    try {
+      return HttpResponse.json(
+        neOlurHesapla({ ...kayit.ders, akts }, degerlendirmeler.filter((d) => d.ders_kaydi_id === kayit.id), istek, gecmis, sonSenkron.OBS),
+      );
+    } catch (e) {
+      if (e instanceof SenaryoHatasi) return HttpResponse.json({ detail: e.message }, { status: 422 });
+      throw e;
+    }
   }),
 
   // ----- Asistan -----

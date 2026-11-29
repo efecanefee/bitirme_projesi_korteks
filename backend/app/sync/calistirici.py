@@ -319,7 +319,7 @@ async def paketi_yaz(
             continue
         duyurular.append({
             "dis_kimlik": d.dis_kimlik, "ders_id": di, "baslik": d.baslik, "ozet": d.ozet,
-            "yayinlayan": d.yayinlayan, "tarih": d.tarih,
+            "yayinlayan": d.yayinlayan, "tarih": d.tarih, "kategori": d.kategori,
         })  # fmt: skip
     await yaz(Duyuru, duyurular)
     return s

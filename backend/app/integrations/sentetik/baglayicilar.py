@@ -30,6 +30,7 @@ from app.integrations.sentetik import veri as v
 from app.models.enums import (
     DersKaydiDurum,
     DevamDurum,
+    DuyuruKategori,
     EtkinlikTur,
     KaynakSistem,
     MufredatTur,
@@ -223,6 +224,7 @@ class SentetikObs(_Sentetik):
                 ozet="Akademik takvim · Kayıtlar 2–6 Şubat 2027",
                 yayinlayan="Öğrenci İşleri",
                 tarih=s.g(-3, "14:00"),
+                kategori=DuyuruKategori.akademik,
             )  # fmt: skip
         )
         return p
@@ -305,12 +307,13 @@ class SentetikPusula(_Sentetik):
                 dis_kimlik="duyuru:901", baslik="Mazeret sınavı başvuruları başladı",
                 ozet=f"Başvurular {v.gun_ay(s.g(6))} tarihine kadar dilekçeyle yapılır.",
                 yayinlayan="Öğrenci İşleri", tarih=s.g(-1, "09:30"),
+                kategori=DuyuruKategori.sinav,
             ),
             DuyuruBilgisi(
                 dis_kimlik="duyuru:904", baslik="MAT301 problem seti 3 yayımlandı",
                 ozet="Teslim bir hafta içinde Pusula üzerinden yapılır.",
                 yayinlayan="Dr. Öğr. Üyesi Selin Aydın", tarih=s.g(-2, "17:45"),
-                ders_kodu="MAT301", donem=v.DONEM,
+                ders_kodu="MAT301", donem=v.DONEM, kategori=DuyuruKategori.ders,
             ),
             DuyuruBilgisi(
                 dis_kimlik="duyuru:905", baslik="Kütüphane sınav dönemi çalışma saatleri",
@@ -349,6 +352,7 @@ class SentetikPsg(_Sentetik):
                 tarih=s.g(0, "10:12"),
                 ders_kodu="BİL301",
                 donem=v.DONEM,
+                kategori=DuyuruKategori.sinav,
             )  # fmt: skip
         )
         return p

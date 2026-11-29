@@ -81,6 +81,14 @@ class TakvimTur(StrEnum):
     diger = "diger"
 
 
+class DuyuruKategori(StrEnum):
+    akademik = "akademik"  # öğrenci işleri, akademik takvim
+    sinav = "sinav"
+    ders = "ders"  # ödev, materyal, derse özel
+    etkinlik = "etkinlik"
+    genel = "genel"
+
+
 class MufredatTur(StrEnum):
     zorunlu = "zorunlu"
     secmeli = "secmeli"

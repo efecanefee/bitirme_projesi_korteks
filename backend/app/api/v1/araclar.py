@@ -17,3 +17,24 @@ async def final_gerekli_puan(kod: str, k: Ogrenci, oturum: Oturum) -> sema.Final
     if sonuc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ders bulunamadı.")
     return sonuc
+
+
+@router.post(
+    "/ne-olur/{kod}",
+    response_model=sema.NeOlurSonuc,
+    summary='Varsayımsal puanlarla dönem sonu notu, tahmini harf ve GNO ("ne olur?")',
+    responses={
+        404: {"description": "Ders bulunamadı"},
+        422: {"description": "İstek derse uymuyor"},
+    },
+)
+async def ne_olur(
+    kod: str, istek: sema.NeOlurIstegi, k: Ogrenci, oturum: Oturum
+) -> sema.NeOlurSonuc:
+    try:
+        sonuc = await servis.ne_olur(oturum, k.id, kod, istek)
+    except servis.SenaryoHatasi as e:
+        raise HTTPException(422, str(e)) from e
+    if sonuc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ders bulunamadı.")
+    return sonuc

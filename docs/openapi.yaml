@@ -245,6 +245,26 @@ paths:
             schema: { type: object, properties: { aktif_mi: { type: boolean } } }
       responses:
         '200': { description: Güncellendi, content: { application/json: { schema: { $ref: '#/components/schemas/Belge' } } } }
+  /yonetici/belgeler/{id}/yeniden-indeksle:
+    post:
+      tags: [yonetici]
+      summary: Belgeyi yeniden indeksle (ör. gömücü sonradan takılınca)
+      description: Eski parçalar yeni indeks yazılana kadar aramada kullanılmaya devam eder.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '202': { description: Sıraya alındı (geliştirmede hemen işlenir), content: { application/json: { schema: { $ref: '#/components/schemas/Belge' } } } }
+        '404': { $ref: '#/components/responses/Hata' }
+        '409': { description: Belge zaten işleniyor, content: { application/json: { schema: { type: object, required: [detail], properties: { detail: { type: string } } } } } }
+  /yonetici/belgeler/yeniden-indeksle:
+    post:
+      tags: [yonetici]
+      summary: Tüm aktif belgeleri yeniden indeksle (işlenmekte olanlar hariç)
+      responses:
+        '202':
+          description: Sıraya alınan belge sayısı
+          content:
+            application/json:
+              schema: { type: object, required: [sirada], properties: { sirada: { type: integer } } }
   /yonetici/cevaplanamayan:
     get:
       tags: [yonetici]

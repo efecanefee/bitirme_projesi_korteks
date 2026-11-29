@@ -114,3 +114,41 @@ async def indekslemeyi_baslat(oturum: AsyncSession, belge_id: int) -> None:
         await indeksle(oturum, belge_id)
         return
     await (await havuz()).enqueue_job(INDEKS_ISI, belge_id)
+
+
+class IndekslemeSuruyor(Exception):
+    """Belge zaten işleniyor; ikinci kez sıraya alınmaz."""
+
+
+async def yeniden_indeksle(oturum: AsyncSession, belge_id: int) -> Belge | None:
+    """Ör. gömücü (GOMUCU) sonradan takılınca embedding'siz parçaları yenilemek için.
+
+    Belge yoksa None; zaten işleniyorsa IndekslemeSuruyor. Eski parçalar yeni indeks yazılana
+    kadar aramada kullanılmaya devam eder (indeksleyici başarıda değiştirir).
+    """
+    belge = await oturum.get(Belge, belge_id, with_for_update=True)
+    if belge is None:
+        return None
+    if belge.indeks_durumu == IndeksDurumu.isleniyor:
+        raise IndekslemeSuruyor("Bu belge zaten işleniyor.")
+    belge.indeks_durumu, belge.indeks_hatasi = IndeksDurumu.bekliyor, None
+    await oturum.commit()
+    await indekslemeyi_baslat(oturum, belge_id)
+    return belge
+
+
+async def tumunu_yeniden_indeksle(oturum: AsyncSession) -> int:
+    """Aktif sürümlerin hepsi (işlenmekte olanlar hariç); sıraya alınan belge sayısı."""
+    kimlikler = list(
+        await oturum.scalars(
+            sa.select(Belge.id).where(
+                Belge.aktif_mi.is_(True), Belge.indeks_durumu != IndeksDurumu.isleniyor
+            )
+        )
+    )
+    for belge_id in kimlikler:
+        try:
+            await yeniden_indeksle(oturum, belge_id)
+        except IndekslemeSuruyor:
+            continue  # bu arada başka istek sıraya almış
+    return len(kimlikler)

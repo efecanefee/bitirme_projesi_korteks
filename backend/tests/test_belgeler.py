@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.models import Belge, BelgeParcasi
 from app.models.belge import EMBEDDING_BOYUTU
+from app.models.enums import IndeksDurumu
 from app.rag import depo, gomucu
 from app.services import belgeler as servis
 from tests import belge_ornekleri as ornek
@@ -286,3 +287,70 @@ async def test_isci_belgeyi_indeksler(
 
     monkeypatch.setattr(worker, "get_sessionmaker", lambda: ayni_oturum)
     assert await worker.belge_indeksle({}, b["id"]) == "hazir"
+
+
+# ---------- Yeniden indeksleme ----------
+
+
+async def test_gomucu_sonradan_takilinca_yeniden_indeksle(
+    istemci: AsyncClient, oturum: AsyncSession, gomucu_tak: Any
+) -> None:
+    b = (await _yukle(istemci)).json()  # gömücü yok: embedding'siz
+    gomucu_tak("SahteGomucu")
+    y = await giris_yap(istemci, "yonetici")
+    r = await istemci.post(f"{API}/yonetici/belgeler/{b['id']}/yeniden-indeksle", headers=y)
+    assert r.status_code == 202, r.text
+    dogrula("/yonetici/belgeler/{id}/yeniden-indeksle", "post", 202, r.json())
+    assert (r.json()["indeks_durumu"], r.json()["parca_sayisi"]) == ("hazir", 2)
+    embeddingler = (
+        await oturum.scalars(
+            sa.select(BelgeParcasi.embedding).where(BelgeParcasi.belge_id == b["id"])
+        )
+    ).all()
+    assert len(embeddingler) == 2 and all(e is not None for e in embeddingler)
+
+
+async def test_yeniden_indeksle_hatalar(istemci: AsyncClient, oturum: AsyncSession) -> None:
+    b = (await _yukle(istemci)).json()
+    y = await giris_yap(istemci, "yonetici")
+    r = await istemci.post(f"{API}/yonetici/belgeler/999999/yeniden-indeksle", headers=y)
+    assert r.status_code == 404
+    kayit = await oturum.get(Belge, b["id"])
+    assert kayit is not None
+    kayit.indeks_durumu = IndeksDurumu.isleniyor
+    await oturum.commit()
+    r = await istemci.post(f"{API}/yonetici/belgeler/{b['id']}/yeniden-indeksle", headers=y)
+    assert r.status_code == 409 and "zaten işleniyor" in r.json()["detail"]
+    ogrenci = await giris_yap(istemci)
+    for yol in (
+        f"/yonetici/belgeler/{b['id']}/yeniden-indeksle",
+        "/yonetici/belgeler/yeniden-indeksle",
+    ):
+        assert (await istemci.post(f"{API}{yol}", headers=ogrenci)).status_code == 403
+
+
+async def test_tumunu_yeniden_indeksle(
+    istemci: AsyncClient, oturum: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    eklenen: list[object] = []
+
+    class SahteHavuz:
+        async def enqueue_job(self, _ad: str, belge_id: object) -> None:
+            eklenen.append(belge_id)
+
+    async def havuz() -> SahteHavuz:
+        return SahteHavuz()
+
+    monkeypatch.setattr(get_settings(), "senkron_kipi", "kuyruk")
+    monkeypatch.setattr(servis, "havuz", havuz)
+    aktifler = set(await oturum.scalars(sa.select(Belge.id).where(Belge.aktif_mi.is_(True))))
+    r = await istemci.post(
+        f"{API}/yonetici/belgeler/yeniden-indeksle", headers=await giris_yap(istemci, "yonetici")
+    )
+    assert r.status_code == 202
+    dogrula("/yonetici/belgeler/yeniden-indeksle", "post", 202, r.json())
+    assert r.json() == {"sirada": len(aktifler)} and set(eklenen) == aktifler
+    durumlar = set(
+        await oturum.scalars(sa.select(Belge.indeks_durumu).where(Belge.id.in_(aktifler)))
+    )
+    assert durumlar == {IndeksDurumu.bekliyor}

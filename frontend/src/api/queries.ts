@@ -142,6 +142,24 @@ export const useBelgeYukle = () => {
   });
 };
 
+/** Tek belgeyi yeniden indeksler (zaten işleniyorsa 409). */
+export const useBelgeYenidenIndeksle = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => endpoints.yonetici.belgeYenidenIndeksle(id),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.yonetici.belgeler }),
+  });
+};
+
+/** Tüm aktif belgeleri yeniden indeksler (ör. gömücü takılınca). */
+export const useTumBelgeleriYenidenIndeksle = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => endpoints.yonetici.tumBelgeleriYenidenIndeksle(),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.yonetici.belgeler }),
+  });
+};
+
 export const useBelgeAktiflik = () => {
   const qc = useQueryClient();
   return useMutation({

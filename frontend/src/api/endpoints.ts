@@ -90,6 +90,12 @@ export const endpoints = {
     },
     belgeGuncelle: (id: number, body: { aktif_mi: boolean }) =>
       api<Belge>(`/yonetici/belgeler/${id}`, { method: 'PATCH', body: { ...body } }),
+    /** 202; zaten işleniyorsa 409 */
+    belgeYenidenIndeksle: (id: number) =>
+      api<Belge>(`/yonetici/belgeler/${id}/yeniden-indeksle`, { method: 'POST' }),
+    /** Tüm aktif belgeler (ör. gömücü takılınca); sıraya alınan sayı */
+    tumBelgeleriYenidenIndeksle: () =>
+      api<{ sirada: number }>('/yonetici/belgeler/yeniden-indeksle', { method: 'POST' }),
     cevaplanamayan: () => api<CevaplanamayanSoru[]>('/yonetici/cevaplanamayan'),
     cozuldu: (id: number) =>
       api<CevaplanamayanSoru>(`/yonetici/cevaplanamayan/${id}`, {

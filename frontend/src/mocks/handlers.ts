@@ -490,6 +490,26 @@ export const handlers = [
     b.aktif_mi = aktif_mi;
     return HttpResponse.json(b);
   }),
+  http.post(url('/yonetici/belgeler/yeniden-indeksle'), ({ request }) => {
+    const k = oturum(request);
+    if (!k) return yetkisiz();
+    if (k.rol !== 'yonetici') return yasak();
+    const aktif = belgeler.filter((b) => b.aktif_mi && b.indeks_durumu !== 'isleniyor');
+    aktif.forEach((b) => (b.indeks_durumu = 'hazir'));
+    return HttpResponse.json({ sirada: aktif.length }, { status: 202 });
+  }),
+  http.post(url('/yonetici/belgeler/:id/yeniden-indeksle'), ({ request, params }) => {
+    const k = oturum(request);
+    if (!k) return yetkisiz();
+    if (k.rol !== 'yonetici') return yasak();
+    const b = belgeler.find((x) => x.id === Number(params.id));
+    if (!b) return HttpResponse.json({ detail: 'Belge bulunamadı.' }, { status: 404 });
+    if (b.indeks_durumu === 'isleniyor') {
+      return HttpResponse.json({ detail: 'Bu belge zaten işleniyor.' }, { status: 409 });
+    }
+    b.indeks_durumu = 'hazir';
+    return HttpResponse.json(b, { status: 202 });
+  }),
   http.get(url('/yonetici/cevaplanamayan'), () => HttpResponse.json(cevaplanamayanlar)),
   http.patch(url('/yonetici/cevaplanamayan/:id'), ({ request, params }) => {
     const k = oturum(request);

@@ -172,3 +172,9 @@ html.hareket-azalt .korti .k-syn path{stroke-dasharray:none;opacity:.35}html.har
 @keyframes k-giris{from{transform:translateY(90px) scale(.2);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.korti.korti-pencere-giris{animation:none}}
 html.hareket-azalt .korti.korti-pencere-giris{animation:none}
+
+/* Jöle gibi esnetme: basılı tutunca ezilir, sürükleyince tabanı yerinde kalarak o yöne uzar */
+.korti.k-etkin{touch-action:none;user-select:none;-webkit-user-select:none}
+.korti.k-etkin.k-basili .k-react{transform:scale(1.07,.9);transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.korti.k-etkin.k-cekiliyor .k-react{transform:translate(var(--cx,0px),var(--cy,0px)) skewX(var(--csk,0deg)) scale(var(--csx,1),var(--csy,1));transition:transform .06s linear}
+.korti.k-basili,.korti.k-cekiliyor{cursor:grabbing}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import type { KaynakSistem } from '@/api/types';
 import { KortiCizim } from './KortiCizim';
 import { useKortiStore } from './kortiStore';
@@ -214,6 +214,10 @@ export default function KortiMascot({
 
   const tikla = () => {
     if (!etkilesimli) return;
+    if (tikYut.current) {
+      tikYut.current = false;
+      return;
+    }
     setUtangac(false);
     const simdi = Date.now();
     tiklamalar.current = [...tiklamalar.current.filter((t) => simdi - t < 2000), simdi];
@@ -223,6 +227,45 @@ export default function KortiMascot({
       zamanla(() => setGecici((s) => (s === 'dance' ? null : s)), 2800);
     } else if (!azalt) {
       yenidenOynat(ref.current, 'k-tap', 620);
+    }
+  };
+  // Jöle gibi esnetme: basılı tutunca ezilir, sürükleyince o yöne uzar, bırakınca titreyerek toparlanır
+  const cekme = useRef<{ x: number; y: number; esnedi: boolean } | null>(null);
+  const tikYut = useRef(false);
+  const bas = (e: RPointerEvent<HTMLDivElement>) => {
+    if (!etkilesimli || azalt || e.button !== 0) return;
+    cekme.current = { x: e.clientX, y: e.clientY, esnedi: false };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    e.currentTarget.classList.add('k-basili');
+    setUtangac(false);
+    window.clearTimeout(utanmaRef.current);
+  };
+  const esnet = (e: RPointerEvent<HTMLDivElement>) => {
+    const c = cekme.current;
+    if (!c) return;
+    const sinir = (v: number) => Math.max(-70, Math.min(70, v));
+    const dx = sinir(e.clientX - c.x);
+    const dy = sinir(e.clientY - c.y);
+    if (!c.esnedi && Math.hypot(dx, dy) < 4) return;
+    c.esnedi = true;
+    const el = e.currentTarget;
+    el.classList.add('k-cekiliyor');
+    el.style.setProperty('--cx', `${(dx * 0.35).toFixed(1)}px`);
+    el.style.setProperty('--cy', `${(dy * 0.35).toFixed(1)}px`);
+    el.style.setProperty('--csk', `${(dx / 6).toFixed(1)}deg`);
+    el.style.setProperty('--csx', (1 + Math.abs(dx) / 220 - Math.abs(dy) / 420).toFixed(3));
+    el.style.setProperty('--csy', (1 + Math.abs(dy) / 220 - Math.abs(dx) / 420).toFixed(3));
+  };
+  const birak = (e: RPointerEvent<HTMLDivElement>) => {
+    const c = cekme.current;
+    if (!c) return;
+    cekme.current = null;
+    const el = e.currentTarget;
+    el.classList.remove('k-basili', 'k-cekiliyor');
+    ['--cx', '--cy', '--csk', '--csx', '--csy'].forEach((d) => el.style.removeProperty(d));
+    if (c.esnedi) {
+      tikYut.current = true;
+      yenidenOynat(el, 'k-jole', 860);
     }
   };
   const utanmaRef = useRef(0);
@@ -260,6 +303,10 @@ export default function KortiMascot({
       onClick={etkilesimli ? tikla : undefined}
       onPointerEnter={etkilesimli ? ustune : undefined}
       onPointerLeave={etkilesimli ? ayril : undefined}
+      onPointerDown={etkilesimli ? bas : undefined}
+      onPointerMove={etkilesimli ? esnet : undefined}
+      onPointerUp={etkilesimli ? birak : undefined}
+      onPointerCancel={etkilesimli ? birak : undefined}
       {...(decorative ? { 'aria-hidden': true } : { role: 'status', 'aria-live': 'polite' as const })}
     >
       <svg className="k-svg" viewBox={mini ? '8 24 184 146' : '-12 -6 234 206'} {...(decorative ? {} : { role: 'img', 'aria-label': LABELS[etkin] })}>

@@ -171,6 +171,8 @@ OBS / Pusula / PSG ──► bağlayıcı ──► SenkronPaketi ──► senk
 | `GET /yonetici/belgeler` | Tüm sürümler, yeniden eskiye; `parca_sayisi` gerçek parça sayısı |
 | `POST /yonetici/belgeler` | `multipart`: `dosya`, `baslik`, `tur`. 201 döner, indeksleme arka planda |
 | `PATCH /yonetici/belgeler/{id}` | `aktif_mi`. Bir sürümü etkinleştirmek aynı başlığın diğerlerini pasife alır |
+| `POST /yonetici/belgeler/{id}/yeniden-indeksle` | 202; ör. gömücü (`GOMUCU`) sonradan takılınca. Eski parçalar yeni indeks yazılana kadar aramada kalır. Zaten işleniyorsa 409 |
+| `POST /yonetici/belgeler/yeniden-indeksle` | 202 `{sirada}`: tüm aktif sürümler (işlenmekte olanlar hariç) |
 
 - **Doğrulama:** tür uzantıyla değil içerikle denetlenir (PDF imzası, DOCX içinde
   `word/document.xml`, TXT için UTF-8). En fazla 20 MB (`BELGE_AZAMI_MB`); dosya okunurken

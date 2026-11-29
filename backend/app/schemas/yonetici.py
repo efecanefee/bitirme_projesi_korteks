@@ -68,3 +68,7 @@ class YoneticiIstatistik(BaseModel):
     bulunamadi_oran: float
     niyet_dagilimi: list[NiyetSayisi]
     gunluk: list[GunlukIstatistik]
+
+
+class YenidenIndekslemeSonucu(BaseModel):
+    sirada: int  # sıraya alınan belge sayısı

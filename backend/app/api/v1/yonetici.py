@@ -115,6 +115,33 @@ async def belge_guncelle(
     return await belge_servisi.getir(oturum, belge_id)
 
 
+@router.post(
+    "/belgeler/yeniden-indeksle",
+    response_model=sema.YenidenIndekslemeSonucu,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Tüm aktif belgeleri yeniden indeksle (ör. gömücü takılınca)",
+)
+async def tumunu_yeniden_indeksle(_: Yonetici, oturum: Oturum) -> sema.YenidenIndekslemeSonucu:
+    return sema.YenidenIndekslemeSonucu(sirada=await belge_servisi.tumunu_yeniden_indeksle(oturum))
+
+
+@router.post(
+    "/belgeler/{belge_id}/yeniden-indeksle",
+    response_model=sema.Belge,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Belgeyi yeniden indeksle",
+    responses={404: {"description": "Belge yok"}, 409: {"description": "Zaten işleniyor"}},
+)
+async def yeniden_indeksle(belge_id: int, _: Yonetici, oturum: Oturum) -> sema.Belge:
+    try:
+        belge = await belge_servisi.yeniden_indeksle(oturum, belge_id)
+    except belge_servisi.IndekslemeSuruyor as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+    if belge is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Belge bulunamadı.")
+    return await belge_servisi.getir(oturum, belge_id)
+
+
 # ---------- Cevaplanamayan sorular ve istatistik (FG-12) ----------
 
 

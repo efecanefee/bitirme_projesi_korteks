@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
  */
 test('service worker durunca sahte veri servisi kendini yeniden etkinleştirir', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Service worker CDP ile yalnızca Chromium\'da durdurulabiliyor');
+  test.skip(process.env.VITE_USE_MOCKS === 'false', 'Gerçek sunucuyla çalışırken sahte veri servisi yok');
   await page.goto('/giris');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);

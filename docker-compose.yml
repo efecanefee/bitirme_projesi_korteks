@@ -11,6 +11,9 @@ x-sunucu-ortami: &sunucu-ortami
   SENTETIK_HATA_ORANI: ${SENTETIK_HATA_ORANI:-0}
   # Embedding modülü (YZ ekibi), ör. "korteks_yz.gomucu:BgeM3"; boşsa embedding'siz indeksleme
   GOMUCU: ${GOMUCU:-}
+  ASISTAN: ${ASISTAN:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
 
 services:
   frontend:

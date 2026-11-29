@@ -4,6 +4,8 @@ import tempfile
 # Uygulama içe aktarılmadan önce: testlerde bcrypt hızlı olsun, belgeler geçici dizine yazılsın
 os.environ.setdefault("BCRYPT_TURU", "4")
 os.environ.setdefault("BELGE_DIZINI", tempfile.mkdtemp(prefix="korteks-belge-"))
+os.environ["ASISTAN"] = ""
+os.environ["GOMUCU"] = ""
 from collections.abc import AsyncIterator
 
 import pytest

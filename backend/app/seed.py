@@ -11,6 +11,7 @@ günlüğünü doğrudan yazar. İçerik istemcinin sahte veri servisiyle aynıd
 
 import argparse
 import asyncio
+import random
 from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
@@ -29,8 +30,10 @@ from app.models import (
     DuyuruOkundu,
     Kullanici,
     SenkronLog,
+    Sohbet,
+    SohbetMesaji,
 )
-from app.models.enums import BelgeTur, IndeksDurumu, KaynakSistem, Rol, SenkronDurum
+from app.models.enums import BelgeTur, IndeksDurumu, KaynakSistem, Niyet, Rol, SenkronDurum
 from app.rag import depo
 from app.rag.indeksleme import indeksle
 from app.rag.metin import MIME
@@ -59,7 +62,11 @@ async def sifirla(session: AsyncSession) -> None:
     await session.execute(sa.text(f"TRUNCATE {tablolar} RESTART IDENTITY CASCADE"))
 
 
-async def yukle(session: AsyncSession, simdi: datetime | None = None) -> None:
+async def yukle(
+    session: AsyncSession, simdi: datetime | None = None, *, soru_gecmisi: bool = True
+) -> None:
+    """soru_gecmisi: yönetici istatistikleri (FG-12) boş açılmasın diye son 14 günün sentetik
+    asistan soruları. Testler boş başlamak için kapatır."""
     simdi = simdi or datetime.now(UTC)
     s = v.Saat(simdi)
 
@@ -139,6 +146,60 @@ async def yukle(session: AsyncSession, simdi: datetime | None = None) -> None:
                 cozuldu=cozuldu,
             )  # fmt: skip
         )
+    await session.commit()
+
+    if soru_gecmisi:
+        await _soru_gecmisi(session, simdi, [deniz, ece])
+
+
+# Sentetik soru havuzu: (niyet, soru, kısa yanıt, süre aralığı ms, en yüksek benzerlik)
+_SORULAR: list[tuple[Niyet, str, str, tuple[int, int], float | None]] = [
+    (Niyet.belge, "Devamsızlık sınırı kaç hafta?", "Teorik derslerin en az %70'ine devam zorunludur (Yönetmelik Madde 18).", (1500, 4000), 0.82),
+    (Niyet.belge, "Mazeret sınavına nasıl başvururum?", "Sınavdan sonraki 5 iş günü içinde belgeyle dilekçe verilir (Madde 24).", (1500, 4000), 0.79),
+    (Niyet.belge, "Bütünleme notu finalin yerine geçer mi?", "Evet, bütünleme notu final notunun yerine geçer (Madde 25).", (1500, 4000), 0.86),
+    (Niyet.belge, "Geçme notu kaç?", "Dönem sonu notunun en az 60 olması gerekir (Madde 22).", (1500, 4000), 0.88),
+    (Niyet.kisisel, "MAT301'de kaç devamsızlık hakkım kaldı?", "MAT301'de 2 devamsızlık hakkın kaldı.", (400, 1200), None),
+    (Niyet.kisisel, "Bu hafta hangi sınavlarım var?", "Bu hafta BİL301 ara sınavın var.", (400, 1200), None),
+    (Niyet.kisisel, "Genel not ortalamam kaç?", "Genel not ortalaman 3,18.", (400, 1200), None),
+    (Niyet.karma, "MAT301 finalinden kaç almalıyım?", "Geçmek için finalden en az 68 alman gerekiyor (Madde 22'ye göre).", (2000, 5000), 0.74),
+    (Niyet.karma, "Devamsızlıktan kalır mıyım?", "Şu an sınırın altındasın; sınır %70 devamdır (Madde 18).", (2000, 5000), 0.71),
+    (Niyet.bulunamadi, "Yaz okulunda başka üniversiteden ders alabilir miyim?", "Bu konuda yüklü belgelerde bilgi bulamadım. Öğrenci İşleri'ne danışabilirsin.", (1200, 3000), 0.41),
+    (Niyet.bulunamadi, "Kampüs servis saatleri değişti mi?", "Bu konuda yüklü belgelerde bilgi bulamadım.", (1200, 3000), 0.22),
+]  # fmt: skip
+
+
+async def _soru_gecmisi(
+    session: AsyncSession, simdi: datetime, ogrenciler: list[Kullanici]
+) -> None:
+    """Son 14 günün asistan soruları: hafta içi daha yoğun, bir kısmı geri bildirimli."""
+    rastgele = random.Random(2026)  # her kurulumda aynı demo
+    for gun in range(13, -1, -1):
+        tarih = simdi - timedelta(days=gun)
+        adet = rastgele.randint(6, 12) if tarih.weekday() < 5 else rastgele.randint(1, 4)
+        for ogrenci in ogrenciler:
+            secilen = rastgele.sample(_SORULAR, k=min(adet // 2 + 1, len(_SORULAR)))
+            # 09:00 (TSİ = UTC+3); bugün henüz o saate gelinmediyse şimdi
+            ilk = min(tarih.replace(hour=6, minute=0, second=0, microsecond=0), simdi)
+            sohbet = Sohbet(
+                kullanici_id=ogrenci.id, baslik=secilen[0][1][:60], olusturma=ilk, son_mesaj=ilk
+            )
+            session.add(sohbet)
+            await session.flush()
+            for j, (niyet, soru, cevap, (enaz, encok), benzerlik) in enumerate(secilen):
+                an = min(ilk + timedelta(minutes=37 * j), simdi)
+                session.add(
+                    SohbetMesaji(
+                        sohbet_id=sohbet.id,
+                        soru=soru,
+                        cevap=cevap,
+                        niyet=niyet,
+                        sure_ms=rastgele.randint(enaz, encok),
+                        en_yuksek_benzerlik=benzerlik,
+                        geri_bildirim=rastgele.choices([0, 1, -1], weights=[6, 3, 1])[0],
+                        olusturma=an,
+                    )  # fmt: skip
+                )
+                sohbet.son_mesaj = an
     await session.commit()
 
 

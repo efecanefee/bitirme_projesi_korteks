@@ -65,7 +65,7 @@ async def demo(oturum: AsyncSession) -> None:
     from app import seed
 
     await seed.sifirla(oturum)
-    await seed.yukle(oturum)
+    await seed.yukle(oturum, soru_gecmisi=False)
 
 
 async def giris_yap(istemci: AsyncClient, hesap: str = "ogrenci") -> dict[str, str]:

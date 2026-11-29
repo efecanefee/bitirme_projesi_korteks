@@ -205,7 +205,7 @@ export function AcademicCalendarPage() {
             <Typography variant="h2" sx={{ fontSize: '1.125rem' }}>
               2026–2027 Güz · 9. Hafta
             </Typography>
-            <Typography variant="body2" color="primary.main" sx={{ fontWeight: 600 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'vurguMetin' }}>
               Ara Sınav (Vize) Dönemi
             </Typography>
           </Box>
@@ -247,7 +247,7 @@ export function AcademicCalendarPage() {
       </Box>
 
       <SectionCard title="Akademik Takvim Çizelgesi" flush action={<SourceTag sistem="OBS" />}>
-        <Box sx={{ overflowX: 'auto' }}>
+        <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Akademik takvim tablosu">
             <TableHead>
               <TableRow>
@@ -288,7 +288,7 @@ export function AcademicCalendarPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Chip size="small" label={kat.ad} color={kat.renk} variant="outlined" />
+                      <Chip size="small" label={kat.ad} color={kat.renk} variant="outlined" sx={{ '& .MuiChip-label': { color: 'text.primary' } }} />
                     </TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 500 }}>{o.tarihAraligi}</TableCell>
                     <TableCell align="right" sx={{ pr: 3 }}>

@@ -57,9 +57,11 @@ interface NavGroup {
   ogeler: NavItem[];
 }
 
-function GroupHeader({ children }: { children: string }) {
+function GroupHeader({ children, id }: { children: string; id: string }) {
   return (
     <ListSubheader
+      component="div"
+      id={id}
       disableSticky
       sx={{
         bgcolor: 'transparent',
@@ -91,51 +93,60 @@ function NavItems({
   return (
     <>
       {items.map(({ to, label, icon: Icon, badge, end }) => (
-        <ListItemButton
-          key={to}
-          component={NavLink}
-          to={to}
-          end={end}
-          onClick={(e) => {
-            onBeforeNavigate?.(to, e);
-            onNavigate?.();
-          }}
-          sx={{
-            borderRadius: 2,
-            mb: 0.25,
-            py: 0.75,
-            px: 1.25,
-            color: 'menu.metin',
-            '&:hover': { bgcolor: 'menu.kart' },
-            '&.active': {
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
-              '& .MuiListItemText-primary': { fontWeight: 600 },
-            },
-            '&.active:hover': { bgcolor: 'primary.light' },
-            '&:focus-visible': { outline: 2, outlineColor: 'menu.metin', outlineStyle: 'solid', outlineOffset: -2 },
-          }}
-        >
-          <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}>
-            <Icon size={18} strokeWidth={1.75} aria-hidden />
-          </ListItemIcon>
-          <ListItemText primary={label} slotProps={{ primary: { sx: { fontSize: '0.9125rem' } } }} />
-          {badge ? (
-            <Badge
-              badgeContent={badge}
-              aria-label={`${badge} okunmamış`}
-              sx={{
-                '& .MuiBadge-badge': {
-                  position: 'static',
-                  transform: 'none',
-                  bgcolor: 'menu.rozet',
-                  color: 'menu.metin',
-                  fontWeight: 600,
-                },
-              }}
+        <Box component="li" key={to} sx={{ listStyle: 'none' }}>
+          <ListItemButton
+            component={NavLink}
+            to={to}
+            end={end}
+            onClick={(e) => {
+              onBeforeNavigate?.(to, e);
+              onNavigate?.();
+            }}
+            sx={{
+              borderRadius: 2,
+              mb: 0.25,
+              py: 0.75,
+              px: 1.25,
+              color: 'menu.metin',
+              '&:hover': { bgcolor: 'menu.kart' },
+              '&.active': {
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                '& .MuiListItemText-primary': { fontWeight: 600 },
+              },
+              '&.active:hover': { bgcolor: 'primary.light' },
+              '&:focus-visible': {
+                outline: 2,
+                outlineColor: 'menu.metin',
+                outlineStyle: 'solid',
+                outlineOffset: -2,
+              },
+            }}
+          >
+            <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}>
+              <Icon size={18} strokeWidth={1.75} aria-hidden />
+            </ListItemIcon>
+            <ListItemText
+              primary={label}
+              slotProps={{ primary: { sx: { fontSize: '0.9125rem' } } }}
             />
-          ) : null}
-        </ListItemButton>
+            {badge ? (
+              <Badge
+                badgeContent={badge}
+                aria-label={`${badge} okunmamış`}
+                sx={{
+                  '& .MuiBadge-badge': {
+                    position: 'static',
+                    transform: 'none',
+                    bgcolor: 'menu.rozet',
+                    color: 'menu.metin',
+                    fontWeight: 600,
+                  },
+                }}
+              />
+            ) : null}
+          </ListItemButton>
+        </Box>
       ))}
     </>
   );
@@ -144,13 +155,25 @@ function NavItems({
 function SyncStatus() {
   const { data } = useSenkronOzeti();
   return (
-    <Box sx={{ mx: 0.5, mt: 1.5, p: 1.25, borderRadius: 2.5, bgcolor: 'menu.kart' }} aria-label="Son senkronizasyon">
-      <Typography variant="caption" sx={{ display: 'block', mb: 0.5, px: 0.5, fontWeight: 600, color: 'menu.metin' }}>
+    <Box
+      sx={{ mx: 0.5, mt: 1.5, p: 1.25, borderRadius: 2.5, bgcolor: 'menu.kart' }}
+      aria-label="Son senkronizasyon"
+    >
+      <Typography
+        variant="caption"
+        sx={{ display: 'block', mb: 0.5, px: 0.5, fontWeight: 600, color: 'menu.metin' }}
+      >
         Son senkronizasyon
       </Typography>
       {(data ?? []).map((s) => (
-        <Box key={s.kaynak_sistem} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 0.5, py: 0.25 }}>
-          <Box aria-hidden sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: `sistem.${s.kaynak_sistem}` }} />
+        <Box
+          key={s.kaynak_sistem}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 0.5, py: 0.25 }}
+        >
+          <Box
+            aria-hidden
+            sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: `sistem.${s.kaynak_sistem}` }}
+          />
           <Typography variant="caption" sx={{ flex: 1, color: 'menu.metinIkincil' }}>
             {SISTEM_ETIKETI[s.kaynak_sistem]}
           </Typography>
@@ -182,7 +205,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     if (rol === 'yonetici' && to !== '/gizlilik') {
       e.preventDefault();
       try {
-        const t = await endpoints.auth.login({ e_posta: 'deniz.yilmaz@ogr.beykent.edu.tr', sifre: 'korteks123' });
+        const t = await endpoints.auth.login({
+          e_posta: 'deniz.yilmaz@ogr.beykent.edu.tr',
+          sifre: 'korteks123',
+        });
         setSession(t.access_token, t.expires_in, t.kullanici);
         qc.clear();
         navigate(to);
@@ -298,33 +324,46 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       >
         <List disablePadding>
           {rol === 'yonetici' && (
-            <Box>
-              <GroupHeader>Yönetici Menüsü</GroupHeader>
-              <NavItems items={yonetici} onNavigate={onNavigate} />
+            <Box component="li" sx={{ listStyle: 'none' }}>
+              <GroupHeader id="menu-grup-yonetici">Yönetici Menüsü</GroupHeader>
+              <Box component="ul" aria-labelledby="menu-grup-yonetici" sx={{ m: 0, p: 0 }}>
+                <NavItems items={yonetici} onNavigate={onNavigate} />
+              </Box>
             </Box>
           )}
-          {ogrenciGruplari.map((grup) => (
-            <Box key={grup.baslik}>
-              <GroupHeader>{grup.baslik}</GroupHeader>
-              <NavItems items={grup.ogeler} onNavigate={onNavigate} onBeforeNavigate={ogrenciSayfasinaGec} />
+          {ogrenciGruplari.map((grup, i) => (
+            <Box component="li" key={grup.baslik} sx={{ listStyle: 'none' }}>
+              <GroupHeader id={`menu-grup-${i}`}>{grup.baslik}</GroupHeader>
+              <Box component="ul" aria-labelledby={`menu-grup-${i}`} sx={{ m: 0, p: 0 }}>
+                <NavItems
+                  items={grup.ogeler}
+                  onNavigate={onNavigate}
+                  onBeforeNavigate={ogrenciSayfasinaGec}
+                />
+              </Box>
             </Box>
           ))}
-          <ListItemButton
-            onClick={cikisYap}
-            sx={{
-              borderRadius: 2,
-              mt: 0.5,
-              py: 0.75,
-              px: 1.25,
-              color: 'menu.metinIkincil',
-              '&:hover': { bgcolor: 'menu.kart', color: 'menu.metin' },
-            }}
-          >
-            <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}>
-              <LogOut size={18} strokeWidth={1.75} aria-hidden />
-            </ListItemIcon>
-            <ListItemText primary="Çıkış" slotProps={{ primary: { sx: { fontSize: '0.9125rem' } } }} />
-          </ListItemButton>
+          <Box component="li" sx={{ listStyle: 'none' }}>
+            <ListItemButton
+              onClick={cikisYap}
+              sx={{
+                borderRadius: 2,
+                mt: 0.5,
+                py: 0.75,
+                px: 1.25,
+                color: 'menu.metinIkincil',
+                '&:hover': { bgcolor: 'menu.kart', color: 'menu.metin' },
+              }}
+            >
+              <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}>
+                <LogOut size={18} strokeWidth={1.75} aria-hidden />
+              </ListItemIcon>
+              <ListItemText
+                primary="Çıkış"
+                slotProps={{ primary: { sx: { fontSize: '0.9125rem' } } }}
+              />
+            </ListItemButton>
+          </Box>
         </List>
       </Box>
       <SyncStatus />

@@ -167,7 +167,7 @@ export function ExamSchedulePage() {
               </Stack>
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                 <MapPin size={16} />
-                <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, color: 'vurguMetin' }}>
                   {s.salon} · Sıra: {s.siraNo}
                 </Typography>
               </Stack>
@@ -177,7 +177,7 @@ export function ExamSchedulePage() {
       </Box>
 
       <SectionCard title="Tüm Sınav Oturumları" flush action={<SourceTag sistem="PSG" />}>
-        <Box sx={{ overflowX: 'auto' }}>
+        <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Sınav takvimi tablosu">
             <TableHead>
               <TableRow>

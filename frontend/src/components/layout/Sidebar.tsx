@@ -596,6 +596,7 @@ export function Sidebar({
         aria-label={daraltilmis ? 'Menüyü genişlet' : 'Menüyü daralt'}
         aria-expanded={!daraltilmis}
         aria-keyshortcuts="Control+B"
+        data-tur="menu-daralt"
         sx={{
           color: 'menu.metinIkincil',
           border: 1,

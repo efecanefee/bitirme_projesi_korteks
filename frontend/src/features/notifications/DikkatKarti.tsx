@@ -26,6 +26,7 @@ export function DikkatKarti() {
   return (
     <SectionCard
       title="Dikkat edilmesi gerekenler"
+      tur="dikkat"
       flush
       action={
         <Typography variant="body2" color="text.secondary">

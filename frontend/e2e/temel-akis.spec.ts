@@ -34,3 +34,17 @@ test('yönetici belge listesini görür, öğrenci sayfalarına giremez', async 
   await page.goto('/notlar');
   await expect(page).toHaveURL(/\/yonetim$/);
 });
+
+test('KVKK onayından sonra tanıtım turu her zaman kendiliğinden açılır', async ({ page }) => {
+  test.skip(process.env.VITE_USE_MOCKS === 'false', 'Gerçek sunucuda onay hesap başına bir kez istenir');
+  // Tur daha önce görülmüş olsa bile
+  await page.addInitScript(() => localStorage.setItem('korteks.tur', JSON.stringify({ state: { tamamlandi: true, gorulen: {} }, version: 2 })));
+  await page.goto('/giris');
+  await page.getByLabel('E-posta').fill('deniz.yilmaz@ogr.beykent.edu.tr');
+  await page.getByLabel('Şifre', { exact: true }).fill('korteks123');
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await page.getByRole('checkbox', { name: /Aydınlatma metnini okudum/ }).check();
+  await page.getByRole('button', { name: 'Onayla ve devam et' }).click();
+  await page.getByRole('button', { name: 'Şimdi değil' }).click({ timeout: 5000 }).catch(() => undefined);
+  await expect(page.getByRole('dialog', { name: 'Merhaba, ben Korti' })).toBeVisible();
+});

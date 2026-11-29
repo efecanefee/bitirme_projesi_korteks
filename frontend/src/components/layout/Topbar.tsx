@@ -21,8 +21,10 @@ import {
   Settings,
   ShieldCheck,
   Sun,
+  Compass,
 } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/authStore';
+import { useTurStore } from '@/features/tour/turStore';
 import { GlobalArama } from '@/features/search/GlobalArama';
 import { BildirimZili } from '@/features/notifications/BildirimZili';
 import { onbellegiTemizle } from '@/app/onbellek';
@@ -236,6 +238,21 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           </ListItemIcon>
           Gizlilik ve KVKK
         </MenuItem>
+        {/* Tur ilk girişte bir kez kendiliğinden açılır; sonra buradan istenince başlar */}
+        {kullanici.rol === 'ogrenci' && (
+          <MenuItem
+            onClick={() => {
+              setAnchor(null);
+              navigate('/');
+              window.setTimeout(() => useTurStore.getState().baslat('ana'), 400);
+            }}
+          >
+            <ListItemIcon>
+              <Compass size={18} />
+            </ListItemIcon>
+            Tanıtım turunu başlat
+          </MenuItem>
+        )}
         <MenuItem onClick={cikis}>
           <ListItemIcon>
             <LogOut size={18} />

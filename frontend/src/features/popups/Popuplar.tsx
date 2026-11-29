@@ -1,7 +1,7 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Alert, Box, Button, Chip, Skeleton, Stack, TextField, Typography } from '@mui/material';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, Box, Button, Chip, FormControlLabel, Skeleton, Slider, Stack, Switch, Typography } from '@mui/material';
 import { CalendarPlus, CheckCheck, Clock, HelpCircle, MapPin, Sparkles, User } from 'lucide-react';
-import { useDersDetayi, useDuyuruOkundu, useFinalGerekli } from '@/api/queries';
+import { useDersDetayi, useDuyuruOkundu, useFinalGerekli, useNeOlur } from '@/api/queries';
 import type { Duyuru, Etkinlik, PanelOzeti } from '@/api/types';
 import { BilgiPopover } from '@/components/BilgiPopover';
 import { HatirlatDugmesi } from '@/features/notifications/HatirlatDugmesi';
@@ -9,7 +9,7 @@ import { DevamHalkasi, SeviyeEtiketi } from '@/components/DevamHalkasi';
 import { SourceTag } from '@/components/SourceTag';
 import { useKortiStore } from '@/components/korti/kortiStore';
 import { indirIcs } from '@/lib/ics';
-import { kalanGun, saat, saatTr, uzunTarih } from '@/lib/format';
+import { kalanGun, saat, saatTr, sayi, uzunTarih } from '@/lib/format';
 import dayjs from '@/lib/dayjs';
 
 const TUR_ADI: Partial<Record<Etkinlik['tur'], string>> = {
@@ -522,71 +522,131 @@ export function DonemPopup({
 }
 
 /**
- * "Ne olur?" (madde 17): Not senaryoları arayüzde hesaplanmaz (rapor 5.3, A3). Mevcut
- * final-gerekli-puan aracının sonucu adımlarıyla gösterilir; "Finalden 70 alırsam?" gibi
- * varsayımsal sorular Korti'ye, oradan sunucudaki deterministik araçlara gider.
+ * "Ne olur?" senaryo hesabı: kaydırıcılarla değerlendirme puanları ve bütünleme değiştirilir,
+ * hesabı sunucudaki deterministik `ne-olur` aracı yapar (rapor 5.3, A3); arayüz yalnızca sonucu
+ * gösterir. Sonuç saklanmaz; her değişiklikte kısa bir beklemeden sonra yeni istek gider.
  */
 export function NeOlurPopup({ kod, ad, anchor, onKapat }: { kod: string | null; ad?: string; anchor: HTMLElement | null; onKapat: () => void }) {
-  const final = useFinalGerekli(kod ?? '');
+  const detay = useDersDetayi(kod ?? '');
+  const neOlur = useNeOlur(kod ?? '');
   const korteSor = useKortiStore((s) => s.korteSor);
-  const [soru, setSoru] = useState('');
+  const [puanlar, setPuanlar] = useState<Record<number, number>>({});
+  const [but, setBut] = useState<number | null>(null);
+  const degerlendirmeler = detay.data?.degerlendirmeler ?? [];
+  const { mutate } = neOlur;
+
+  // Değişiklik durunca 350 ms sonra hesap; değiştirilmeyen değerlendirme gerçek puanıyla girer
+  useEffect(() => {
+    if (!kod || !detay.data) return;
+    const t = window.setTimeout(
+      () =>
+        mutate({
+          // Değiştirilen ve henüz açıklanmamış değerlendirmeler senaryoya girer (açıklanmamışlar varsayılan 50)
+          puanlar: detay.data!.degerlendirmeler.filter((d) => d.id in puanlar || d.puan === null).map((d) => ({ degerlendirme_id: d.id, puan: puanlar[d.id] ?? 50 })),
+          butunleme: but,
+        }),
+      350,
+    );
+    return () => window.clearTimeout(t);
+  }, [kod, detay.data, puanlar, but, mutate]);
+
   if (!kod) return null;
+  const r = neOlur.data;
   const sor = (q: string) => {
     korteSor(q, kod);
     onKapat();
   };
-  const f = final.data;
-  const hazir = [`${kod} finalden 50 alırsam geçer miyim?`, `${kod} finalden 70 alırsam ortalamam ne olur?`, `${kod} bütünlemeden 60 alırsam geçer miyim?`];
+
   return (
-    <BilgiPopover anchor={anchor} onKapat={onKapat} baslik={`Ne olur? · ${kod}${ad ? ` ${ad}` : ''}`} kaynak={f && <SourceTag sistem={f.kaynak_sistem} sonSenkron={f.son_senkron} />} git={{ etiket: 'Ders sayfasında aç', to: `/derslerim/${encodeURIComponent(kod)}` }}>
-      {final.isPending ? (
-        <Skeleton variant="rounded" height={90} />
-      ) : f ? (
-        <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'yuzeyIkincil' }}>
-          <Typography sx={{ fontWeight: 600 }}>
-            {f.durum === 'hesaplandi' && `Geçmek için finalden en az ${f.gerekli}`}
-            {f.durum === 'zaten_gecti' && 'Final notundan bağımsız olarak geçiyorsun'}
-            {f.durum === 'ulasilamaz' && 'Finalden 100 alsan da geçme notuna ulaşılamıyor'}
-            {f.durum === 'veri_yok' && 'Hesap için yeterli not henüz açıklanmadı'}
-          </Typography>
-          {f.adimlar.length > 0 && (
-            <Box component="ol" sx={{ m: 0, mt: 1, pl: 2.5 }}>
-              {f.adimlar.map((a, i) => (
-                <Typography key={i} component="li" variant="body2" color="text.secondary">
-                  {a.etiket}: <b>{a.deger}</b>
-                </Typography>
-              ))}
+    <BilgiPopover anchor={anchor} onKapat={onKapat} baslik={`Ne olur? · ${kod}${ad ? ` ${ad}` : ''}`} kaynak={r && <SourceTag sistem={r.kaynak_sistem} sonSenkron={r.son_senkron} />} git={{ etiket: 'Ders sayfasında aç', to: `/derslerim/${encodeURIComponent(kod)}` }}>
+      {detay.isPending ? (
+        <Skeleton variant="rounded" height={160} />
+      ) : (
+        <>
+          <Stack spacing={1.25}>
+            {degerlendirmeler.map((d) => {
+              const deger = puanlar[d.id] ?? d.puan ?? 50;
+              const degisti = d.id in puanlar;
+              return (
+                <Box key={d.id}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                    <Typography variant="body2" id={`neolur-${d.id}`}>
+                      {d.baslik} <Box component="span" sx={{ color: 'text.secondary' }}>(%{Math.round(d.agirlik * 100)})</Box>
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: degisti || d.puan === null ? 'vurguMetin' : 'text.primary' }}>
+                      {deger}
+                      {d.puan === null ? ' (varsayım)' : degisti ? ` (gerçek ${d.puan})` : ''}
+                    </Typography>
+                  </Box>
+                  <Slider
+                    size="small"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={deger}
+                    onChange={(_, v) => setPuanlar((p) => ({ ...p, [d.id]: v as number }))}
+                    slotProps={{ input: { 'aria-labelledby': `neolur-${d.id}` } }}
+                  />
+                </Box>
+              );
+            })}
+            <Box>
+              <FormControlLabel
+                control={<Switch size="small" checked={but !== null} onChange={(_, v) => setBut(v ? 50 : null)} />}
+                label={<Typography variant="body2">Bütünleme (finalin yerine geçer){but !== null ? `: ${but}` : ''}</Typography>}
+              />
+              {but !== null && <Slider size="small" min={0} max={100} step={1} value={but} onChange={(_, v) => setBut(v as number)} aria-label="Bütünleme puanı" />}
             </Box>
-          )}
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
-            {f.formul} · Sunucudaki hesaplama aracı
-          </Typography>
-        </Box>
-      ) : null}
-      <Typography variant="body2" sx={{ mt: 1.5, mb: 0.75, fontWeight: 600 }}>
-        Başka bir senaryo sor
-      </Typography>
-      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
-        {hazir.map((q) => (
-          <Chip key={q} size="small" icon={<Sparkles size={14} />} label={q.replace(`${kod} `, '')} variant="outlined" onClick={() => sor(q)} sx={{ borderRadius: 999 }} />
-        ))}
-      </Stack>
-      <Box
-        component="form"
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          if (soru.trim()) sor(`${kod} ${soru.trim()}`);
-        }}
-        sx={{ display: 'flex', gap: 1, mt: 1.25 }}
-      >
-        <TextField size="small" fullWidth value={soru} onChange={(e) => setSoru(e.target.value)} placeholder="Vizeden 80 alsaydım ortalamam?" slotProps={{ htmlInput: { 'aria-label': 'Senaryonu yaz', maxLength: 300 } }} />
-        <Button type="submit" variant="contained" disabled={!soru.trim()}>
-          Sor
-        </Button>
-      </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-        Korti senaryoyu sunucudaki araçlarla hesaplar; sonuç Korti penceresinde açılır.
-      </Typography>
+            {Object.keys(puanlar).length > 0 && (
+              <Box>
+                <Button size="small" onClick={() => setPuanlar({})}>
+                  Gerçek puanlara dön
+                </Button>
+              </Box>
+            )}
+          </Stack>
+
+          <Box aria-live="polite" sx={{ mt: 1.5, p: 1.5, borderRadius: 2, bgcolor: 'yuzeyIkincil', opacity: neOlur.isPending ? 0.7 : 1, transition: 'opacity .2s' }}>
+            {neOlur.isError ? (
+              <Typography variant="body2" color="error">
+                Hesap şu an yapılamadı.
+              </Typography>
+            ) : !r ? (
+              <Skeleton width="60%" />
+            ) : r.durum === 'veri_yok' ? (
+              <Typography variant="body2">Bu ders için değerlendirme bilgisi yok.</Typography>
+            ) : r.durum === 'eksik' ? (
+              <Typography variant="body2">Hesap için şu değerlendirmelere puan ver: {r.eksik.join(', ')}</Typography>
+            ) : (
+              <>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, flexWrap: 'wrap' }}>
+                  <Typography sx={{ fontSize: '1.75rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{r.donem_sonu_notu !== null ? sayi(r.donem_sonu_notu, 1) : '–'}</Typography>
+                  {r.harf_notu && <Chip size="small" label={r.harf_notu} color={r.gecti ? 'success' : 'error'} sx={{ fontWeight: 700 }} />}
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: r.gecti ? 'success.main' : 'error.main' }}>
+                    {r.gecti ? 'Geçer' : 'Kalır'}
+                  </Typography>
+                </Box>
+                {r.gno_simdi !== null && r.gno_tahmini !== null && (
+                  <Typography variant="body2" color="text.secondary">
+                    GNO {sayi(r.gno_simdi, 2)} → {sayi(r.gno_tahmini, 2)}
+                  </Typography>
+                )}
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
+                  {r.formul}
+                </Typography>
+              </>
+            )}
+            {r?.uyari && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                {r.uyari}
+              </Typography>
+            )}
+          </Box>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1.5 }}>
+            <Chip size="small" icon={<Sparkles size={14} />} label="Korti'ye açıklat" variant="outlined" onClick={() => sor(`${kod} notlarım için ne olur senaryolarını açıklar mısın?`)} sx={{ borderRadius: 999 }} />
+          </Stack>
+        </>
+      )}
     </BilgiPopover>
   );
 }

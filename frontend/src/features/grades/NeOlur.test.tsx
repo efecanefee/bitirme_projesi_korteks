@@ -6,15 +6,20 @@ import { girisYap, renderRoute } from '@/test/render';
 import { useKortiStore } from '@/components/korti/kortiStore';
 
 describe('Notlar: Ne olur? ve dışa aktarma', () => {
-  it('senaryo paneli sunucu aracının sonucunu gösterir, varsayımsal soru Korti\'ye gider', async () => {
+  it('senaryo paneli kaydırıcılarla sunucudaki ne-olur aracını çağırır', async () => {
     girisYap();
-    useKortiStore.setState({ bekleyenSoru: null, pencereAcik: false });
     renderRoute(<GradesPage />, { path: '/notlar', url: '/notlar' });
     await userEvent.click(await screen.findByRole('button', { name: 'Olasılık ve İstatistik: ne olur?' }));
     const pencere = await screen.findByRole('dialog', { name: /Ne olur\? · MAT301/ });
-    expect(await within(pencere).findByText(/Sunucudaki hesaplama aracı/)).toBeInTheDocument();
-    await userEvent.click(within(pencere).getByRole('button', { name: /finalden 70 alırsam/ }));
-    expect(useKortiStore.getState().bekleyenSoru).toEqual({ soru: 'MAT301 finalden 70 alırsam ortalamam ne olur?', ders_kodu: 'MAT301' });
+    expect(await within(pencere).findByText(/^(Geçer|Kalır)$/, {}, { timeout: 3000 })).toBeInTheDocument();
+    const kaydiricilar = within(pencere).getAllByRole('slider');
+    expect(kaydiricilar.length).toBeGreaterThan(0);
+    kaydiricilar[kaydiricilar.length - 1]!.focus();
+    await userEvent.keyboard('{End}');
+    expect(await within(pencere).findByRole('button', { name: 'Gerçek puanlara dön' })).toBeInTheDocument();
+    // Korti'ye açıklatma
+    useKortiStore.setState({ bekleyenSoru: null, pencereAcik: false });
+    await userEvent.click(within(pencere).getByRole('button', { name: "Korti'ye açıklat" }));
     expect(useKortiStore.getState().pencereAcik).toBe(true);
   });
 

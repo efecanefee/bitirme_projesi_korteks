@@ -16,4 +16,5 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY guvenlik-basliklari.conf /etc/nginx/snippets/guvenlik-basliklari.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
-HEALTHCHECK CMD wget -qO- http://localhost/ >/dev/null || exit 1
+# localhost bazı ortamlarda (GitHub Actions) önce IPv6 ::1'e çözülür; nginx yalnızca IPv4 dinler
+HEALTHCHECK CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1

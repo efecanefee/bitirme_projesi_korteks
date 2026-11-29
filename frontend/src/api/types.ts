@@ -177,8 +177,12 @@ export interface Duyuru extends KaynakBilgisi {
   yayinlayan: string;
   tarih: IsoDateTime;
   ders_kodu: string | null;
+  kategori: DuyuruKategori;
   okundu: boolean;
 }
+
+/** akademik: öğrenci işleri ve takvim · sinav · ders: ödev, materyal · etkinlik · genel */
+export type DuyuruKategori = 'akademik' | 'sinav' | 'ders' | 'etkinlik' | 'genel';
 
 export interface DersDetayi {
   kayit: DersKaydi;
@@ -204,6 +208,31 @@ export interface FinalGerekliSonuc {
   gerekli: number | null;
   adimlar: HesapAdimi[];
   formul: string;
+  kaynak_sistem: KaynakSistem;
+  son_senkron: IsoDateTime;
+}
+
+/** "Ne olur?": verilmeyen değerlendirme gerçek puanıyla girer; `butunleme` finalin yerine geçer. */
+export interface NeOlurIstegi {
+  puanlar?: { degerlendirme_id: number; puan: number }[];
+  butunleme?: number | null;
+}
+
+export interface NeOlurSonuc {
+  ders_kodu: string;
+  /** eksik: en az bir değerlendirmenin puanı ne gerçekte ne senaryoda var */
+  durum: 'hesaplandi' | 'eksik' | 'veri_yok';
+  donem_sonu_notu: number | null;
+  /** Mutlak tabloya göre tahmin (bağıl değerlendirmede farklı olabilir; `uyari`yı göster) */
+  harf_notu: string | null;
+  gecti: boolean | null;
+  /** Puanı bilinmeyen değerlendirmelerin başlıkları */
+  eksik: string[];
+  gno_simdi: number | null;
+  gno_tahmini: number | null;
+  adimlar: HesapAdimi[];
+  formul: string;
+  uyari: string;
   kaynak_sistem: KaynakSistem;
   son_senkron: IsoDateTime;
 }

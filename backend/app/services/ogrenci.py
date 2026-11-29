@@ -153,6 +153,7 @@ def duyuru_semasi(d: Duyuru, okunanlar: set[int]) -> sema.Duyuru:
         yayinlayan=d.yayinlayan,
         tarih=d.tarih,
         ders_kodu=d.ders.kod if d.ders else None,
+        kategori=d.kategori,
         okundu=d.id in okunanlar,
         kaynak_sistem=d.kaynak_sistem,
         son_senkron=d.son_senkron,

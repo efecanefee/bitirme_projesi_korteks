@@ -14,8 +14,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Protocol
 
-from app.models.enums import BelgeTur, Niyet
-from app.schemas.araclar import FinalGerekliSonuc
+from app.models.enums import BelgeTur, DegerlendirmeTur, Niyet
+from app.schemas.araclar import FinalGerekliSonuc, NeOlurSonuc
 from app.schemas.ogrenci import Etkinlik
 from app.services.araclar import KalanDevamsizlik
 
@@ -57,6 +57,18 @@ class AsistanBaglami(Protocol):
 
     async def final_gerekli_puan(self, ders_kodu: str) -> FinalGerekliSonuc | None: ...
     async def kalan_devamsizlik(self, ders_kodu: str | None = None) -> list[KalanDevamsizlik]: ...
+    async def ne_olur(
+        self,
+        ders_kodu: str,
+        puanlar: dict[DegerlendirmeTur, float],
+        butunleme: float | None = None,
+    ) -> NeOlurSonuc | None:
+        """Varsayımsal puanlar (ör. {final: 70}) → dönem sonu, tahmini harf, GNO.
+
+        Ders yoksa None; tür derste yoksa veya birden fazlaysa SenaryoHatasi.
+        """
+        ...
+
     async def yaklasan_etkinlikler(self, gun: int = 7) -> list[Etkinlik]: ...
     async def sinavlar(self) -> list[Etkinlik]: ...
     async def belge_ara(self, sorgu: str, k: int = 5) -> list[BelgeSonucu]: ...

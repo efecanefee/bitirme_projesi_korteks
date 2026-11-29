@@ -389,11 +389,11 @@ export const profilBilgisi: Omit<Profil, 'ad_soyad' | 'ogrenci_no' | 'e_posta' |
 // ---------- Duyurular ----------
 
 export const duyurular: Duyuru[] = [
-  { id: 901, baslik: 'Mazeret sınavı başvuruları başladı', ozet: `Başvurular ${g(6).format('D MMMM')} tarihine kadar dilekçeyle yapılır.`, yayinlayan: 'Öğrenci İşleri', tarih: g(-1, '09:30').toISOString(), ders_kodu: null, okundu: false, kaynak_sistem: 'PUSULA', son_senkron: sonSenkron.PUSULA },
-  { id: 902, baslik: 'BİL301 sınav salonu değişti', ozet: 'Sınav D-301 salonunda yapılacaktır.', yayinlayan: 'Sınav Koordinatörlüğü', tarih: g(0, '10:12').toISOString(), ders_kodu: 'BİL301', okundu: false, kaynak_sistem: 'PSG', son_senkron: sonSenkron.PSG },
-  { id: 903, baslik: 'Bahar dönemi ders kaydı takvimi', ozet: 'Akademik takvim · Kayıtlar 2–6 Şubat 2027', yayinlayan: 'Öğrenci İşleri', tarih: g(-3, '14:00').toISOString(), ders_kodu: null, okundu: false, kaynak_sistem: 'OBS', son_senkron: sonSenkron.OBS },
-  { id: 904, baslik: 'MAT301 problem seti 3 yayımlandı', ozet: 'Teslim bir hafta içinde Pusula üzerinden yapılır.', yayinlayan: 'Dr. Öğr. Üyesi Selin Aydın', tarih: g(-2, '17:45').toISOString(), ders_kodu: 'MAT301', okundu: false, kaynak_sistem: 'PUSULA', son_senkron: sonSenkron.PUSULA },
-  { id: 905, baslik: 'Kütüphane sınav dönemi çalışma saatleri', ozet: 'Ara sınav haftalarında kütüphane 24 saat açıktır.', yayinlayan: 'Kütüphane', tarih: g(-6, '11:00').toISOString(), ders_kodu: null, okundu: true, kaynak_sistem: 'PUSULA', son_senkron: sonSenkron.PUSULA },
+  { id: 901, baslik: 'Mazeret sınavı başvuruları başladı', ozet: `Başvurular ${g(6).format('D MMMM')} tarihine kadar dilekçeyle yapılır.`, yayinlayan: 'Öğrenci İşleri', tarih: g(-1, '09:30').toISOString(), ders_kodu: null, kategori: 'sinav', okundu: false, kaynak_sistem: 'PUSULA', son_senkron: sonSenkron.PUSULA },
+  { id: 902, baslik: 'BİL301 sınav salonu değişti', ozet: 'Sınav D-301 salonunda yapılacaktır.', yayinlayan: 'Sınav Koordinatörlüğü', tarih: g(0, '10:12').toISOString(), ders_kodu: 'BİL301', kategori: 'sinav', okundu: false, kaynak_sistem: 'PSG', son_senkron: sonSenkron.PSG },
+  { id: 903, baslik: 'Bahar dönemi ders kaydı takvimi', ozet: 'Akademik takvim · Kayıtlar 2–6 Şubat 2027', yayinlayan: 'Öğrenci İşleri', tarih: g(-3, '14:00').toISOString(), ders_kodu: null, kategori: 'akademik', okundu: false, kaynak_sistem: 'OBS', son_senkron: sonSenkron.OBS },
+  { id: 904, baslik: 'MAT301 problem seti 3 yayımlandı', ozet: 'Teslim bir hafta içinde Pusula üzerinden yapılır.', yayinlayan: 'Dr. Öğr. Üyesi Selin Aydın', tarih: g(-2, '17:45').toISOString(), ders_kodu: 'MAT301', kategori: 'ders', okundu: false, kaynak_sistem: 'PUSULA', son_senkron: sonSenkron.PUSULA },
+  { id: 905, baslik: 'Kütüphane sınav dönemi çalışma saatleri', ozet: 'Ara sınav haftalarında kütüphane 24 saat açıktır.', yayinlayan: 'Kütüphane', tarih: g(-6, '11:00').toISOString(), ders_kodu: null, kategori: 'genel', okundu: true, kaynak_sistem: 'PUSULA', son_senkron: sonSenkron.PUSULA },
 ];
 
 // ---------- RAG belgeleri (yönetici paneli + asistan) ----------

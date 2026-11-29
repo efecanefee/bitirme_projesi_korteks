@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finalGerekliHesapla } from './tools';
+import { finalGerekliHesapla, neOlurHesapla } from './tools';
 import type { Degerlendirme } from '@/api/types';
 
 const n = (tur: Degerlendirme['tur'], agirlik: number, puan: number | null, baslik: string = tur): Degerlendirme => ({
@@ -49,5 +49,28 @@ describe('final_gerekli_puan (rapor 5.3)', () => {
   it('final öncesi not yoksa "veri_yok" döner', () => {
     const s = finalGerekliHesapla(ders, [n('vize', 0.4, null), n('final', 0.6, null)], '');
     expect(s.durum).toBe('veri_yok');
+  });
+});
+
+describe('ne_olur (sunucudaki testlerle aynı vakalar)', () => {
+  const vize = { ...n('vize', 0.4, 48, 'Ara sınav'), id: 1 };
+  const final = { ...n('final', 0.6, null, 'Final sınavı'), id: 2 };
+  const mat = { ...ders, akts: 6 };
+
+  it('final 70 → 61,20, DD, geçer; GNO 4,00 → 2,50', () => {
+    const s = neOlurHesapla(mat, [vize, final], { puanlar: [{ degerlendirme_id: 2, puan: 70 }] }, [{ harf: 'AA', akts: 6 }], '');
+    expect([s.durum, s.donem_sonu_notu, s.harf_notu, s.gecti, s.gno_tahmini]).toEqual(['hesaplandi', 61.2, 'DD', true, 2.5]);
+    expect(s.formul).toBe('48 × 0,40 + 70 × 0,60 = 61,20');
+    expect(s.adimlar.map((a) => a.deger)).toEqual(['19,2', '42,0', '61,20', '60', 'DD', '2,50']);
+  });
+
+  it('eşikte üst harf: 50 · 0,4 + 100 · 0,6 = 80 → BB', () => {
+    const s = neOlurHesapla(mat, [{ ...vize, puan: 50 }, final], { puanlar: [{ degerlendirme_id: 2, puan: 100 }] }, [], '');
+    expect([s.donem_sonu_notu, s.harf_notu]).toEqual([80, 'BB']);
+  });
+
+  it('bütünleme finalin yerine geçer; eksik puan hesaplanmaz', () => {
+    expect(neOlurHesapla(mat, [vize, final], { butunleme: 80 }, [], '').harf_notu).toBe('DC');
+    expect(neOlurHesapla(mat, [vize, final], {}, [], '').durum).toBe('eksik');
   });
 });

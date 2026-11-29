@@ -84,7 +84,7 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 | `GET /transkript` | öğrenci | Dönem başına dersler, YANO ve o döneme kadarki AGNO (paneldeki GNO ile aynı hesap); harfi kesinleşmemiş dönemin YANO'su `null` |
 | `GET /mufredat` | öğrenci | Bölümün yarıyıllara göre ders planı (AKTS bilgi paketi); her dersin durumu (tamamlandı / alınıyor / kaldı / alınmadı) öğrencinin kayıtlarından. Bölümü yoksa 404 |
 | `GET /profil` | öğrenci | Kimlik, bölüm/program ve danışman bilgisi |
-| `GET /duyurular`, `POST /duyurular/{id}/okundu` | herkes | Derse bağlı duyuru yalnızca o derse kayıtlıya; yönetici genel duyuruları görür. Okundu öğrenci başına |
+| `GET /duyurular`, `POST /duyurular/{id}/okundu` | herkes | Derse bağlı duyuru yalnızca o derse kayıtlıya; yönetici genel duyuruları görür. Okundu öğrenci başına. `kategori`: akademik, sinav, ders, etkinlik, genel |
 | `GET /senkron/ozet` | herkes | Sistem başına son başarılı senkron ve son çalışmanın durumu (FOG-09) |
 
 - **Veri yalıtımı (FG-10):** tüm öğrenci sorguları `app/services/ogrenci.py` içinde ve
@@ -102,6 +102,7 @@ LLM aritmetik yapmaz; hesap `app/services/araclar.py` içinde yapılır, LLM yal
 | Araç | Erişim | Not |
 |---|---|---|
 | `final_gerekli_puan` | `GET /araclar/final-gerekli-puan/{kod}` | Rapor 5.3 sözde kodu: `maks((eşik − mevcut) / a_f, alt)`, tavan; >100 ulaşılamaz, ≤0 zaten geçti, final öncesi not yoksa veri_yok. Adımlar ve formül Türkçe biçimli |
+| `ne_olur` | `POST /araclar/ne-olur/{kod}` (asistanda `baglam.ne_olur(kod, {final: 70})`) | Varsayımsal puanlarla dönem sonu = Σ puan · ağırlık; bütünleme finalin yerine geçer. Tahmini harf mutlak tablodan (`HARF_ESIKLERI`, varsayılan AA 90 … DD 60, FD 50); final alt sınırı sağlanmazsa FF. GNO'nun bu harfle nasıl değişeceği. Puanı bilinmeyen değerlendirme varsa `eksik`. Sonuçta "tahmindir" uyarısı |
 | `kalan_devamsizlik` | servis (asistan) | Katılmadı sayısı; izinli hak yemez. `guvenli` / `son_hak` / `doldu` |
 | `yaklasan_etkinlikler` | servis (asistan) | Önümüzdeki 7 gündeki sınav (PSG) ve ödevler (Pusula) |
 
@@ -284,6 +285,6 @@ tests/            pytest
 7. Belge yükleme, sürümleme ve indeksleme altyapısı ✓
 8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi) ✓
 9. Yönetici istatistikleri ✓
-10. Sözleşme genişletme: akademik takvim (FG-02), PSG sınav türü (FG-03), transkript (YANO/AGNO), profil ve danışman, müfredat / AKTS bilgi paketi ✓
-    — kalan: duyuru kategorisi, "ne olur?" aracı
+10. Sözleşme genişletme: akademik takvim (FG-02), PSG sınav türü (FG-03), transkript (YANO/AGNO), profil ve danışman, müfredat / AKTS bilgi paketi,
+    duyuru kategorisi, "ne olur?" aracı ✓
 11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)

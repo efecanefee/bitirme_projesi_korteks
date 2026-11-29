@@ -30,6 +30,21 @@ class Settings(BaseSettings):
     saat_dilimi: str = "Europe/Istanbul"
     # GNO ağırlığı: akts (YÖK'te yaygın) veya kredi
     gno_agirligi: Literal["akts", "kredi"] = "akts"
+    # "Ne olur?" aracında dönem sonu puanından tahmini harf (mutlak değerlendirme, alt sınırlar).
+    # Ortamdan JSON: HARF_ESIKLERI='{"AA": 90, "BA": 85, ...}'. Bağıl değerlendirme yapılmaz.
+    harf_esikleri: dict[str, float] = Field(
+        default_factory=lambda: {
+            "AA": 90.0,
+            "BA": 85.0,
+            "BB": 80.0,
+            "CB": 75.0,
+            "CC": 70.0,
+            "DC": 65.0,
+            "DD": 60.0,
+            "FD": 50.0,
+            "FF": 0.0,
+        }  # fmt: skip
+    )
     # Senkronizasyon (İP-3)
     baglayici_turu: Literal["sentetik"] = "sentetik"  # gerçek erişim gelince: "gercek"
     senkron_araligi_dk: int = Field(default=30, ge=5, le=1440)
@@ -62,6 +77,19 @@ class Settings(BaseSettings):
     def _virgulle_ayir(cls, value: object) -> object:
         if isinstance(value, str):
             return [o.strip() for o in value.split(",") if o.strip()]
+        return value
+
+    @field_validator("harf_esikleri")
+    @classmethod
+    def _harf_esikleri(cls, value: dict[str, float]) -> dict[str, float]:
+        sira = ["AA", "BA", "BB", "CB", "CC", "DC", "DD", "FD", "FF"]
+        if sorted(value) != sorted(sira):
+            raise ValueError(f"HARF_ESIKLERI tam olarak şu harfleri içermeli: {', '.join(sira)}.")
+        esikler = [value[h] for h in sira]
+        if esikler != sorted(esikler, reverse=True) or len(set(esikler)) != len(esikler):
+            raise ValueError("HARF_ESIKLERI AA'dan FF'ye kesin azalan olmalı.")
+        if esikler[-1] != 0 or esikler[0] > 100:
+            raise ValueError("HARF_ESIKLERI'nde FF 0 olmalı, AA 100'ü geçmemeli.")
         return value
 
     @model_validator(mode="after")

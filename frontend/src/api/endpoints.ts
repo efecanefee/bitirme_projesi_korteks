@@ -2,6 +2,8 @@ import { api } from './client';
 import type {
   AkademikTakvimOlayi,
   Mufredat,
+  NeOlurIstegi,
+  NeOlurSonuc,
   Profil,
   Transkript,
   Belge,
@@ -63,6 +65,11 @@ export const endpoints = {
   araclar: {
     finalGerekli: (kod: string) =>
       api<FinalGerekliSonuc>(`/araclar/final-gerekli-puan/${encodeURIComponent(kod)}`),
+    neOlur: (kod: string, body: NeOlurIstegi) =>
+      api<NeOlurSonuc>(`/araclar/ne-olur/${encodeURIComponent(kod)}`, {
+        method: 'POST',
+        body: { ...body },
+      }),
   },
   asistan: {
     sohbetler: () => api<Sohbet[]>('/asistan/sohbetler'),

@@ -73,7 +73,7 @@ describe('bildirimleriUret (eşikler: sınav 14 gün, ödev 5 gün, devam 2 hak)
   });
 
   it('okunmamış duyuruları ve hatalı senkronu bildirir', () => {
-    const duyuru: Duyuru = { id: 9, baslik: 'Salon değişti', ozet: '', yayinlayan: 'PSG', tarih: senkron, ders_kodu: null, okundu: false, kaynak_sistem: 'PSG', son_senkron: senkron };
+    const duyuru: Duyuru = { id: 9, baslik: 'Salon değişti', ozet: '', yayinlayan: 'PSG', tarih: senkron, ders_kodu: null, kategori: 'sinav', okundu: false, kaynak_sistem: 'PSG', son_senkron: senkron };
     const liste = bildirimleriUret({
       duyurular: [duyuru, { ...duyuru, id: 10, okundu: true }],
       senkron: [{ kaynak_sistem: 'PUSULA', son_basarili: senkron, durum: 'hatali' }, { kaynak_sistem: 'OBS', son_basarili: senkron, durum: 'basarili' }],

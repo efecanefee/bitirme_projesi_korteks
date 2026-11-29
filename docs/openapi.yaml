@@ -153,6 +153,23 @@ paths:
       parameters: [{ name: kod, in: path, required: true, schema: { type: string } }]
       responses:
         '200': { description: Hesap sonucu ve adımları, content: { application/json: { schema: { $ref: '#/components/schemas/FinalGerekliSonuc' } } } }
+  /araclar/ne-olur/{kod}:
+    post:
+      tags: [araclar]
+      summary: '"Ne olur?" — varsayımsal puanlarla dönem sonu notu, tahmini harf ve GNO'
+      description: >
+        Verilmeyen değerlendirme gerçek puanıyla hesaba girer; `butunleme` finalin yerine geçer.
+        Harf notu mutlak tabloya göre tahmindir (sunucu ayarı HARF_ESIKLERI; varsayılan
+        AA 90, BA 85, BB 80, CB 75, CC 70, DC 65, DD 60, FD 50). Final alt sınırı sağlanmazsa FF.
+        Hesap sunucuda yapılır; asistan yalnızca sonucu açıklar (FG-09).
+      parameters: [{ name: kod, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NeOlurIstegi' } } }
+      responses:
+        '200': { description: Hesap sonucu ve adımları, content: { application/json: { schema: { $ref: '#/components/schemas/NeOlurSonuc' } } } }
+        '404': { $ref: '#/components/responses/Hata' }
+        '422': { description: Değerlendirme bu derse ait değil, derste final yok ya da puan 0–100 dışında }
 
   /asistan/sohbetler:
     get:
@@ -271,6 +288,10 @@ components:
     Niyet: { type: string, enum: [belge, kisisel, karma, bulunamadi] }
     SenkronDurum: { type: string, enum: [basarili, hatali, calisiyor] }
     SinavTuru: { type: string, enum: [vize, final, butunleme, mazeret, kisa_sinav] }
+    DuyuruKategori:
+      type: string
+      enum: [akademik, sinav, ders, etkinlik, genel]
+      description: 'akademik: öğrenci işleri ve takvim · sinav · ders: ödev, materyal · etkinlik · genel'
     MufredatTur: { type: string, enum: [zorunlu, secmeli] }
     MufredatDurum: { type: string, enum: [tamamlandi, aliniyor, kaldi, alinmadi] }
     TakvimTur: { type: string, enum: [ders_kaydi, ders_baslangic, ekle_birak, ara_sinav, mazeret, ders_bitis, final, butunleme, tatil, diger] }
@@ -415,6 +436,7 @@ components:
         yayinlayan: { type: string }
         tarih: { type: string, format: date-time }
         ders_kodu: { type: string, nullable: true }
+        kategori: { $ref: '#/components/schemas/DuyuruKategori' }
         okundu: { type: boolean }
         kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
         son_senkron: { type: string, format: date-time }
@@ -440,6 +462,35 @@ components:
         gerekli: { type: integer, nullable: true }
         adimlar: { type: array, items: { type: object, properties: { etiket: { type: string }, deger: { type: string } } } }
         formul: { type: string, example: '(60 − 48 × 0,40) ÷ 0,60 = 68' }
+        kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
+        son_senkron: { type: string, format: date-time }
+    NeOlurIstegi:
+      type: object
+      properties:
+        puanlar:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [degerlendirme_id, puan]
+            properties:
+              degerlendirme_id: { type: integer }
+              puan: { type: number, minimum: 0, maximum: 100 }
+        butunleme: { type: number, minimum: 0, maximum: 100, nullable: true, description: Final yerine geçer }
+    NeOlurSonuc:
+      type: object
+      properties:
+        ders_kodu: { type: string }
+        durum: { type: string, enum: [hesaplandi, eksik, veri_yok], description: 'eksik: en az bir değerlendirmenin puanı ne gerçekte ne senaryoda var' }
+        donem_sonu_notu: { type: number, nullable: true }
+        harf_notu: { type: string, nullable: true, description: Mutlak tabloya göre tahmin }
+        gecti: { type: boolean, nullable: true }
+        eksik: { type: array, items: { type: string }, description: Puanı bilinmeyen değerlendirmelerin başlıkları }
+        gno_simdi: { type: number, nullable: true }
+        gno_tahmini: { type: number, nullable: true, description: Bu dersin tahmini harfiyle }
+        adimlar: { type: array, items: { type: object, properties: { etiket: { type: string }, deger: { type: string } } } }
+        formul: { type: string, example: '48 × 0,40 + 70 × 0,60 = 61,20' }
+        uyari: { type: string }
         kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
         son_senkron: { type: string, format: date-time }
     PanelOzeti:

@@ -15,6 +15,7 @@ from app.models.enums import (
     DegerlendirmeTur,
     DersKaydiDurum,
     DevamDurum,
+    DuyuruKategori,
     EtkinlikTur,
     MufredatTur,
     SinavTuru,
@@ -166,6 +167,7 @@ class DuyuruBilgisi:
     tarih: datetime
     ders_kodu: str | None = None
     donem: str | None = None
+    kategori: DuyuruKategori = DuyuruKategori.genel
 
 
 @dataclass

@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     saat_dilimi: str = "Europe/Istanbul"
     # GNO ağırlığı: akts (YÖK'te yaygın) veya kredi
     gno_agirligi: Literal["akts", "kredi"] = "akts"
+    # Panel önbelleği süresi (sn, FOG-01); 0 = kapalı. Senkron sonrası kendiliğinden geçersizleşir.
+    panel_onbellek_sn: int = Field(default=60, ge=0, le=3600)
     # "Ne olur?" aracında dönem sonu puanından tahmini harf (mutlak değerlendirme, alt sınırlar).
     # Ortamdan JSON: HARF_ESIKLERI='{"AA": 90, "BA": 85, ...}'. Bağıl değerlendirme yapılmaz.
     harf_esikleri: dict[str, float] = Field(

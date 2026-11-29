@@ -49,8 +49,9 @@ async def istemci(oturum: AsyncSession) -> AsyncIterator[AsyncClient]:
     app.dependency_overrides[get_session] = _oturum
     # Önceki testlerden kalan giriş denemesi sayaçları
     r = get_redis()
-    async for anahtar in r.scan_iter("korteks:giris-deneme:*"):
-        await r.delete(anahtar)
+    for kalip in ("korteks:giris-deneme:*", "korteks:panel:*"):
+        async for anahtar in r.scan_iter(kalip):
+            await r.delete(anahtar)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
             yield c

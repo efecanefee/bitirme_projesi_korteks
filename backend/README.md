@@ -95,6 +95,16 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 - **Sözleşme testi:** `tests/sozlesme.py` yanıtları `docs/openapi.yaml`'a karşı katı doğrular:
   şemadaki her alan yanıtta olmalı, fazlası olmamalı.
 
+## Panel önbelleği ve yük testi (FOG-01)
+
+- `/panel` Redis'te en fazla `PANEL_ONBELLEK_SN` saniye (varsayılan 60, `0` = kapalı) tutulur.
+  Anahtar `korteks:panel:{sürüm}:{öğrenci}:{gün}`; yanıttaki `X-Onbellek` başlığı `hit`, `miss`
+  veya `kapali` der.
+- Başarılı her senkron sürümü artırır: tüm paneller tek işlemle yenilenir. Duyuru okundu
+  işareti yalnızca o öğrencinin panelini siler. Hatalı senkron önbelleğe dokunmaz.
+- Redis'e ulaşılamazsa panel doğrudan veritabanından hesaplanır; istek düşmez.
+- Yük testi: `yuk/README.md` (Locust, 100 eşzamanlı kullanıcı). Sonuçlar `docs/yuk-testi.md`.
+
 ## Deterministik araçlar (FG-09)
 
 LLM aritmetik yapmaz; hesap `app/services/araclar.py` içinde yapılır, LLM yalnızca sonucu açıklar.
@@ -287,4 +297,5 @@ tests/            pytest
 9. Yönetici istatistikleri ✓
 10. Sözleşme genişletme: akademik takvim (FG-02), PSG sınav türü (FG-03), transkript (YANO/AGNO), profil ve danışman, müfredat / AKTS bilgi paketi,
     duyuru kategorisi, "ne olur?" aracı ✓
-11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)
+11. Performans: Redis panel önbelleği, Locust yük testi (FOG-01; panel ilk yükleme p95 200 ms) ✓
+    — kalan güvenlik: HTTPS + OWASP ZAP (FOG-06), loglarda IP maskeleme

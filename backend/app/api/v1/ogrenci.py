@@ -9,15 +9,24 @@ from app.api.deps import AktifKullanici, Ogrenci, Oturum
 from app.models.enums import EtkinlikTur
 from app.schemas import ogrenci as sema
 from app.services import ogrenci as servis
+from app.services import onbellek
 
 router = APIRouter(tags=["ogrenci"])
 
 AZAMI_ARALIK = timedelta(days=400)
 
 
-@router.get("/panel", response_model=sema.PanelOzeti, summary="Birleşik panel özeti (FG-04)")
-async def panel(k: Ogrenci, oturum: Oturum) -> sema.PanelOzeti:
-    return await servis.panel(oturum, k.id)
+@router.get(
+    "/panel",
+    response_model=sema.PanelOzeti,
+    summary="Birleşik panel özeti (FG-04)",
+    description="En fazla PANEL_ONBELLEK_SN saniye önbelleklenir; `X-Onbellek` başlığı: "
+    "hit, miss veya kapali.",
+)
+async def panel(k: Ogrenci, oturum: Oturum, yanit: Response) -> sema.PanelOzeti:
+    ozet, durum = await onbellek.panel(oturum, k.id)
+    yanit.headers["X-Onbellek"] = durum
+    return ozet
 
 
 @router.get(
@@ -92,6 +101,7 @@ async def duyurular(k: AktifKullanici, oturum: Oturum) -> list[sema.Duyuru]:
 async def okundu(duyuru_id: int, k: AktifKullanici, oturum: Oturum) -> Response:
     if not await servis.okundu_isaretle(oturum, k.id, duyuru_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Duyuru bulunamadı.")
+    await onbellek.ogrenciyi_gecersiz_kil(k.id)  # paneldeki okunmamış sayısı
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

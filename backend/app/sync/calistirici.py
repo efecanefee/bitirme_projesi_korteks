@@ -46,6 +46,7 @@ from app.models import (
     SenkronLog,
 )
 from app.models.enums import KaynakSistem, SenkronDurum
+from app.services import onbellek
 
 log = logging.getLogger(__name__)
 
@@ -401,4 +402,6 @@ async def _bitir(
     kayit.hata = hata
     kayit.bitis = an + timedelta(seconds=time.monotonic() - t0)
     await oturum.commit()
+    if hata is None:
+        await onbellek.tumunu_gecersiz_kil()  # yeni veri panelde hemen görünsün
     return kayit

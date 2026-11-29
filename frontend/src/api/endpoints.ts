@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   AkademikTakvimOlayi,
+  Mufredat,
   Profil,
   Transkript,
   Belge,
@@ -54,6 +55,7 @@ export const endpoints = {
     api<AkademikTakvimOlayi[]>('/akademik-takvim', { query: { donem } }),
   transkript: () => api<Transkript>('/transkript'),
   profil: () => api<Profil>('/profil'),
+  mufredat: () => api<Mufredat>('/mufredat'),
   duyurular: {
     liste: () => api<Duyuru[]>('/duyurular'),
     okundu: (id: number) => api<void>(`/duyurular/${id}/okundu`, { method: 'POST' }),

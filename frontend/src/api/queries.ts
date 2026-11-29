@@ -16,6 +16,7 @@ export const qk = {
   akademikTakvim: (donem?: string) => ['akademik-takvim', donem] as const,
   transkript: ['transkript'] as const,
   profil: ['profil'] as const,
+  mufredat: ['mufredat'] as const,
   finalGerekli: (kod: string) => ['araclar', 'final', kod] as const,
   sohbetler: ['asistan', 'sohbetler'] as const,
   mesajlar: (id: number) => ['asistan', 'mesajlar', id] as const,
@@ -34,6 +35,9 @@ export const useTranskript = () =>
   useQuery({ queryKey: qk.transkript, queryFn: endpoints.transkript });
 
 export const useProfil = () => useQuery({ queryKey: qk.profil, queryFn: endpoints.profil });
+
+export const useMufredat = () =>
+  useQuery({ queryKey: qk.mufredat, queryFn: endpoints.mufredat });
 
 export const usePanel = () => useQuery({ queryKey: qk.panel, queryFn: endpoints.panel });
 

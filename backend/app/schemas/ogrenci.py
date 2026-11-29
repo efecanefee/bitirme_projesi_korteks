@@ -10,6 +10,8 @@ from app.models.enums import (
     DevamDurum,
     EtkinlikTur,
     KaynakSistem,
+    MufredatDurum,
+    MufredatTur,
     SenkronDurum,
     SinavTuru,
     TakvimTur,
@@ -219,3 +221,35 @@ class Profil(KaynakBilgisi):
     sinif: int | None
     bolum: ProfilBolum | None
     danisman: ProfilDanisman | None
+
+
+# ---------- Müfredat (AKTS bilgi paketi) ----------
+
+
+class MufredatDersi(BaseModel):
+    kod: str
+    ad: str
+    tur: MufredatTur
+    teorik: int
+    uygulama: int
+    kredi: int
+    akts: int
+    durum: MufredatDurum
+    harf_notu: str | None  # yalnızca tamamlanan/kalınan derslerde
+
+
+class MufredatYariyili(BaseModel):
+    yariyil: int
+    akts: int
+    dersler: list[MufredatDersi]
+
+
+class Mufredat(KaynakBilgisi):
+    bolum: str
+    program: str | None
+    toplam_akts: int  # mezuniyet için gereken (ders planının toplamı)
+    tamamlanan_akts: int
+    alinan_akts: int  # bu dönem alınan
+    kalan_akts: int
+    aktif_yariyil: int | None  # şu an alınan derslerin en küçük yarıyılı
+    yariyillar: list[MufredatYariyili]

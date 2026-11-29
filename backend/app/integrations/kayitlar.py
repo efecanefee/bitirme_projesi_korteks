@@ -16,6 +16,7 @@ from app.models.enums import (
     DersKaydiDurum,
     DevamDurum,
     EtkinlikTur,
+    MufredatTur,
     SinavTuru,
     TakvimTur,
 )
@@ -39,6 +40,22 @@ class DanismanBilgisi:
     bolum: str | None = None  # BolumBilgisi.dis_kimlik
     ofis: str | None = None
     gorusme_saatleri: str | None = None
+
+
+@dataclass(frozen=True)
+class MufredatBilgisi:
+    """Ders planındaki bir ders. Öğrenci kaydıyla ders koduyla eşleşir."""
+
+    dis_kimlik: str
+    bolum: str  # BolumBilgisi.dis_kimlik
+    yariyil: int
+    kod: str
+    ad: str
+    tur: MufredatTur
+    teorik: int
+    uygulama: int
+    kredi: int
+    akts: int
 
 
 @dataclass(frozen=True)
@@ -157,6 +174,7 @@ class SenkronPaketi:
 
     bolumler: list[BolumBilgisi] = field(default_factory=list)
     danismanlar: list[DanismanBilgisi] = field(default_factory=list)
+    mufredat: list[MufredatBilgisi] = field(default_factory=list)
     ogrenciler: list[OgrenciProfili] = field(default_factory=list)
     donemler: list[DonemBilgisi] = field(default_factory=list)
     takvim: list[TakvimBilgisi] = field(default_factory=list)

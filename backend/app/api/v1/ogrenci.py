@@ -114,6 +114,19 @@ async def transkript(k: Ogrenci, oturum: Oturum) -> sema.Transkript:
     return await servis.transkript(oturum, k.id)
 
 
+@router.get(
+    "/mufredat",
+    response_model=sema.Mufredat,
+    summary="Müfredat / AKTS bilgi paketi",
+    responses={404: {"description": "Öğrencinin bölüm bilgisi yok"}},
+)
+async def mufredat(k: Ogrenci, oturum: Oturum) -> sema.Mufredat:
+    sonuc = await servis.mufredat(oturum, k.id)
+    if sonuc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Bölüm bilgisi bulunamadı.")
+    return sonuc
+
+
 @router.get("/profil", response_model=sema.Profil, summary="Öğrenci, bölüm ve danışman bilgisi")
 async def profil(k: Ogrenci, oturum: Oturum) -> sema.Profil:
     return await servis.profil(oturum, k.id)

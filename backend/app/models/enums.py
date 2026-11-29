@@ -81,6 +81,20 @@ class TakvimTur(StrEnum):
     diger = "diger"
 
 
+class MufredatTur(StrEnum):
+    zorunlu = "zorunlu"
+    secmeli = "secmeli"
+
+
+class MufredatDurum(StrEnum):
+    """Öğrencinin ders planındaki bir dersle ilişkisi (DERS_KAYDI'ndan çıkar)."""
+
+    tamamlandi = "tamamlandi"
+    aliniyor = "aliniyor"
+    kaldi = "kaldi"
+    alinmadi = "alinmadi"
+
+
 class SinavTuru(StrEnum):
     """PSG sınav türü (FG-03)."""
 

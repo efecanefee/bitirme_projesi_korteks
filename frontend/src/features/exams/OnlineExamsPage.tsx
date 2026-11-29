@@ -13,6 +13,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { CheckCircle2, MonitorPlay, PlayCircle, Radio } from 'lucide-react';
 import { SectionCard } from '@/components/SectionCard';
 import { SourceTag } from '@/components/SourceTag';
@@ -47,7 +48,10 @@ export function OnlineExamsPage() {
 
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
-      <Typography variant="h1">Çevrim İçi Sınavlar ve Sanal Sınıf (Pusula)</Typography>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <Typography variant="h1">Çevrim İçi Sınavlar ve Sanal Sınıf (Pusula)</Typography>
+        <SayfaTuruDugmesi tur="sanalSinif" />
+      </Stack>
       <Typography color="text.secondary" sx={{ mt: 0.75, mb: 3 }}>
         Pusula canlı sanal sınıf oturumları, geçmiş ders video kayıtları ve çevrim içi kısa sınavlar
       </Typography>
@@ -58,7 +62,7 @@ export function OnlineExamsPage() {
             <Chip
               size="small"
               icon={<Radio size={14} />}
-              label="Yaklaşan Canlı Ders"
+              label="Yaklaşan Canlı Ders" data-tur="canli-ders"
               color="primary"
               sx={{ fontWeight: 700 }}
             />
@@ -94,7 +98,7 @@ export function OnlineExamsPage() {
         </Paper>
       </Box>
 
-      <SectionCard title="Sanal Sınıf Video Kayıtları Arşivi" flush action={<SourceTag sistem="PUSULA" />}>
+      <SectionCard title="Sanal Sınıf Video Kayıtları Arşivi" tur="kayitlar" flush action={<SourceTag sistem="PUSULA" />}>
         <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Sanal sınıf kayıtları tablosu">
             <TableHead>

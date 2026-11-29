@@ -20,6 +20,7 @@ import {
   Typography,
   alpha,
 } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { CalendarPlus, FileText, MessageSquare, NotebookPen, Sparkles } from 'lucide-react';
 import dayjs from '@/lib/dayjs';
 import { useDersDetayi, useFinalGerekli } from '@/api/queries';
@@ -35,7 +36,7 @@ const GUNLER = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cu
 function Evaluation({ d }: { d: DersDetayi }) {
   const sinavlar = d.degerlendirmeler;
   return (
-    <SectionCard title="Değerlendirme" flush action={<SourceTag sistem="OBS" ek={`son senkron ${saat(sinavlar[0]?.son_senkron ?? new Date().toISOString())}`} />}>
+    <SectionCard title="Değerlendirme" tur="degerlendirme" flush action={<SourceTag sistem="OBS" ek={`son senkron ${saat(sinavlar[0]?.son_senkron ?? new Date().toISOString())}`} />}>
       <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
         <Table size="medium" aria-label="Değerlendirme bileşenleri">
           <TableHead>
@@ -90,7 +91,7 @@ function AttendanceGrid({ d }: { d: DersDetayi }) {
   const kalan = sinir - kullanilan;
   return (
     <SectionCard
-      title="Devam çizelgesi"
+      title="Devam çizelgesi" tur="devam-cizelgesi"
       action={
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Typography variant="body2" color="text.secondary">
@@ -147,7 +148,7 @@ function FinalCalc({ kod }: { kod: string }) {
   const { data, isPending, isError, error } = useFinalGerekli(kod);
   return (
     <SectionCard
-      title="Finalden alman gereken"
+      title="Finalden alman gereken" tur="finalden-gereken"
       action={
         <Typography variant="body2" color="text.secondary">
           Hesaplama aracı
@@ -262,7 +263,7 @@ export function CourseDetailPage() {
 
   return (
     <Box sx={{ maxWidth: 1600, mx: 'auto' }}>
-      <Breadcrumbs sx={{ mb: 1.5 }} aria-label="Konum">
+      <Breadcrumbs sx={{ mb: 1.5 }} aria-label="Konum" data-tur="konum">
         <Link component={RouterLink} to="/derslerim" underline="hover" color="inherit">
           Derslerim
         </Link>
@@ -271,7 +272,10 @@ export function CourseDetailPage() {
 
       <Box sx={{ display: 'flex', gap: 2, justifyContent: 'space-between', alignItems: { md: 'flex-end' }, flexDirection: { xs: 'column', md: 'row' } }}>
         <Box>
-          <Typography variant="h1">{k ? k.ders.ad : <Skeleton width={320} />}</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">{k ? k.ders.ad : <Skeleton width={320} />}</Typography>
+            <SayfaTuruDugmesi tur="dersDetay" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             {k ? (
               [k.ders.kod, `${k.ders.kredi} kredi`, k.ders.ogretim_elemani, ...k.program.map((p) => `${GUNLER[p.gun]} ${saatTr(p.baslangic)}, ${p.yer}`)].join(' · ')
@@ -281,12 +285,12 @@ export function CourseDetailPage() {
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} sx={{ flexShrink: 0 }}>
-          <Button variant="outlined" startIcon={<CalendarPlus size={18} />} onClick={takvimeEkle} disabled={!data}>
+          <Button variant="outlined" startIcon={<CalendarPlus size={18} />} onClick={takvimeEkle} disabled={!data} data-tur="takvime-ekle">
             Takvime ekle
           </Button>
           <Button
             variant="contained"
-            startIcon={<Sparkles size={18} />}
+            startIcon={<Sparkles size={18} />} data-tur="asistana-sor"
             onClick={() => navigate(`/asistan?ders=${encodeURIComponent(kod)}`)}
           >
             Bu dersi asistana sor
@@ -294,7 +298,7 @@ export function CourseDetailPage() {
         </Stack>
       </Box>
 
-      <Tabs value={sekme} onChange={(_, v: number) => setSekme(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mt: 3, mb: 3, borderBottom: 1, borderColor: 'divider' }} aria-label="Ders bölümleri">
+      <Tabs value={sekme} onChange={(_, v: number) => setSekme(v)} data-tur="ders-bolumleri" variant="scrollable" allowScrollButtonsMobile sx={{ mt: 3, mb: 3, borderBottom: 1, borderColor: 'divider' }} aria-label="Ders bölümleri">
         {SEKMELER.map((s, i) => (
           <Tab key={s} label={s} id={`sekme-${i}`} aria-controls={`panel-${i}`} />
         ))}
@@ -313,7 +317,7 @@ export function CourseDetailPage() {
             </Stack>
             <Stack spacing={3}>
               <FinalCalc kod={kod} />
-              <SectionCard title="Pusula etkinlikleri" flush action={<SourceTag sistem="PUSULA" />}>
+              <SectionCard title="Pusula etkinlikleri" tur="pusula-etkinlikleri" flush action={<SourceTag sistem="PUSULA" />}>
                 <EtkinlikListesi liste={pusula.slice(0, 3)} bos="Bu ders için Pusula etkinliği yok" />
               </SectionCard>
             </Stack>

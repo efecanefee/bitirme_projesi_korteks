@@ -1,5 +1,6 @@
 import { Link as RouterLink } from 'react-router';
 import { Box, Chip, Link, Stack, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { CalendarRange } from 'lucide-react';
 import { DevamHalkasi, SeviyeEtiketi } from '@/components/DevamHalkasi';
 import dayjs from '@/lib/dayjs';
@@ -264,9 +265,12 @@ export function DashboardPage() {
         }}
       >
         <Box>
-          <Typography variant="h1">
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">
             {selam()}, {ilkAd(ad)}
           </Typography>
+            <SayfaTuruDugmesi tur="ana" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             {tamGun()}
             {data && (

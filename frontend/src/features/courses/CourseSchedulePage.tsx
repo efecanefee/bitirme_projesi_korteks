@@ -1,4 +1,5 @@
 import { Box, Skeleton, Stack, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { useDersler } from '@/api/queries';
 import { ErrorState } from '@/components/states';
 import { indirIcs } from '@/lib/ics';
@@ -40,7 +41,10 @@ export function CourseSchedulePage() {
     <Box sx={{ maxWidth: 1500, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Ders programı</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Ders programı</Typography>
+            <SayfaTuruDugmesi tur="dersProgrami" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             OBS derslik oturumları ve Pusula sanal sınıf saatleri haftalık çizelgede
           </Typography>

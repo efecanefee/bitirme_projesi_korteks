@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Box, Button, Chip, InputAdornment, Paper, Stack, TextField, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { ArrowRight, MessageSquare, Plus, Search, Sparkles } from 'lucide-react';
 import { useSohbetler } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
@@ -30,25 +31,28 @@ export function ChatHistoryPage() {
     <Box sx={{ maxWidth: 1100, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Sohbet geçmişi</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Sohbet geçmişi</Typography>
+            <SayfaTuruDugmesi tur="sohbetGecmisi" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Korti ile yaptığın önceki görüşmeler.
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/asistan')}>
+        <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/asistan')} data-tur="yeni-sohbet">
           Yeni sohbet başlat
         </Button>
       </Stack>
 
       <Stack spacing={3}>
         <SectionCard
-          title="Sohbetlerin"
+          title="Sohbetlerin" tur="sohbet-listesi"
           flush
           action={
             <TextField
               value={sorgu}
               onChange={(e) => setSorgu(e.target.value)}
-              placeholder="Sohbetlerde ara"
+              placeholder="Sohbetlerde ara" data-tur="sohbet-ara"
               size="small"
               slotProps={{
                 htmlInput: { 'aria-label': 'Sohbetlerde ara' },
@@ -97,7 +101,7 @@ export function ChatHistoryPage() {
           )}
         </SectionCard>
 
-        <SectionCard title="Örnek sorular">
+        <SectionCard title="Örnek sorular" tur="ornek-sorular">
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
             {ORNEK_SORULAR.map((q) => (
               <Chip key={q} icon={<Sparkles size={15} />} label={q} variant="outlined" onClick={() => navigate(`/asistan?soru=${encodeURIComponent(q)}`)} />

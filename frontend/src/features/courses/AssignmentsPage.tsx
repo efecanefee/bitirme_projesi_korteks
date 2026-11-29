@@ -15,6 +15,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { CalendarPlus, CheckCircle2, Clock, Upload } from 'lucide-react';
 import { useDersler, useNotlar } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
@@ -143,7 +144,10 @@ export function AssignmentsPage() {
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', md: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { md: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Ödevler ve Projeler</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Ödevler ve Projeler</Typography>
+            <SayfaTuruDugmesi tur="odevler" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Pusula ödev teslim tarihleri, ağırlık oranları ve OBS notlandırma durumu
           </Typography>
@@ -154,20 +158,20 @@ export function AssignmentsPage() {
             exclusive
             value={filtre}
             onChange={(_, v: OdevFiltre | null) => v && setFiltre(v)}
-            aria-label="Ödev durumu filtresi"
+            aria-label="Ödev durumu filtresi" data-tur="odev-filtre"
           >
             <ToggleButton value="tumu">Tümü ({ODEVLER.length})</ToggleButton>
             <ToggleButton value="bekleyen">Bekleyen ({bekleyenSayisi})</ToggleButton>
             <ToggleButton value="teslim_edildi">Tamamlanan</ToggleButton>
           </ToggleButtonGroup>
-          <Button variant="outlined" startIcon={<CalendarPlus size={18} />} onClick={takvimeEkle}>
+          <Button variant="outlined" startIcon={<CalendarPlus size={18} />} onClick={takvimeEkle} data-tur="teslim-takvim">
             Teslimleri takvime ekle
           </Button>
         </Stack>
       </Stack>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2.5, mb: 3 }}>
-        <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
+        <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}> data-tur="odev-ozet"
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
             BEKLEYEN TESLİM
           </Typography>
@@ -200,7 +204,7 @@ export function AssignmentsPage() {
         </Paper>
       </Box>
 
-      <SectionCard title="Ödev ve Proje Listesi" flush action={<SourceTag sistem="PUSULA" />}>
+      <SectionCard title="Ödev ve Proje Listesi" tur="odev-listesi" flush action={<SourceTag sistem="PUSULA" />}>
         <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Ödevler tablosu">
             <TableHead>

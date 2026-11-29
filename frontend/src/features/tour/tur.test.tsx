@@ -7,6 +7,20 @@ import { TanitimTuru } from './TanitimTuru';
 import { useTurStore } from './turStore';
 
 describe('sayfa içi mini tur', () => {
+  it('"?" ipucu bulunulan sayfanın adını söyler ve o sayfanın turunu açar', async () => {
+    girisYap();
+    useTurStore.setState({ tamamlandi: true, gorulen: {}, acik: false, aktif: null, adim: 0 });
+    renderRoute(
+      <>
+        <GradesPage />
+        <TanitimTuru />
+      </>,
+      { path: '/devamsizlik', url: '/devamsizlik' },
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Devamsızlık sayfa turunu başlat' }));
+    expect(await screen.findByText(/Devamsızlık · Adım 1 \//)).toBeInTheDocument();
+  });
+
   it('"?" düğmesi sayfa turunu açar; klavyeyle gezilir, Esc kapatır ve görüldü işaretlenir', async () => {
     girisYap();
     useTurStore.setState({ tamamlandi: true, gorulen: {}, acik: false, aktif: null, adim: 0 });
@@ -18,7 +32,7 @@ describe('sayfa içi mini tur', () => {
       { path: '/notlar', url: '/notlar' },
     );
     await screen.findByRole('button', { name: 'Olasılık ve İstatistik: ne olur?' });
-    await userEvent.click(screen.getByRole('button', { name: 'Notlar ve devam sayfa turunu başlat' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Notlar sayfa turunu başlat' }));
     expect(await screen.findByText(/Notlar ve devam · Adım 1 \//)).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Notların ve ağırlıkları' })).toBeInTheDocument();
     await userEvent.keyboard('{ArrowRight}');

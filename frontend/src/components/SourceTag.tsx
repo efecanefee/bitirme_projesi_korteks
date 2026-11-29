@@ -15,6 +15,7 @@ export function SourceTag({ sistem, ek, sonSenkron, size = 'sm' }: Props) {
   const etiket = (
     <Box
       component="span"
+      data-tur="kaynak"
       sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, whiteSpace: 'nowrap' }}
       aria-label={`Kaynak: ${SISTEM_ETIKETI[sistem]}${sonSenkron ? `, son güncelleme ${saat(sonSenkron)}` : ''}`}
     >

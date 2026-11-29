@@ -11,6 +11,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { CheckCircle2, Database, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useSenkronOzeti } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
@@ -68,7 +69,10 @@ export function StudentSyncPage() {
     <Box sx={{ maxWidth: 1300, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Veri Kaynakları ve Senkronizasyon Durumu</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Veri Kaynakları ve Senkronizasyon Durumu</Typography>
+            <SayfaTuruDugmesi tur="veriKaynaklari" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Korteks’in OBS, Pusula ve PSG sistemleriyle yaptığı veri eşitleme durumu ve kapsamı (FOG-09)
           </Typography>
@@ -88,7 +92,7 @@ export function StudentSyncPage() {
           const kayit = ozet?.find((x) => x.kaynak_sistem === sistem);
           const detay = SISTEM_DETAYLARI[sistem];
           return (
-            <Paper key={sistem} variant="outlined" sx={{ p: 3, borderRadius: 3, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Paper key={sistem} data-tur="sistem-karti" variant="outlined" sx={{ p: 3, borderRadius: 3, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <Box>
                 <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
                   <SourceTag sistem={sistem} />
@@ -129,7 +133,7 @@ export function StudentSyncPage() {
         })}
       </Box>
 
-      <SectionCard title="Veri Güvenliği ve Salt-Okunur Erişim İlkeleri" flush>
+      <SectionCard title="Veri Güvenliği ve Salt-Okunur Erişim İlkeleri" tur="veri-guvenligi" flush>
         <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Veri kaynakları güvenlik tablosu">
             <TableHead>

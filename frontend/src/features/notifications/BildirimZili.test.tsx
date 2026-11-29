@@ -28,8 +28,11 @@ describe('Bildirim zili', () => {
     girisYap();
     renderRoute(<BildirimZili />);
     await userEvent.click(await screen.findByRole('button', { name: /okunmamış/ }));
+    expect(screen.getByTestId('zil-simgesi')).toHaveAttribute('data-sallaniyor', 'true');
     await userEvent.click(await screen.findByRole('button', { name: 'Tümünü okundu say' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Bildirimler', hidden: true })).toBeInTheDocument());
+    // Okunmamış kalmayınca zil durur
+    expect(screen.getByTestId('zil-simgesi')).not.toHaveAttribute('data-sallaniyor');
   });
 });
 
@@ -44,15 +47,27 @@ describe('Dikkat kartı', () => {
     await waitFor(() => expect(satir).not.toBeInTheDocument());
   });
 
-  it('"Sonra hatırlat" menüsü üç seçenek sunar ve seçilince uyarıyı gizler', async () => {
+  it('başlığa basınca da ilgili sayfaya gider', async () => {
+    girisYap();
+    const { router } = renderRoute(<DikkatKarti />);
+    const kart = await screen.findByRole('region', { name: 'Dikkat edilmesi gerekenler' });
+    await userEvent.click(await within(kart).findByText('Algoritma Analizi ara sınavı'));
+    await waitFor(() => expect(decodeURIComponent(router.state.location.pathname)).toBe('/derslerim/BİL301'));
+  });
+
+  it('"Sonra hatırlat" hazır seçenekleri ve özel tarih-saat sunar, seçilince uyarıyı gizler', async () => {
     girisYap();
     renderRoute(<DikkatKarti />);
     const kart = await screen.findByRole('region', { name: 'Dikkat edilmesi gerekenler' });
     await within(kart).findByText('Algoritma Analizi ara sınavı');
     await userEvent.click(within(kart).getByRole('button', { name: 'Algoritma Analizi ara sınavı: sonra hatırlat' }));
-    const menu = await screen.findByRole('menu');
-    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['1 saat sonra', 'Yarın 09.00', '3 gün sonra']);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Yarın 09.00' }));
+    const menu = await screen.findByRole('menu', { name: 'Sonra hatırlat' });
+    const adlar = within(menu).getAllByRole('menuitem').map((m) => m.textContent ?? '');
+    expect(adlar.some((a) => a.startsWith('1 saat sonra'))).toBe(true);
+    expect(adlar[adlar.length - 1]).toBe('Tarih ve saat seç…');
+    // Sınav yarın olduğu için sınavdan sonraya düşen "gelecek hafta" gizlenir
+    expect(adlar.some((a) => a.startsWith('Gelecek hafta'))).toBe(false);
+    await userEvent.click(within(menu).getByRole('menuitem', { name: /^1 saat sonra/ }));
     await waitFor(() => expect(within(kart).queryByText('Algoritma Analizi ara sınavı')).not.toBeInTheDocument());
     expect(Object.values(useBildirimStore.getState().ertelenen)[0]).toBeGreaterThan(Date.now());
   });

@@ -2,6 +2,7 @@ import dayjs from '@/lib/dayjs';
 import type { DevamOzeti, Duyuru, Etkinlik, KaynakSistem, SenkronOzeti } from '@/api/types';
 import { devamSeviyesi, type Esikler } from '@/app/ayarlar';
 import { SISTEM_ETIKETI, kalanGun, saat, saatTr } from '@/lib/format';
+import { devamDilimi, etkinlikHatirlatmalari, hatirlatmaZamani, type Kanal, type Kurallar } from './kurallar';
 
 export type BildirimTur = 'sinav' | 'odev' | 'devam' | 'duyuru' | 'senkron';
 export type BildirimOnem = 'kritik' | 'uyari' | 'bilgi';
@@ -24,6 +25,8 @@ export interface Bildirim {
   hedef: string;
   kaynak_sistem: KaynakSistem;
   son_senkron?: string;
+  /** Kurala göre hangi kanallarda gösterilir (yoksa zil açık, tarayıcı önem düzeyine göre) */
+  kanal?: Kanal;
 }
 
 export interface BildirimGirdisi {
@@ -33,6 +36,12 @@ export interface BildirimGirdisi {
   senkron?: SenkronOzeti[];
   esikler: Esikler;
   simdi?: dayjs.Dayjs;
+  /** Google Takvim tarzı kurallar; verilmezse yalnızca eşik günleri kullanılır */
+  kurallar?: Kurallar;
+  /** Ders kodu → dersin olduğu haftanın günleri (1 = Pazartesi); devamda "her ders günü" yinelemesi için */
+  dersGunleri?: Record<string, number[]>;
+  /** Bildirim kimliği → kullanıcının bu etkinlik için eklediği ek hatırlatma zamanları (ms) */
+  ozelHatirlatmalar?: Record<string, number[]>;
 }
 
 const ONEM_SIRASI: Record<BildirimOnem, number> = { kritik: 0, uyari: 1, bilgi: 2 };
@@ -48,7 +57,7 @@ function tarihOnemi(gun: number): BildirimOnem {
  * Mevcut API verisinden bildirim listesi üretir (FG-13). Yeni uç nokta kullanılmaz; hesap yapılmaz,
  * yalnızca sunucudan gelen tarih ve devam sayıları eşiklerle karşılaştırılır.
  */
-export function bildirimleriUret({ etkinlikler = [], devam = [], duyurular = [], senkron = [], esikler, simdi = dayjs() }: BildirimGirdisi): Bildirim[] {
+export function bildirimleriUret({ etkinlikler = [], devam = [], duyurular = [], senkron = [], esikler, simdi = dayjs(), kurallar, dersGunleri = {}, ozelHatirlatmalar = {} }: BildirimGirdisi): Bildirim[] {
   const liste: Bildirim[] = [];
   const bugun = simdi.startOf('day');
 
@@ -57,14 +66,25 @@ export function bildirimleriUret({ etkinlikler = [], devam = [], duyurular = [],
     const t = dayjs(e.tarih);
     if (t.isBefore(simdi)) continue;
     const gun = t.startOf('day').diff(bugun, 'day');
-    const esik = e.tur === 'sinav' ? esikler.sinavGun : esikler.odevGun;
-    if (gun > esik) continue;
+    const id = `${e.tur}-${e.id}`;
+    // Kural varken bildirim, geçerli ilk hatırlatma zamanı gelince başlar; her yeni hatırlatma
+    // zamanında imza değişir, bildirim yeniden okunmamış olur ve tarayıcı bildirimi bir kez daha gider
+    let gecen = 0;
+    if (kurallar) {
+      if (!kurallar[e.tur].acik) continue;
+      const zamanlar = [...etkinlikHatirlatmalari(kurallar, e.tur, e.ders_kodu).map((x) => hatirlatmaZamani(t, x).valueOf()), ...(ozelHatirlatmalar[id] ?? [])].filter((z) => z < t.valueOf());
+      gecen = zamanlar.filter((z) => z <= simdi.valueOf()).length;
+      if (gecen === 0) continue;
+    } else {
+      const esik = e.tur === 'sinav' ? esikler.sinavGun : esikler.odevGun;
+      if (gun > esik) continue;
+    }
     const onem = tarihOnemi(gun);
     const kalan = kalanGun(e.tarih, simdi);
     const ne = kalan === 'Bugün' || kalan === 'Yarın' ? kalan.toLocaleLowerCase('tr-TR') : `${kalan} sonra`;
     liste.push({
-      id: `${e.tur}-${e.id}`,
-      imza: onem,
+      id,
+      imza: kurallar ? `${onem}|${gecen}` : onem,
       tur: e.tur,
       onem,
       baslik: e.baslik,
@@ -73,16 +93,22 @@ export function bildirimleriUret({ etkinlikler = [], devam = [], duyurular = [],
       hedef: e.ders_kodu ? `/derslerim/${encodeURIComponent(e.ders_kodu)}` : '/takvim',
       kaynak_sistem: e.kaynak_sistem,
       son_senkron: e.son_senkron,
+      kanal: kurallar?.[e.tur].kanal,
     });
   }
 
   for (const d of devam) {
     const kalan = d.sinir - d.kullanilan;
-    const seviye = devamSeviyesi(kalan, esikler.devamHak);
+    if (kurallar && !kurallar.devam.acik) continue;
+    const esik = kurallar ? Math.max(0, ...kurallar.devam.esikler) : esikler.devamHak;
+    const seviye = devamSeviyesi(kalan, esik);
     if (seviye === 'yolunda') continue;
+    // Birden fazla eşik varsa (örn. 2 ve 0) her eşiğe inişte imza değişir; yineleme dilimi de eklenir
+    const gecilenEsik = kurallar ? Math.min(...kurallar.devam.esikler.filter((x) => kalan <= x)) : kalan;
+    const dilim = kurallar ? devamDilimi(kurallar.devam, simdi, dersGunleri[d.ders_kodu]) : '';
     liste.push({
       id: `devam-${d.ders_kaydi_id}`,
-      imza: String(kalan),
+      imza: kurallar ? `${kalan}|${gecilenEsik}|${dilim}` : String(kalan),
       tur: 'devam',
       onem: seviye === 'doldu' ? 'kritik' : 'uyari',
       baslik: seviye === 'doldu' ? `${d.ders_adi}: devam hakkın doldu` : `${d.ders_adi}: ${kalan} devam hakkın kaldı`,
@@ -94,11 +120,13 @@ export function bildirimleriUret({ etkinlikler = [], devam = [], duyurular = [],
       hedef: `/derslerim/${encodeURIComponent(d.ders_kodu)}`,
       kaynak_sistem: d.kaynak_sistem,
       son_senkron: d.son_senkron,
+      kanal: kurallar?.devam.kanal,
     });
   }
 
   for (const d of duyurular) {
     if (d.okundu) continue;
+    if (kurallar && !kurallar.duyuru.acik) continue;
     liste.push({
       id: `duyuru-${d.id}`,
       imza: 'yeni',
@@ -107,9 +135,10 @@ export function bildirimleriUret({ etkinlikler = [], devam = [], duyurular = [],
       baslik: d.baslik,
       aciklama: [d.yayinlayan, d.ders_kodu].filter(Boolean).join(' · '),
       zaman: d.tarih,
-      hedef: '/duyurular',
+      hedef: `/duyurular?duyuru=${d.id}`,
       kaynak_sistem: d.kaynak_sistem,
       son_senkron: d.son_senkron,
+      kanal: kurallar?.duyuru.kanal,
     });
   }
 

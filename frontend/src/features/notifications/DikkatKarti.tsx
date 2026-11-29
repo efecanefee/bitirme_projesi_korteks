@@ -26,6 +26,7 @@ export function DikkatKarti() {
   return (
     <SectionCard
       title="Dikkat edilmesi gerekenler"
+      tur="dikkat"
       flush
       action={
         <Typography variant="body2" color="text.secondary">
@@ -37,9 +38,18 @@ export function DikkatKarti() {
         {gorunen.map((b) => (
           <Box component="li" key={b.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 3, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
             <OnemSimgesi b={b} />
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            {/* Başlığa ya da açıklamaya basınca da ilgili sayfaya gidilir; "Git" düğmesi klavye ve ekran okuyucu için kalır */}
+            <Box
+              onClick={() => {
+                okundu(b.id, b.imza);
+                navigate(b.hedef);
+              }}
+              sx={{ flex: 1, minWidth: 0, cursor: 'pointer', borderRadius: 1, '&:hover .dikkat-baslik': { color: 'vurguMetin', textDecoration: 'underline' } }}
+            >
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
-                <Typography sx={{ fontWeight: 600 }}>{b.baslik}</Typography>
+                <Typography className="dikkat-baslik" sx={{ fontWeight: 600, transition: 'color .15s' }}>
+                  {b.baslik}
+                </Typography>
                 <OnemEtiketi b={b} />
               </Box>
               <Typography variant="body2" color="text.secondary">

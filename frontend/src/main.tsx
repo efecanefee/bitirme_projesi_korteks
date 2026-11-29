@@ -11,12 +11,14 @@ import './index.css';
 import '@/lib/dayjs';
 import { Providers } from '@/app/Providers';
 import { router } from '@/app/routes';
+import { sahteServisiCanliTut } from '@/lib/sahteServisCanliTut';
 
 async function sahteServisiBaslat() {
   // Backend hazır olana kadar MSW tarayıcıda API'yi taklit eder (rapor B2).
   if (import.meta.env.VITE_USE_MOCKS !== 'true') return;
   const { worker } = await import('@/mocks/browser');
   await worker.start({ onUnhandledRequest: 'bypass', quiet: true });
+  sahteServisiCanliTut();
 }
 
 void sahteServisiBaslat().then(() => {

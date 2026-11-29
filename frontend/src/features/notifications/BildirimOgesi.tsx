@@ -1,10 +1,13 @@
 import { useState, type MouseEvent } from 'react';
-import { Box, IconButton, ListItemIcon, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
+import { Box, IconButton, Tooltip, Typography } from '@mui/material';
 import { AlarmClock, X } from 'lucide-react';
 import { SourceTag } from '@/components/SourceTag';
 import type { Bildirim, BildirimOnem } from './bildirimUret';
 import { TUR_ETIKETI, TUR_SIMGESI } from './bildirimEtiketleri';
-import { ERTELE_ETIKETI, useBildirimStore, type ErteleSecenegi } from './bildirimStore';
+import { useBildirimStore } from './bildirimStore';
+import { ZamanSecici } from './ZamanSecici';
+import { erteleSecenekleri } from './zamanSecenekleri';
+import dayjs from '@/lib/dayjs';
 
 const ONEM_ETIKETI: Record<BildirimOnem, string> = { kritik: 'Acil', uyari: 'Yaklaşıyor', bilgi: 'Bilgi' };
 
@@ -43,14 +46,11 @@ export function OnemEtiketi({ b }: { b: Pick<Bildirim, 'onem' | 'tur'> }) {
   );
 }
 
-/** "Sonra hatırlat" menüsü: 1 saat · Yarın 09.00 · 3 gün. */
+/** "Sonra hatırlat": 15 dk'dan gelecek haftaya hazır seçenekler, sınav/ödevde etkinliğe göre seçenekler ve özel tarih-saat. */
 export function ErteleDugmesi({ b, kucuk }: { b: Bildirim; kucuk?: boolean }) {
   const ertele = useBildirimStore((s) => s.ertele);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const sec = (s: ErteleSecenegi) => {
-    ertele(b.id, s);
-    setAnchor(null);
-  };
+  const etkinlik = b.tur === 'sinav' || b.tur === 'odev' ? dayjs(b.zaman) : undefined;
   return (
     <>
       <Tooltip title="Sonra hatırlat">
@@ -66,19 +66,16 @@ export function ErteleDugmesi({ b, kucuk }: { b: Bildirim; kucuk?: boolean }) {
           <AlarmClock size={18} aria-hidden />
         </IconButton>
       </Tooltip>
-      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} onClick={(e) => e.stopPropagation()}>
-        <Typography variant="caption" color="text.secondary" sx={{ px: 2, display: 'block', pb: 0.5 }}>
-          Sonra hatırlat
-        </Typography>
-        {(Object.keys(ERTELE_ETIKETI) as ErteleSecenegi[]).map((s) => (
-          <MenuItem key={s} onClick={() => sec(s)}>
-            <ListItemIcon>
-              <AlarmClock size={16} aria-hidden />
-            </ListItemIcon>
-            {ERTELE_ETIKETI[s]}
-          </MenuItem>
-        ))}
-      </Menu>
+      {anchor && (
+        <ZamanSecici
+          anchor={anchor}
+          onKapat={() => setAnchor(null)}
+          baslik="Sonra hatırlat"
+          secenekler={erteleSecenekleri(dayjs(), etkinlik)}
+          etkinlik={etkinlik}
+          onSec={(z) => ertele(b.id, z.valueOf())}
+        />
+      )}
     </>
   );
 }

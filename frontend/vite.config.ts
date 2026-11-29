@@ -54,7 +54,22 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
-      proxy: { '/api': { target: env.VITE_PROXY_TARGET || 'http://localhost:8000', changeOrigin: true } },
+      proxy: {
+        '/api': {
+          target: env.VITE_PROXY_TARGET || 'http://localhost:8000',
+          changeOrigin: true,
+          // FastAPI sunucusu kapalıyken istemciye JSON gövdeli 503 döner; istemci bunu
+          // "Sunucuya şu an ulaşılamıyor" olarak gösterir ve yeniden dener.
+          configure: (proxy) => {
+            proxy.on('error', (_err, _req, res) => {
+              if ('writeHead' in res && !res.headersSent) {
+                res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ detail: 'API sunucusuna ulaşılamıyor.' }));
+              }
+            });
+          },
+        },
+      },
     },
     test: {
       globals: true,

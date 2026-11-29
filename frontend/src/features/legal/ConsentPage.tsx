@@ -18,6 +18,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { useAuthStore } from '@/features/auth/authStore';
 import { KvkkText } from './KvkkText';
 import { KVKK_BASLIK, KVKK_SURUM } from './kvkkMetni';
+import { useTurStore } from '@/features/tour/turStore';
 import { rizaGecerli } from './consent';
 
 /**
@@ -38,6 +39,8 @@ export function ConsentPage() {
     mutationFn: endpoints.auth.riza,
     onSuccess: (k) => {
       setKullanici(k);
+      // Onaydan sonra tanıtım turu her zaman kendiliğinden açılır (yalnızca öğrencide gösterilir)
+      useTurStore.getState().onaydanSonraBaslat();
       navigate((location.state as { from?: string } | null)?.from ?? '/', { replace: true });
     },
   });

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Chip, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useDuyuruOkundu, useDuyurular } from '@/api/queries';
 import { SourceTag } from '@/components/SourceTag';
 import { DuyuruKapsami, DuyuruSeridi } from './DuyuruBelirteci';
+import { KATEGORI } from './duyuruKategori';
+import type { DuyuruKategori } from '@/api/types';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import dayjs from '@/lib/dayjs';
 import type { KaynakSistem } from '@/api/types';
@@ -22,9 +24,11 @@ export function AnnouncementsPage() {
   // Paneldeki pop-up'tan gelinince (?duyuru=…) o duyuru açık gelir
   const [acik, setAcik] = useState<number | null>(() => Number(params.get('duyuru')) || null);
 
-  const liste = (data ?? []).filter((d) =>
-    filtre === 'hepsi' ? true : filtre === 'okunmamis' ? !d.okundu : d.kaynak_sistem === filtre,
+  const [kategori, setKategori] = useState<DuyuruKategori | null>(null);
+  const liste = (data ?? []).filter(
+    (d) => (filtre === 'hepsi' ? true : filtre === 'okunmamis' ? !d.okundu : d.kaynak_sistem === filtre) && (!kategori || d.kategori === kategori),
   );
+  const kategoriler = (Object.keys(KATEGORI) as DuyuruKategori[]).filter((k) => (data ?? []).some((d) => d.kategori === k));
 
   return (
     <Box sx={{ maxWidth: 960, mx: 'auto' }}>
@@ -40,6 +44,22 @@ export function AnnouncementsPage() {
         <ToggleButton value="OBS">OBS</ToggleButton>
         <ToggleButton value="PSG">PSG</ToggleButton>
       </ToggleButtonGroup>
+      {kategoriler.length > 1 && (
+        <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1 }} role="group" aria-label="Kategori">
+          {kategoriler.map((k) => (
+            <Chip
+              key={k}
+              size="small"
+              label={KATEGORI[k].ad}
+              aria-pressed={kategori === k}
+              onClick={() => setKategori(kategori === k ? null : k)}
+              icon={<Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: KATEGORI[k].renk, ml: '8px !important' }} />}
+              variant={kategori === k ? 'filled' : 'outlined'}
+              sx={{ fontWeight: 600 }}
+            />
+          ))}
+        </Stack>
+      )}
 
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         {isError && (

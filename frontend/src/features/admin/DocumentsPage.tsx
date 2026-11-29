@@ -8,15 +8,23 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   MenuItem,
   Paper,
   Stack,
   Switch,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
-import { Upload } from 'lucide-react';
-import { useBelgeAktiflik, useBelgeler, useBelgeYukle } from '@/api/queries';
+import { RefreshCw, Upload } from 'lucide-react';
+import {
+  useBelgeAktiflik,
+  useBelgeler,
+  useBelgeYenidenIndeksle,
+  useBelgeYukle,
+  useTumBelgeleriYenidenIndeksle,
+} from '@/api/queries';
 import { CardSkeleton, ErrorState } from '@/components/states';
 import { DataTable } from '@/components/DataTable';
 import { BELGE_TURU } from '@/lib/labels';
@@ -24,10 +32,17 @@ import { ApiError } from '@/api/client';
 import { uzunTarih } from '@/lib/format';
 import type { Belge, BelgeTur } from '@/api/types';
 
-const IZINLI = ['application/pdf', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+const IZINLI = [
+  'application/pdf',
+  'text/plain',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
 const MAKS_MB = 20;
 
-const DURUM: Record<Belge['indeks_durumu'], { etiket: string; renk: 'default' | 'success' | 'warning' | 'error' }> = {
+const DURUM: Record<
+  Belge['indeks_durumu'],
+  { etiket: string; renk: 'default' | 'success' | 'warning' | 'error' }
+> = {
   bekliyor: { etiket: 'Sırada', renk: 'default' },
   isleniyor: { etiket: 'İndeksleniyor', renk: 'warning' },
   hazir: { etiket: 'Hazır', renk: 'success' },
@@ -53,7 +68,8 @@ function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void })
   const sec = (f: File | undefined) => {
     setHata(null);
     if (!f) return;
-    if (!IZINLI.includes(f.type)) return setHata('Yalnızca PDF, DOCX veya TXT dosyası yüklenebilir.');
+    if (!IZINLI.includes(f.type))
+      return setHata('Yalnızca PDF, DOCX veya TXT dosyası yüklenebilir.');
     if (f.size > MAKS_MB * 1024 * 1024) return setHata(`Dosya en fazla ${MAKS_MB} MB olabilir.`);
     setDosya(f);
     if (!baslik) setBaslik(f.name.replace(/\.[^.]+$/, ''));
@@ -66,11 +82,18 @@ function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void })
   };
 
   return (
-    <Dialog open={open} onClose={kapat} fullWidth maxWidth="sm" slotProps={{ paper: { component: 'form', onSubmit: gonder } as object }}>
+    <Dialog
+      open={open}
+      onClose={kapat}
+      fullWidth
+      maxWidth="sm"
+      slotProps={{ paper: { component: 'form', onSubmit: gonder } as object }}
+    >
       <DialogTitle>Belge yükle</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Belge madde sınırlarına göre parçalara ayrılıp indekslenir. Aynı başlıkla yüklenen belge yeni sürüm olur; eski sürüm pasife alınır.
+          Belge madde sınırlarına göre parçalara ayrılıp indekslenir. Aynı başlıkla yüklenen belge
+          yeni sürüm olur; eski sürüm pasife alınır.
         </Typography>
         <Stack spacing={2}>
           <Box
@@ -79,9 +102,21 @@ function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void })
               e.preventDefault();
               sec(e.dataTransfer.files[0]);
             }}
-            sx={{ border: '2px dashed', borderColor: 'divider', borderRadius: 2, p: 3, textAlign: 'center' }}
+            sx={{
+              border: '2px dashed',
+              borderColor: 'divider',
+              borderRadius: 2,
+              p: 3,
+              textAlign: 'center',
+            }}
           >
-            <input ref={dosyaRef} type="file" hidden accept=".pdf,.docx,.txt" onChange={(e) => sec(e.target.files?.[0])} />
+            <input
+              ref={dosyaRef}
+              type="file"
+              hidden
+              accept=".pdf,.docx,.txt"
+              onChange={(e) => sec(e.target.files?.[0])}
+            />
             <Typography sx={{ mb: 1 }}>{dosya ? dosya.name : 'Dosyayı buraya sürükle'}</Typography>
             <Button variant="outlined" onClick={() => dosyaRef.current?.click()}>
               Dosya seç
@@ -90,15 +125,32 @@ function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void })
               PDF, DOCX veya TXT · en fazla {MAKS_MB} MB
             </Typography>
           </Box>
-          <TextField label="Başlık" value={baslik} onChange={(e) => setBaslik(e.target.value)} required fullWidth />
-          <TextField select label="Belge türü" value={tur} onChange={(e) => setTur(e.target.value as BelgeTur)} fullWidth>
+          <TextField
+            label="Başlık"
+            value={baslik}
+            onChange={(e) => setBaslik(e.target.value)}
+            required
+            fullWidth
+          />
+          <TextField
+            select
+            label="Belge türü"
+            value={tur}
+            onChange={(e) => setTur(e.target.value as BelgeTur)}
+            fullWidth
+          >
             {(Object.keys(BELGE_TURU) as BelgeTur[]).map((t) => (
               <MenuItem key={t} value={t}>
                 {BELGE_TURU[t]}
               </MenuItem>
             ))}
           </TextField>
-          {(hata || yukle.isError) && <Alert severity="error">{hata ?? (yukle.error instanceof ApiError ? yukle.error.message : 'Yükleme başarısız.')}</Alert>}
+          {(hata || yukle.isError) && (
+            <Alert severity="error">
+              {hata ??
+                (yukle.error instanceof ApiError ? yukle.error.message : 'Yükleme başarısız.')}
+            </Alert>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -114,21 +166,67 @@ function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void })
 export function DocumentsPage() {
   const { data, isPending, isError, error, refetch } = useBelgeler();
   const aktiflik = useBelgeAktiflik();
+  const tekIndeks = useBelgeYenidenIndeksle();
+  const tumIndeks = useTumBelgeleriYenidenIndeksle();
   const [dialog, setDialog] = useState(false);
+  const [mesaj, setMesaj] = useState<{ tur: 'success' | 'info' | 'error'; metin: string } | null>(
+    null,
+  );
+  const hataMetni = (e: unknown) =>
+    e instanceof ApiError && e.status === 409
+      ? 'Belge zaten işleniyor.'
+      : e instanceof ApiError
+        ? e.message
+        : 'Yeniden indeksleme başlatılamadı.';
 
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, mb: 4 }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, mb: 4 }}
+      >
         <Box>
           <Typography variant="h1">Belgeler</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
-            Asistanın yanıt verirken dayandığı yönetmelik, takvim ve duyurular. Yalnızca aktif sürümler aramaya katılır.
+            Asistanın yanıt verirken dayandığı yönetmelik, takvim ve duyurular. Yalnızca aktif
+            sürümler aramaya katılır.
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<Upload size={18} />} onClick={() => setDialog(true)} sx={{ flexShrink: 0 }}>
-          Belge yükle
-        </Button>
+        <Stack direction="row" spacing={1.5} sx={{ flexShrink: 0 }}>
+          {/* Gömücü takılınca ya da parçalama değişince bütün aktif belgeler tek çağrıyla yeniden indekslenir */}
+          <Button
+            variant="outlined"
+            startIcon={<RefreshCw size={18} />}
+            loading={tumIndeks.isPending}
+            disabled={!data?.some((b) => b.aktif_mi)}
+            onClick={() =>
+              tumIndeks.mutate(undefined, {
+                onSuccess: (r) =>
+                  setMesaj({
+                    tur: 'success',
+                    metin: `${r.sirada} belge yeniden indeksleme sırasına alındı.`,
+                  }),
+                onError: (e) => setMesaj({ tur: 'error', metin: hataMetni(e) }),
+              })
+            }
+          >
+            Tümünü yeniden indeksle
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<Upload size={18} />}
+            onClick={() => setDialog(true)}
+          >
+            Belge yükle
+          </Button>
+        </Stack>
       </Stack>
+      {mesaj && (
+        <Alert severity={mesaj.tur} onClose={() => setMesaj(null)} sx={{ mb: 2 }} role="status">
+          {mesaj.metin}
+        </Alert>
+      )}
 
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         {isError && (
@@ -148,19 +246,97 @@ export function DocumentsPage() {
             varsayilanSiralama={{ id: 'yukleme', yon: 'desc' }}
             satirSx={(b) => ({ opacity: b.aktif_mi ? 1 : 0.6 })}
             sutunlar={[
-              { id: 'baslik', baslik: 'Belge', hucre: (b) => <Box component="span" sx={{ fontWeight: 600 }}>{b.baslik}</Box>, deger: (b) => b.baslik },
-              { id: 'tur', baslik: 'Tür', hucre: (b) => BELGE_TURU[b.tur], deger: (b) => BELGE_TURU[b.tur] },
-              { id: 'surum', baslik: 'Sürüm', align: 'right', hucre: (b) => `v${b.surum}`, deger: (b) => b.surum },
-              { id: 'parca', baslik: 'Parça', align: 'right', hucre: (b) => b.parca_sayisi, deger: (b) => b.parca_sayisi },
-              { id: 'yukleme', baslik: 'Yükleme', hucre: (b) => uzunTarih(b.yukleme_tarihi), deger: (b) => b.yukleme_tarihi },
-              { id: 'indeks', baslik: 'İndeks', hucre: (b) => <Chip size="small" label={DURUM[b.indeks_durumu].etiket} color={DURUM[b.indeks_durumu].renk} variant="outlined" />, deger: (b) => DURUM[b.indeks_durumu].etiket },
+              {
+                id: 'baslik',
+                baslik: 'Belge',
+                hucre: (b) => (
+                  <Box component="span" sx={{ fontWeight: 600 }}>
+                    {b.baslik}
+                  </Box>
+                ),
+                deger: (b) => b.baslik,
+              },
+              {
+                id: 'tur',
+                baslik: 'Tür',
+                hucre: (b) => BELGE_TURU[b.tur],
+                deger: (b) => BELGE_TURU[b.tur],
+              },
+              {
+                id: 'surum',
+                baslik: 'Sürüm',
+                align: 'right',
+                hucre: (b) => `v${b.surum}`,
+                deger: (b) => b.surum,
+              },
+              {
+                id: 'parca',
+                baslik: 'Parça',
+                align: 'right',
+                hucre: (b) => b.parca_sayisi,
+                deger: (b) => b.parca_sayisi,
+              },
+              {
+                id: 'yukleme',
+                baslik: 'Yükleme',
+                hucre: (b) => uzunTarih(b.yukleme_tarihi),
+                deger: (b) => b.yukleme_tarihi,
+              },
+              {
+                id: 'indeks',
+                baslik: 'İndeks',
+                hucre: (b) => (
+                  <Chip
+                    size="small"
+                    label={DURUM[b.indeks_durumu].etiket}
+                    color={DURUM[b.indeks_durumu].renk}
+                    variant="outlined"
+                  />
+                ),
+                deger: (b) => DURUM[b.indeks_durumu].etiket,
+              },
               {
                 id: 'aktif',
                 baslik: 'Aktif',
                 hucre: (b) => (
-                  <Switch checked={b.aktif_mi} onChange={(_, v) => aktiflik.mutate({ id: b.id, aktif_mi: v })} slotProps={{ input: { 'aria-label': `${b.baslik} v${b.surum} aktif` } }} />
+                  <Switch
+                    checked={b.aktif_mi}
+                    onChange={(_, v) => aktiflik.mutate({ id: b.id, aktif_mi: v })}
+                    slotProps={{ input: { 'aria-label': `${b.baslik} v${b.surum} aktif` } }}
+                  />
                 ),
                 deger: (b) => (b.aktif_mi ? 0 : 1),
+              },
+              {
+                id: 'indeksle',
+                baslik: 'İşlem',
+                align: 'right',
+                hucre: (b) => (
+                  <Tooltip title="Yeniden indeksle">
+                    <span>
+                      <IconButton
+                        size="small"
+                        aria-label={`${b.baslik} v${b.surum}: yeniden indeksle`}
+                        disabled={
+                          b.indeks_durumu === 'isleniyor' ||
+                          (tekIndeks.isPending && tekIndeks.variables === b.id)
+                        }
+                        onClick={() =>
+                          tekIndeks.mutate(b.id, {
+                            onSuccess: () =>
+                              setMesaj({
+                                tur: 'info',
+                                metin: `${b.baslik} yeniden indeksleniyor.`,
+                              }),
+                            onError: (e) => setMesaj({ tur: 'error', metin: hataMetni(e) }),
+                          })
+                        }
+                      >
+                        <RefreshCw size={16} />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                ),
               },
             ]}
           />

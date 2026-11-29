@@ -335,6 +335,70 @@ export function DashboardPage() {
           >
             {isPending ? <CardSkeleton rows={4} /> : data && <Upcoming liste={data.yaklasan} />}
           </SectionCard>
+
+          <SectionCard
+            title="Duyurular"
+            flush
+            action={
+              <Link component={RouterLink} to="/duyurular" underline="hover" variant="body2">
+                Tümü{data ? ` (${data.okunmamis_duyuru})` : ''}
+              </Link>
+            }
+          >
+            {isPending ? (
+              <CardSkeleton rows={3} />
+            ) : (
+              data?.duyurular.map((d) => (
+                <Box
+                  key={d.id}
+                  component="button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={(e) => duyuruPopup.ac(e, d)}
+                  sx={{
+                    ...tiklanabilirSatir,
+                    display: 'flex',
+                    gap: 1.5,
+                    px: 3,
+                    py: 2,
+                    borderTop: 1,
+                    borderColor: 'divider',
+                  }}
+                >
+                  <DuyuruSeridi d={d} />
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack
+                      direction="row"
+                      spacing={2}
+                      sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}
+                    >
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'baseline',
+                          gap: 1,
+                          flexWrap: 'wrap',
+                          minWidth: 0,
+                        }}
+                      >
+                        <DuyuruKapsami d={d} />
+                        <Typography sx={{ fontWeight: 600 }}>{d.baslik}</Typography>
+                      </Box>
+                      <SourceTag sistem={d.kaynak_sistem} sonSenkron={d.son_senkron} />
+                    </Stack>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                      {d.yayinlayan} · {d.ozet}
+                    </Typography>
+                  </Box>
+                </Box>
+              ))
+            )}
+            <DuyuruPopup
+              duyuru={duyuruPopup.oge}
+              anchor={duyuruPopup.anchor}
+              onKapat={duyuruPopup.kapat}
+            />
+          </SectionCard>
         </Stack>
 
         <Stack spacing={3}>
@@ -417,69 +481,6 @@ export function DashboardPage() {
             <NotPopup kod={notPopup.oge} anchor={notPopup.anchor} onKapat={notPopup.kapat} />
           </SectionCard>
 
-          <SectionCard
-            title="Duyurular"
-            flush
-            action={
-              <Link component={RouterLink} to="/duyurular" underline="hover" variant="body2">
-                Tümü{data ? ` (${data.okunmamis_duyuru})` : ''}
-              </Link>
-            }
-          >
-            {isPending ? (
-              <CardSkeleton rows={3} />
-            ) : (
-              data?.duyurular.map((d) => (
-                <Box
-                  key={d.id}
-                  component="button"
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={(e) => duyuruPopup.ac(e, d)}
-                  sx={{
-                    ...tiklanabilirSatir,
-                    display: 'flex',
-                    gap: 1.5,
-                    px: 3,
-                    py: 2,
-                    borderTop: 1,
-                    borderColor: 'divider',
-                  }}
-                >
-                  <DuyuruSeridi d={d} />
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Stack
-                      direction="row"
-                      spacing={2}
-                      sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}
-                    >
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'baseline',
-                          gap: 1,
-                          flexWrap: 'wrap',
-                          minWidth: 0,
-                        }}
-                      >
-                        <DuyuruKapsami d={d} />
-                        <Typography sx={{ fontWeight: 600 }}>{d.baslik}</Typography>
-                      </Box>
-                      <SourceTag sistem={d.kaynak_sistem} sonSenkron={d.son_senkron} />
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                      {d.yayinlayan} · {d.ozet}
-                    </Typography>
-                  </Box>
-                </Box>
-              ))
-            )}
-            <DuyuruPopup
-              duyuru={duyuruPopup.oge}
-              anchor={duyuruPopup.anchor}
-              onKapat={duyuruPopup.kapat}
-            />
-          </SectionCard>
         </Stack>
       </Box>
     </Box>

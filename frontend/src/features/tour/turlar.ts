@@ -43,7 +43,7 @@ export const TURLAR: Record<string, Tur> = {
         null,
         'Merhaba, ben Korti',
         "PSG, Pusula ve OBS'yi tek panelde topladım. Bir dakikada neler yapabildiğini göstereyim; istediğin an Esc ile çıkabilirsin.",
-        'dance',
+        'wink',
       ),
       t(
         'kaynaklar',
@@ -93,7 +93,7 @@ export const TURLAR: Record<string, Tur> = {
         'hesap',
         'Ayarlar ve gizlilik',
         "Tema, yazı boyutu, hareket ve KVKK tercihlerin burada. Sayfaların başlığındaki ? düğmesi o sayfanın kısa turunu açar; bu turu hesap menüsündeki “Tanıtım turunu başlat” ile istediğin zaman yeniden açabilirsin.",
-        'dance',
+        'party',
       ),
     ],
   },

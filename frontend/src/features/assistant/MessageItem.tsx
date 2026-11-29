@@ -3,10 +3,14 @@ import { Alert, Box, Button, Chip, Collapse, IconButton, Stack, Tooltip, Typogra
 import { Check, Copy, ThumbsDown, ThumbsUp } from 'lucide-react';
 import type { SohbetMesaji, YanitKaynagi } from '@/api/types';
 import { KortiMascot } from '@/components/korti/KortiMascot';
-import { kortiDurumu } from '@/components/korti/kortiStore';
+import { kortiDurumu, kortiKaynagi } from '@/components/korti/kortiStore';
+import { useHareketAzaltildi, useYaziAkisi } from '@/components/korti/kortiKancalari';
 import { SISTEM_ETIKETI, saat, uzunTarih } from '@/lib/format';
 import { useGeriBildirim } from '@/api/queries';
 import { RichText } from './RichText';
+import { kaynakHedefleri, useMetinBaglantilari } from './yonlendirme';
+import { Link as RouterLink } from 'react-router';
+import { ArrowUpRight } from 'lucide-react';
 
 export function UserBubble({ text }: { text: string }) {
   return (
@@ -63,9 +67,35 @@ function KopyalaDugmesi({ metin }: { metin: string }) {
   );
 }
 
-/** `kompakt`: Korti penceresinde maskot gizlenir, iç boşluk küçülür. */
-export function AssistantBubble({ mesaj, onSelect, selected, kompakt = false }: { mesaj: SohbetMesaji; onSelect: () => void; selected: boolean; kompakt?: boolean }) {
+/**
+ * `kompakt`: Korti penceresinde maskot gizlenir, iç boşluk küçülür.
+ * `canli`: az önce gelen yanıt; metin yazılır gibi akar, Korti konuşur, sonra elinde kaynak
+ * kartıyla "buldu" hâline geçer. Ekran okuyucu tam metni bir kez okur (akan metin gizlidir).
+ */
+export function AssistantBubble({
+  mesaj,
+  onSelect,
+  selected,
+  kompakt = false,
+  canli = false,
+  onYaziBitti,
+}: {
+  mesaj: SohbetMesaji;
+  onSelect: () => void;
+  selected: boolean;
+  kompakt?: boolean;
+  canli?: boolean;
+  onYaziBitti?: () => void;
+}) {
   const geriBildirim = useGeriBildirim();
+  const azalt = useHareketAzaltildi();
+  const { gosterilen, bitti } = useYaziAkisi(mesaj.cevap, canli, azalt);
+  const bagla = useMetinBaglantilari();
+  const hedefler = kaynakHedefleri(mesaj);
+  useEffect(() => {
+    if (canli && bitti) onYaziBitti?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canli, bitti]);
   const [hesap, setHesap] = useState(false);
   const arac = mesaj.kaynaklar.find((k) => k.tip === 'arac');
   const belgeVar = mesaj.kaynaklar.some((k) => k.tip === 'belge');
@@ -74,8 +104,12 @@ export function AssistantBubble({ mesaj, onSelect, selected, kompakt = false }: 
 
   return (
     <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-      <Box sx={{ mt: 0.25, display: kompakt ? 'none' : { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
-        <KortiMascot state={kortiDurumu(mesaj)} size={52} mini decorative />
+      <Box sx={{ mt: 0.25, display: kompakt ? 'none' : { xs: 'none', sm: 'flex' }, justifyContent: 'center', width: 104, flexShrink: 0 }}>
+        {canli ? (
+          <KortiMascot state={bitti ? kortiDurumu(mesaj) : 'talk'} size={104} kaynak={kortiKaynagi(mesaj)} decorative etkilesimli />
+        ) : (
+          <KortiMascot state={kortiDurumu(mesaj)} size={64} mini decorative />
+        )}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, maxWidth: 820 }}>
         <Box
@@ -91,13 +125,43 @@ export function AssistantBubble({ mesaj, onSelect, selected, kompakt = false }: 
           }}
         >
           <Typography className="sr-only">Korti yanıtı:</Typography>
-          <RichText text={mesaj.cevap} />
-          {mesaj.niyet === 'bulunamadi' && mesaj.onerilen_birim && (
+          {bitti ? (
+            <RichText text={mesaj.cevap} bagla={bagla} />
+          ) : (
+            <>
+              <Box aria-hidden>
+                <RichText text={gosterilen} />
+              </Box>
+              <Typography className="sr-only">{mesaj.cevap}</Typography>
+            </>
+          )}
+          {bitti && mesaj.niyet === 'bulunamadi' && mesaj.onerilen_birim && (
             <Alert severity="info" variant="outlined" sx={{ mt: 2, bgcolor: 'yuzeyIkincil' }}>
               İlgili birim: {mesaj.onerilen_birim}
             </Alert>
           )}
-          {tekil.length > 0 && (
+          {bitti && hedefler.length > 0 && (
+            <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap', alignItems: 'center', rowGap: 1 }} aria-label="İlgili sayfalar">
+              <Typography variant="body2" color="text.secondary">
+                İlgili sayfalar
+              </Typography>
+              {hedefler.map((h) => (
+                <Chip
+                  key={h.yol}
+                  component={RouterLink}
+                  to={h.yol}
+                  clickable
+                  onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                  label={h.etiket}
+                  icon={<ArrowUpRight size={15} aria-hidden />}
+                  color="primary"
+                  variant="outlined"
+                  sx={{ fontWeight: 600 }}
+                />
+              ))}
+            </Stack>
+          )}
+          {bitti && tekil.length > 0 && (
             <Stack direction="row" spacing={1} sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider', flexWrap: 'wrap', alignItems: 'center', rowGap: 1 }}>
               <Typography variant="body2" color="text.secondary">
                 {belgeVar ? 'Kaynaklar' : 'Veri kaynağı'}
@@ -118,7 +182,7 @@ export function AssistantBubble({ mesaj, onSelect, selected, kompakt = false }: 
             )}
           </Collapse>
         </Box>
-        <Stack direction="row" spacing={1} sx={{ mt: 1.25, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+        <Stack direction="row" spacing={1} sx={{ mt: 1.25, alignItems: 'center', flexWrap: 'wrap', rowGap: 1, visibility: bitti ? 'visible' : 'hidden' }}>
           <Button
             size="small"
             variant="outlined"
@@ -165,8 +229,8 @@ export function TypingBubble({ kompakt = false }: { kompakt?: boolean }) {
   }, []);
   return (
     <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }} role="status">
-      <Box sx={{ display: kompakt ? 'none' : { xs: 'none', sm: 'block' }, flexShrink: 0 }}>
-        <KortiMascot state="think" size={64} decorative />
+      <Box sx={{ display: kompakt ? 'none' : { xs: 'none', sm: 'flex' }, justifyContent: 'center', width: 104, flexShrink: 0 }}>
+        <KortiMascot state="think" size={104} decorative />
       </Box>
       <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 3, bgcolor: 'background.paper', px: kompakt ? 2 : 3, py: kompakt ? 1.5 : 2, display: 'flex', gap: 0.75, alignItems: 'center' }}>
         {[0, 1, 2].map((i) => (

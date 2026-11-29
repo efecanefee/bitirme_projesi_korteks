@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { girisYap, renderRoute } from '@/test/render';
 import { AssistantPage } from './AssistantPage';
+import { useAyarlar } from '@/app/ayarlar';
+
 
 describe('Asistan (FG-07, FG-09)', () => {
+  // Bu testler kaynak ve geri bildirimle ilgili; yanıtın yazılır gibi akması korti.test.tsx'te sınanır
+  beforeEach(() => useAyarlar.setState({ hareketAzalt: true }));
+  afterEach(() => useAyarlar.setState({ hareketAzalt: false }));
+
   it('soruyu gönderir, yanıtı ve dayanağını gösterir', async () => {
     girisYap();
     renderRoute(<AssistantPage />, { path: '/asistan', url: '/asistan' });

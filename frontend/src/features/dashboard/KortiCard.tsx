@@ -4,6 +4,7 @@ import { Box, ButtonBase, IconButton, InputBase, Stack, Tooltip, Typography } fr
 import { ArrowRight, ArrowUp, Minimize2 } from 'lucide-react';
 import { KortiMascot } from '@/components/korti/KortiMascot';
 import { useKortiStore } from '@/components/korti/kortiStore';
+import { useSelam } from '@/components/korti/kortiKancalari';
 import { kalanGun } from '@/lib/format';
 import type { PanelOzeti } from '@/api/types';
 import { marka } from '@/app/theme';
@@ -17,12 +18,14 @@ function oneriHazirla(yaklasan: PanelOzeti['yaklasan'] | undefined) {
   const sinav = yaklasan
     ?.filter((e) => e.tur === 'sinav' && kalanGun(e.tarih) !== 'Geçti')
     .sort((a, b) => a.tarih.localeCompare(b.tarih))[0];
-  if (!sinav?.ders_kodu) return { balon: 'Notların, devamsızlığın ve yönetmelik hakkında sorabilirsin.', sorular: GENEL_ONERILER };
+  if (!sinav?.ders_kodu) return { balon: 'Notların, devamsızlığın ve yönetmelik hakkında sorabilirsin.', sorular: GENEL_ONERILER, yakin: false };
   const kalan = kalanGun(sinav.tarih);
   const ne = kalan === 'Bugün' || kalan === 'Yarın' ? `${kalan.toLowerCase()}` : `${kalan} sonra`;
   return {
     balon: `${sinav.baslik} ${ne}. Salonunu ya da finalde kaç alman gerektiğini söyleyeyim mi?`,
     sorular: [`${sinav.ders_kodu} sınavım hangi salonda?`, `${sinav.ders_kodu} finalden kaç almam gerekiyor?`, DEVAM_SORUSU],
+    /** Sınav bugün ya da yarınsa Korti endişeli görünür */
+    yakin: kalan === 'Bugün' || kalan === 'Yarın',
   };
 }
 
@@ -31,7 +34,8 @@ export function KortiCard({ yaklasan }: { yaklasan?: PanelOzeti['yaklasan'] }) {
   const navigate = useNavigate();
   const setKartKapali = useKortiStore((s) => s.setKartKapali);
   const [deger, setDeger] = useState('');
-  const { balon, sorular } = oneriHazirla(yaklasan);
+  const { balon, sorular, yakin } = oneriHazirla(yaklasan);
+  const selam = useSelam(yakin ? 'worry' : 'idle');
   const cevrimici = useCevrimici();
 
   const sor = (soru: string) => navigate(`/asistan?soru=${encodeURIComponent(soru)}`);
@@ -75,7 +79,7 @@ export function KortiCard({ yaklasan }: { yaklasan?: PanelOzeti['yaklasan'] }) {
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
         <Box sx={{ flexShrink: 0 }}>
-          <KortiMascot state="idle" size={112} decorative />
+          <KortiMascot state={selam} size={112} decorative etkilesimli uyku />
         </Box>
         <Box sx={{ mb: 3.5, px: 2, py: 1.5, borderRadius: '16px 16px 16px 4px', bgcolor: marka.buz, color: marka.lacivert }}>
           <Typography variant="body2" sx={{ fontWeight: 500 }}>

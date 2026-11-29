@@ -7,7 +7,8 @@ import { ApiError } from '@/api/client';
 import { useCevrimici } from '@/lib/useCevrimici';
 import { AssistantBubble, TypingBubble, UserBubble } from '@/features/assistant/MessageItem';
 import { KortiMascot } from './KortiMascot';
-import { useKortiStore } from './kortiStore';
+import { kortiDurumu, useKortiStore } from './kortiStore';
+import { useKlavyeTepkisi, useSelam } from './kortiKancalari';
 
 const GENEL_ONERILER = ['Bu hafta neyim var?', 'Kaç devamsızlık hakkım kaldı?', 'Bütünlemeye kimler girebilir?'];
 const dersOnerileri = (kod: string) => [`${kod} sınavım ne zaman?`, `${kod} finalden kaç almam gerekiyor?`, `${kod} devam durumum nasıl?`];
@@ -18,7 +19,7 @@ const dersOnerileri = (kod: string) => [`${kod} sınavım ne zaman?`, `${kod} fi
  * kaynak paneliyle birlikte asistan sayfasına taşınır. Ders sayfasındayken sorulara o dersin
  * kodu bağlam olarak eklenir (mevcut `ders_kodu` alanı).
  */
-export function KortiPencere({ onKapat }: { onKapat: () => void }) {
+export function KortiPencere({ onKapat, kapaniyor = false }: { onKapat: () => void; kapaniyor?: boolean }) {
   const theme = useTheme();
   const mobil = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
@@ -29,6 +30,11 @@ export function KortiPencere({ onKapat }: { onKapat: () => void }) {
   const bekleyenSoru = useKortiStore((s) => s.bekleyenSoru);
   const bekleyeniAl = useKortiStore((s) => s.bekleyeniAl);
   const [deger, setDeger] = useState('');
+  /** Az önce gelen yanıt: metni akar; başlıktaki Korti o sırada konuşur */
+  const [canliId, setCanliId] = useState<number | null>(null);
+  const [yaziyor, setYaziyor] = useState(false);
+  const klavye = useKlavyeTepkisi(deger);
+  const selam = useSelam('idle');
   const girdiRef = useRef<HTMLTextAreaElement>(null);
   const listeRef = useRef<HTMLDivElement>(null);
 
@@ -45,7 +51,16 @@ export function KortiPencere({ onKapat }: { onKapat: () => void }) {
   const istekGonder = (soru: string, ders: string | null) => {
     const temiz = soru.trim();
     if (!temiz || sor.isPending || !navigator.onLine) return false;
-    sor.mutate({ soru: temiz, sohbet_id: useKortiStore.getState().pencereSohbetId, ders_kodu: ders }, { onSuccess: (m) => setSohbetId(m.sohbet_id) });
+    sor.mutate(
+      { soru: temiz, sohbet_id: useKortiStore.getState().pencereSohbetId, ders_kodu: ders },
+      {
+        onSuccess: (m) => {
+          setSohbetId(m.sohbet_id);
+          setCanliId(m.id);
+          setYaziyor(true);
+        },
+      },
+    );
     return true;
   };
   const gonder = (soru: string, ders: string | null = dersKodu) => {
@@ -85,11 +100,15 @@ export function KortiPencere({ onKapat }: { onKapat: () => void }) {
   };
   const yeniSohbet = () => {
     setSohbetId(null);
+    setCanliId(null);
+    setYaziyor(false);
     sor.reset();
     girdiRef.current?.focus();
   };
 
   const bos = liste.length === 0 && !sor.isPending;
+  const sonMesaj = liste[liste.length - 1];
+  const baslikDurumu = sor.isPending ? 'think' : yaziyor ? 'talk' : sonMesaj && sonMesaj.id === canliId ? kortiDurumu(sonMesaj) : 'idle';
   const bekleyen = sor.isPending ? sor.variables?.soru : undefined;
 
   return (
@@ -118,14 +137,22 @@ export function KortiPencere({ onKapat }: { onKapat: () => void }) {
         border: mobil ? 0 : 1,
         borderColor: 'divider',
         boxShadow: (t) => t.palette.cam.golge,
-        transformOrigin: 'bottom right',
-        animation: 'korteksPencere .22s cubic-bezier(.2,.8,.2,1)',
-        '@keyframes korteksPencere': { from: { opacity: 0, transform: 'translateY(12px) scale(.96)' }, to: { opacity: 1, transform: 'none' } },
+        // Düğmeden büyüyerek açılır, kapanırken düğmeye geri küçülür
+        transformOrigin: mobil ? 'bottom center' : 'calc(100% - 34px) calc(100% + 70px)',
+        animation: kapaniyor
+          ? 'korteksPencereKapan .24s cubic-bezier(.55,0,.8,.4) forwards'
+          : mobil
+            ? 'korteksPencereMobil .28s cubic-bezier(.2,.8,.2,1)'
+            : 'korteksPencere .45s cubic-bezier(.34,1.56,.64,1)',
+        '@keyframes korteksPencere': { from: { opacity: 0, transform: 'scale(.12)' }, '40%': { opacity: 1 }, to: { opacity: 1, transform: 'none' } },
+        '@keyframes korteksPencereMobil': { from: { opacity: 0, transform: 'translateY(24px)' }, to: { opacity: 1, transform: 'none' } },
+        '@keyframes korteksPencereKapan': { from: { opacity: 1, transform: 'none' }, to: { opacity: 0, transform: mobil ? 'translateY(24px)' : 'scale(.12)' } },
         '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+        'html.hareket-azalt &': { animation: 'none' },
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 2, py: 1.25, bgcolor: 'menu.zemin', color: 'menu.metin' }}>
-        <KortiMascot state={sor.isPending ? 'think' : 'idle'} size={40} mini decorative />
+        <KortiMascot state={baslikDurumu} size={40} mini decorative />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography id="korti-pencere-baslik" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
             Korti
@@ -155,7 +182,15 @@ export function KortiPencere({ onKapat }: { onKapat: () => void }) {
       <Box ref={listeRef} role="log" aria-live="polite" aria-label="Korti ile sohbet" sx={{ flex: 1, overflowY: 'auto', px: 2, py: 2 }}>
         {bos ? (
           <Box sx={{ textAlign: 'center', pt: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <KortiMascot state={deger.trim() ? 'listen' : 'idle'} size={110} decorative />
+            <KortiMascot
+              state={deger.trim() ? 'listen' : selam}
+              size={110}
+              decorative
+              etkilesimli
+              tusSayaci={klavye.tusSayaci}
+              merakli={klavye.merakli}
+              className="korti-pencere-giris"
+            />
             <Typography sx={{ fontWeight: 700, mt: 1 }}>Merhaba, ben Korti</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 280 }}>
               Sayfadan ayrılmadan sorabilirsin. Uzun bir sohbette büyüt düğmesiyle asistan sayfasına geç.
@@ -166,7 +201,14 @@ export function KortiPencere({ onKapat }: { onKapat: () => void }) {
             {liste.map((m) => (
               <Stack key={m.id} spacing={2}>
                 <UserBubble text={m.soru} />
-                <AssistantBubble mesaj={m} selected={false} onSelect={() => undefined} kompakt />
+                <AssistantBubble
+                  mesaj={m}
+                  selected={false}
+                  onSelect={() => undefined}
+                  kompakt
+                  canli={m.id === canliId}
+                  onYaziBitti={() => setYaziyor(false)}
+                />
               </Stack>
             ))}
             {bekleyen && (

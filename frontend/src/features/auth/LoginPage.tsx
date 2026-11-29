@@ -85,7 +85,7 @@ export function LoginPage() {
     >
       <Box sx={{ width: '100%', maxWidth: 420 }}>
         <Stack spacing={1} sx={{ alignItems: 'center', mb: 4 }}>
-          <KortiMascot state="found" size={128} decorative />
+          <KortiMascot state="wink" size={128} decorative etkilesimli />
           <BrandLogo size={56} />
           <Typography variant="body2" color="text.secondary">
             PSG, Pusula ve OBS tek yerde

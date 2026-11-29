@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material';
-import { Download, FileSpreadsheet, FileText, Printer } from 'lucide-react';
+import { CalendarPlus, Download, FileSpreadsheet, FileText, Printer } from 'lucide-react';
 import { disaAktar, type Bicim, type Rapor } from '@/lib/disaAktar';
 
 const SECENEKLER: { bicim: Bicim; etiket: string; aciklama: string; simge: typeof Download }[] = [
@@ -9,8 +9,11 @@ const SECENEKLER: { bicim: Bicim; etiket: string; aciklama: string; simge: typeo
   { bicim: 'docx', etiket: 'Word (.docx)', aciklama: 'Tez eklerine konabilir', simge: FileText },
 ];
 
-/** Yönetici raporlarını CSV, PDF ve Word olarak indirir (26.11.2026 kararı). */
-export function DisaAktarDugmesi({ rapor, disabled }: { rapor: () => Rapor; disabled?: boolean }) {
+/**
+ * Raporları CSV, PDF ve Word olarak indirir (26.11.2026 kararı); yönetici ve öğrenci sayfalarında
+ * ortak. `ics` verilirse takvim (.ics) seçeneği de aynı menüde yer alır.
+ */
+export function DisaAktarDugmesi({ rapor, disabled, ics }: { rapor: () => Rapor; disabled?: boolean; ics?: () => void }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [bekleyen, setBekleyen] = useState<Bicim | null>(null);
   const sec = async (b: Bicim) => {
@@ -36,6 +39,19 @@ export function DisaAktarDugmesi({ rapor, disabled }: { rapor: () => Rapor; disa
             <ListItemText primary={etiket} secondary={aciklama} />
           </MenuItem>
         ))}
+        {ics && (
+          <MenuItem
+            onClick={() => {
+              ics();
+              setAnchor(null);
+            }}
+          >
+            <ListItemIcon>
+              <CalendarPlus size={18} aria-hidden />
+            </ListItemIcon>
+            <ListItemText primary="Takvim (.ics)" secondary="Google Takvim, Outlook, iPhone" />
+          </MenuItem>
+        )}
       </Menu>
     </>
   );

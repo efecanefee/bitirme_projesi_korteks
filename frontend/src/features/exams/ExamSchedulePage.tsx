@@ -2,7 +2,6 @@ import { Link as RouterLink } from 'react-router';
 import {
   Alert,
   Box,
-  Button,
   Chip,
   Paper,
   Stack,
@@ -13,10 +12,11 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { CalendarPlus, Clock, MapPin, ShieldAlert } from 'lucide-react';
+import { Clock, MapPin, ShieldAlert } from 'lucide-react';
 import { SectionCard } from '@/components/SectionCard';
 import { SourceTag } from '@/components/SourceTag';
 import { indirIcs } from '@/lib/ics';
+import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
 
 interface SinavOturumu {
   id: number;
@@ -139,9 +139,20 @@ export function ExamSchedulePage() {
             PSG sınav salonu, sıra numarası, süre bilgileri ve OBS sınav sonuçları
           </Typography>
         </Box>
-        <Button variant="outlined" startIcon={<CalendarPlus size={18} />} onClick={takvimeIndir}>
-          Sınavları takvime ekle (.ics)
-        </Button>
+        <DisaAktarDugmesi
+          ics={takvimeIndir}
+          rapor={() => ({
+            baslik: 'Sınav takvimi',
+            aciklama: 'Kaynak: PSG · Korteks',
+            tablolar: [
+              {
+                baslik: 'Sınav oturumları',
+                sutunlar: ['Ders kodu', 'Ders', 'Tür', 'Tarih', 'Saat', 'Salon', 'Sıra no', 'Süre (dk)', 'Gözetmen'],
+                satirlar: SINAV_TAKVIMI.map((s) => [s.dersKodu, s.dersAdi, s.tur, s.tarih, s.saat, s.salon, s.siraNo, s.sureDk, s.gozetmen]),
+              },
+            ],
+          })}
+        />
       </Stack>
 
       <Alert severity="info" icon={<ShieldAlert size={20} />} sx={{ mb: 3, borderRadius: 2.5 }}>

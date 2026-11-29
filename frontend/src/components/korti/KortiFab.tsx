@@ -23,7 +23,7 @@ export function KortiFab() {
     else if (asistan) window.dispatchEvent(new Event(SORU_ODAKLA_OLAYI));
     else navigate('/asistan');
   };
-  const etiket = panel ? "Korti kartını aç" : asistan ? "Korti'ye soru yaz" : "Korti'ye sor";
+  const etiket = panel ? "Korti'yi aç" : asistan ? "Korti'ye soru yaz" : "Korti'ye sor";
 
   return (
     <Tooltip title={etiket} placement="left">

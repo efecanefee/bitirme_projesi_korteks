@@ -31,7 +31,7 @@ function Gorunum() {
   const { yaziBoyutu, hareketAzalt, yuksekKontrast, setGorunum } = useAyarlar();
   return (
     <>
-      <Satir id="ayar-tema" baslik="Tema" aciklama="Sistem seçeneği cihazının açık/koyu ayarını izler.">
+      <Satir id="ayar-tema" baslik="Tema" aciklama="Korteks açık temayla açılır. Sistem seçeneği cihazının açık/koyu ayarını izler.">
         <RadioGroup row aria-labelledby="ayar-tema" value={tercih} onChange={(_, v) => setTercih(v as TemaTercihi)}>
           <FormControlLabel value="sistem" control={<Radio />} label="Sistem" />
           <FormControlLabel value="light" control={<Radio />} label="Açık" />

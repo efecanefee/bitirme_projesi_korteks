@@ -7,7 +7,7 @@ import { useAyarlar } from './ayarlar';
 import { createQueryClient } from './queryClient';
 import { ColorModeContext, kayitliTercih, tercihiKaydet, type ColorModeValue, type TemaTercihi } from './colorMode';
 
-/** Açık/koyu tema: ilk açılışta cihaz ayarı, kullanıcı seçince onun tercihi (localStorage). */
+/** Açık/koyu tema: ilk açılışta açık tema, kullanıcı seçince onun tercihi (localStorage). */
 export function ColorModeProvider({ children }: { children: ReactNode }) {
   const sistemKoyu = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true });
   const [tercih, setTercihState] = useState<TemaTercihi>(kayitliTercih);

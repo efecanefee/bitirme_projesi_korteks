@@ -1,5 +1,6 @@
 import { Link as RouterLink } from 'react-router';
 import { Box, Button, CardActionArea, Paper, Stack, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { CalendarDays } from 'lucide-react';
 import { DevamHalkasi, SeviyeEtiketi } from '@/components/DevamHalkasi';
 import { useDersler, useDevam } from '@/api/queries';
@@ -17,14 +18,17 @@ export function CoursesPage() {
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
       <Box sx={{ display: 'flex', alignItems: { sm: 'flex-end' }, justifyContent: 'space-between', gap: 2, flexDirection: { xs: 'column', sm: 'row' }, mb: 3 }}>
         <Box>
-          <Typography variant="h1" sx={{ mb: 0.75 }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1" sx={{ mb: 0.75 }}>
             Derslerim
           </Typography>
+            <SayfaTuruDugmesi tur="derslerim" />
+          </Stack>
           <Typography color="text.secondary">
             {dersler.data ? `${dersler.data[0]?.ders.donem} · ${dersler.data.length} ders, ${dersler.data.reduce((t, k) => t + k.ders.kredi, 0)} kredi` : ' '}
           </Typography>
         </Box>
-        <Button component={RouterLink} to="/ders-programi" variant="outlined" startIcon={<CalendarDays size={16} aria-hidden />}>
+        <Button component={RouterLink} to="/ders-programi" data-tur="ders-programi-dugme" variant="outlined" startIcon={<CalendarDays size={16} aria-hidden />}>
           Haftalık program
         </Button>
       </Box>
@@ -37,7 +41,7 @@ export function CoursesPage() {
         {dersler.data?.map((k) => {
           const d = devam.data?.find((x) => x.ders_kaydi_id === k.id);
           return (
-            <Paper key={k.id} variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+            <Paper key={k.id} data-tur="ders-karti" variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
               <CardActionArea component={RouterLink} to={`/derslerim/${encodeURIComponent(k.ders.kod)}`} sx={{ p: 3, height: '100%' }}>
                 <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>

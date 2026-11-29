@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Box, Chip, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { CalendarRange } from 'lucide-react';
 import { useAkademikTakvim } from '@/api/queries';
 import type { AkademikTakvimOlayi, TakvimTur } from '@/api/types';
@@ -40,14 +41,17 @@ export function AcademicCalendarPage() {
     <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Akademik takvim</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Akademik takvim</Typography>
+            <SayfaTuruDugmesi tur="akademikTakvim" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Kayıt, sınav dönemleri ve tatiller.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
           {donemler.length > 1 && (
-            <ToggleButtonGroup size="small" exclusive value={donem} onChange={(_, v) => v && setDonem(v)} aria-label="Dönem">
+            <ToggleButtonGroup size="small" exclusive value={donem} onChange={(_, v) => v && setDonem(v)} aria-label="Dönem" data-tur="donem-sec">
               <ToggleButton value="tumu">Tümü</ToggleButton>
               {donemler.map((d) => (
                 <ToggleButton key={d} value={d}>
@@ -77,7 +81,7 @@ export function AcademicCalendarPage() {
       ) : (
         <>
           {siradaki && (
-            <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Paper data-tur="siradaki-olay" variant="outlined" sx={{ p: 2.5, borderRadius: 3, mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
               <Box sx={{ color: 'vurguMetin' }}>
                 <CalendarRange size={28} />
               </Box>
@@ -93,7 +97,7 @@ export function AcademicCalendarPage() {
               <SourceTag sistem={siradaki.kaynak_sistem} sonSenkron={siradaki.son_senkron} />
             </Paper>
           )}
-          <SectionCard title="Akademik takvim çizelgesi" flush>
+          <SectionCard title="Akademik takvim çizelgesi" tur="takvim-cizelgesi" flush>
             <DataTable
               etiket="Akademik takvim"
               sayfaBoyutlari={[25, 50]}

@@ -17,6 +17,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { Download, FileSpreadsheet, FileText, Presentation, Video } from 'lucide-react';
 import { useDersler } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
@@ -77,7 +78,10 @@ export function CourseMaterialsPage() {
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Ders İçerikleri</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Ders İçerikleri</Typography>
+            <SayfaTuruDugmesi tur="dersIcerikleri" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Pusula üzerinden paylaşılan haftalık PDF ders notları, sunumlar ve laboratuvar föyleri
           </Typography>
@@ -87,7 +91,7 @@ export function CourseMaterialsPage() {
           <Select
             labelId="ders-filtre-etiket"
             value={seciliDers}
-            label="Derse göre filtrele"
+            label="Derse göre filtrele" data-tur="ders-filtre"
             onChange={(e) => setSeciliDers(e.target.value)}
           >
             <MenuItem value="TUMU">Tüm Dersler ({MATERYALLER.length})</MenuItem>
@@ -136,7 +140,7 @@ export function CourseMaterialsPage() {
         </Paper>
       </Box>
 
-      <SectionCard title="Haftalık Ders Materyalleri" flush action={<SourceTag sistem="PUSULA" />}>
+      <SectionCard title="Haftalık Ders Materyalleri" tur="materyaller" flush action={<SourceTag sistem="PUSULA" />}>
         <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
           <Table aria-label="Ders içerikleri tablosu">
             <TableHead>

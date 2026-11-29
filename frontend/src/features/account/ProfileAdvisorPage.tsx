@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
 import { Avatar, Box, Button, Link, Stack, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { Building2, Clock, Mail, MapPin, MessageSquare, UserCheck } from 'lucide-react';
 import { useProfil } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
@@ -30,7 +31,10 @@ export function ProfileAdvisorPage() {
     <Box sx={{ maxWidth: 1100, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Profil ve danışman</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Profil ve danışman</Typography>
+            <SayfaTuruDugmesi tur="profil" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Öğrenci bilgilerin ve akademik danışmanın.
           </Typography>
@@ -44,7 +48,7 @@ export function ProfileAdvisorPage() {
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3, alignItems: 'start' }}>
-          <SectionCard title="Öğrenci bilgileri">
+          <SectionCard title="Öğrenci bilgileri" tur="ogrenci-bilgileri">
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2 }}>
               <Avatar sx={{ width: 56, height: 56, bgcolor: 'primary.main', fontWeight: 700 }}>{basHarfler(data.ad_soyad)}</Avatar>
               <Box>
@@ -73,7 +77,7 @@ export function ProfileAdvisorPage() {
             )}
           </SectionCard>
 
-          <SectionCard title="Akademik danışman">
+          <SectionCard title="Akademik danışman" tur="danisman">
             {!data.danisman ? (
               <EmptyState title="Danışman bilgisi yok">OBS'de danışman ataması görünmüyor.</EmptyState>
             ) : (
@@ -94,7 +98,7 @@ export function ProfileAdvisorPage() {
                     {data.danisman.gorusme_saatleri}
                   </Satir>
                 )}
-                <Button variant="outlined" startIcon={<MessageSquare size={16} />} sx={{ mt: 2 }} onClick={() => navigate(`/asistan?soru=${encodeURIComponent('Danışmanımla görüşmek için ne yapmalıyım?')}`)}>
+                <Button variant="outlined" startIcon={<MessageSquare size={16} />} data-tur="danisman-sor" sx={{ mt: 2 }} onClick={() => navigate(`/asistan?soru=${encodeURIComponent('Danışmanımla görüşmek için ne yapmalıyım?')}`)}>
                   Korti'ye danışmanla ilgili sor
                 </Button>
               </>

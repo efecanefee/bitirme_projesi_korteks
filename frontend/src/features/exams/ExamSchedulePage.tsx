@@ -1,4 +1,5 @@
 import { Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { useEtkinlikler } from '@/api/queries';
 import type { Etkinlik, SinavTuru } from '@/api/types';
 import { DataTable } from '@/components/DataTable';
@@ -59,7 +60,10 @@ export function ExamSchedulePage() {
     <Box sx={{ maxWidth: 1300, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Sınav takvimi</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Sınav takvimi</Typography>
+            <SayfaTuruDugmesi tur="sinavTakvimi" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             PSG'deki vize, final, bütünleme ve mazeret sınavların.
           </Typography>
@@ -85,10 +89,10 @@ export function ExamSchedulePage() {
         <EmptyState title="Sınav takvimi henüz yayımlanmadı" />
       ) : (
         <Stack spacing={3}>
-          <SectionCard title={`Yaklaşan sınavlar (${yaklasan.length})`} flush>
+          <SectionCard title={`Yaklaşan sınavlar (${yaklasan.length})`} tur="yaklasan-sinavlar" flush>
             {yaklasan.length ? tablo(yaklasan, 'y-', 'Yaklaşan sınavlar') : <EmptyState title="Yaklaşan sınav yok" />}
           </SectionCard>
-          {gecmis.length > 0 && <SectionCard title="Geçmiş sınavlar" flush>{tablo(gecmis, 'g-', 'Geçmiş sınavlar')}</SectionCard>}
+          {gecmis.length > 0 && <SectionCard title="Geçmiş sınavlar" tur="gecmis-sinavlar" flush>{tablo(gecmis, 'g-', 'Geçmiş sınavlar')}</SectionCard>}
         </Stack>
       )}
       <EtkinlikPopup etkinlik={popup.oge} anchor={popup.anchor} onKapat={popup.kapat} />

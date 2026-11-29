@@ -1,4 +1,5 @@
 import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { Award, GraduationCap, TrendingUp } from 'lucide-react';
 import { useTranskript } from '@/api/queries';
 import type { DersKaydiDurum, Transkript } from '@/api/types';
@@ -18,9 +19,9 @@ const DURUM: Record<DersKaydiDurum, { ad: string; renk: 'success' | 'error' | 'd
 
 const ort = (n: number | null) => (n === null ? '–' : sayi(n, 2));
 
-function Ozet({ simge, etiket, deger }: { simge: React.ReactNode; etiket: string; deger: string }) {
+function Ozet({ simge, etiket, deger, tur }: { simge: React.ReactNode; etiket: string; deger: string; tur?: string }) {
   return (
-    <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
+    <Paper data-tur={tur} variant="outlined" sx={{ p: 2.5, borderRadius: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
       <Box sx={{ color: 'vurguMetin' }}>{simge}</Box>
       <Box>
         <Typography variant="body2" color="text.secondary">
@@ -50,7 +51,10 @@ export function TranscriptPage() {
     <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Transkript</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Transkript</Typography>
+            <SayfaTuruDugmesi tur="transkript" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             Dönem dönem aldığın dersler, harf notları ve ortalamaların.
           </Typography>
@@ -72,13 +76,13 @@ export function TranscriptPage() {
       ) : (
         <>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mb: 3 }}>
-            <Ozet simge={<TrendingUp size={28} />} etiket="Genel not ortalaması (AGNO)" deger={ort(data.agno)} />
+            <Ozet simge={<TrendingUp size={28} />} tur="transkript-ozet" etiket="Genel not ortalaması (AGNO)" deger={ort(data.agno)} />
             <Ozet simge={<Award size={28} />} etiket="Tamamlanan AKTS" deger={String(data.toplam_akts)} />
             <Ozet simge={<GraduationCap size={28} />} etiket="Dönem sayısı" deger={String(data.donemler.length)} />
           </Box>
           <Stack spacing={3}>
             {[...data.donemler].reverse().map((d, i) => (
-              <SectionCard
+              <SectionCard tur="transkript-donem"
                 key={d.donem}
                 title={d.donem}
                 flush

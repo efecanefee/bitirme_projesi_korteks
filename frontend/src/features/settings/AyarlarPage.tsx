@@ -16,6 +16,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { useColorMode, type TemaTercihi } from '@/app/colorMode';
 import { useAyarlar, type YaziBoyutu } from '@/app/ayarlar';
 import { useAuthStore } from '@/features/auth/authStore';
@@ -32,14 +33,14 @@ function Gorunum() {
   return (
     <>
       <Satir id="ayar-tema" baslik="Tema" aciklama="Korteks açık temayla açılır. Sistem seçeneği cihazının açık/koyu ayarını izler.">
-        <RadioGroup row aria-labelledby="ayar-tema" value={tercih} onChange={(_, v) => setTercih(v as TemaTercihi)}>
+        <RadioGroup row aria-labelledby="ayar-tema" data-tur="ayar-tema" value={tercih} onChange={(_, v) => setTercih(v as TemaTercihi)}>
           <FormControlLabel value="sistem" control={<Radio />} label="Sistem" />
           <FormControlLabel value="light" control={<Radio />} label="Açık" />
           <FormControlLabel value="dark" control={<Radio />} label="Koyu" />
         </RadioGroup>
       </Satir>
       <Satir id="ayar-yazi" baslik="Yazı boyutu" aciklama="Bütün metinler ve aralıklar orantılı büyür.">
-        <ToggleButtonGroup exclusive size="small" value={yaziBoyutu} onChange={(_, v: YaziBoyutu | null) => v && setGorunum({ yaziBoyutu: v })} aria-labelledby="ayar-yazi">
+        <ToggleButtonGroup exclusive size="small" value={yaziBoyutu} data-tur="ayar-yazi" onChange={(_, v: YaziBoyutu | null) => v && setGorunum({ yaziBoyutu: v })} aria-labelledby="ayar-yazi">
           <ToggleButton value={100} aria-label="Normal">
             <Box component="span" sx={{ fontSize: 14, px: 1 }}>
               Aa
@@ -58,10 +59,10 @@ function Gorunum() {
         </ToggleButtonGroup>
       </Satir>
       <Satir id="ayar-kontrast" baslik="Yüksek kontrast" aciklama="İkincil metinler ve çizgiler daha koyu gösterilir.">
-        <Switch checked={yuksekKontrast} onChange={(_, v) => setGorunum({ yuksekKontrast: v })} slotProps={{ input: { 'aria-labelledby': 'ayar-kontrast' } }} />
+        <Switch checked={yuksekKontrast} data-tur="ayar-kontrast" onChange={(_, v) => setGorunum({ yuksekKontrast: v })} slotProps={{ input: { 'aria-labelledby': 'ayar-kontrast' } }} />
       </Satir>
       <Satir id="ayar-hareket" baslik="Hareketi azalt" aciklama="Animasyonlar ve Korti'nin hareketleri kapanır. Kapalıyken cihazının ayarı izlenir.">
-        <Switch checked={hareketAzalt} onChange={(_, v) => setGorunum({ hareketAzalt: v })} slotProps={{ input: { 'aria-labelledby': 'ayar-hareket' } }} />
+        <Switch checked={hareketAzalt} data-tur="ayar-hareket" onChange={(_, v) => setGorunum({ hareketAzalt: v })} slotProps={{ input: { 'aria-labelledby': 'ayar-hareket' } }} />
       </Satir>
     </>
   );
@@ -109,11 +110,14 @@ export function AyarlarPage() {
 
   return (
     <Box sx={{ maxWidth: 900, mx: 'auto' }}>
-      <Typography variant="h1">Ayarlar</Typography>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <Typography variant="h1">Ayarlar</Typography>
+        <SayfaTuruDugmesi tur="ayarlar" />
+      </Stack>
       <Typography color="text.secondary" sx={{ mt: 0.75, mb: 3 }}>
         Tercihlerin yalnızca bu cihazda tutulur.
       </Typography>
-      <Tabs value={sekme} onChange={(_, v: Sekme) => setParams({ sekme: v }, { replace: true })} aria-label="Ayar bölümleri" variant="scrollable" sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+      <Tabs value={sekme} data-tur="ayar-bolumleri" onChange={(_, v: Sekme) => setParams({ sekme: v }, { replace: true })} aria-label="Ayar bölümleri" variant="scrollable" sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         {sekmeler.map((s) => (
           <Tab key={s.id} value={s.id} label={s.etiket} id={`sekme-${s.id}`} aria-controls={`panel-${s.id}`} />
         ))}

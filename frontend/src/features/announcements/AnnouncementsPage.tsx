@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Box, Chip, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { useDuyuruOkundu, useDuyurular } from '@/api/queries';
 import { SourceTag } from '@/components/SourceTag';
 import { DuyuruKapsami, DuyuruSeridi } from './DuyuruBelirteci';
@@ -32,12 +33,15 @@ export function AnnouncementsPage() {
 
   return (
     <Box sx={{ maxWidth: 960, mx: 'auto' }}>
-      <Typography variant="h1">Duyurular</Typography>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <Typography variant="h1">Duyurular</Typography>
+        <SayfaTuruDugmesi tur="duyurular" />
+      </Stack>
       <Typography color="text.secondary" sx={{ mt: 0.75, mb: 3 }}>
         Pusula, OBS ve PSG duyuruları tarih sırasıyla
       </Typography>
 
-      <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Duyuru filtresi" sx={{ mb: 2, flexWrap: 'wrap' }}>
+      <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Duyuru filtresi" data-tur="duyuru-filtre" sx={{ mb: 2, flexWrap: 'wrap' }}>
         <ToggleButton value="hepsi">Hepsi</ToggleButton>
         <ToggleButton value="okunmamis">Okunmamış</ToggleButton>
         <ToggleButton value="PUSULA">Pusula</ToggleButton>
@@ -45,7 +49,7 @@ export function AnnouncementsPage() {
         <ToggleButton value="PSG">PSG</ToggleButton>
       </ToggleButtonGroup>
       {kategoriler.length > 1 && (
-        <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1 }} role="group" aria-label="Kategori">
+        <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1 }} role="group" aria-label="Kategori" data-tur="duyuru-kategori">
           {kategoriler.map((k) => (
             <Chip
               key={k}

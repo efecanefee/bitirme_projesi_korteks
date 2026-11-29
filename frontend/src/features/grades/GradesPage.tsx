@@ -119,7 +119,7 @@ export function GradesPage() {
           <Typography variant="h1">
             {devamsizlikGorunumu ? 'Devamsızlık Durumu' : 'Not Listesi ve Devam'}
           </Typography>
-          <SayfaTuruDugmesi tur="notlar" />
+          <SayfaTuruDugmesi tur={devamsizlikGorunumu ? 'devamsizlik' : 'notlar'} />
         </Stack>
         <DisaAktarDugmesi rapor={rapor} disabled={yukleniyor} />
       </Stack>

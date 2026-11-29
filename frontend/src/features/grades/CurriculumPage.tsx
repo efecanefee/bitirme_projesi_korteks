@@ -1,4 +1,5 @@
 import { Box, Chip, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { useMufredat } from '@/api/queries';
 import type { MufredatDurum } from '@/api/types';
 import { DataTable } from '@/components/DataTable';
@@ -21,7 +22,10 @@ export function CurriculumPage() {
     <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h1">Müfredat</Typography>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="h1">Müfredat</Typography>
+            <SayfaTuruDugmesi tur="mufredat" />
+          </Stack>
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>
             {data ? `${data.bolum}${data.program ? ` · ${data.program}` : ''}` : 'Ders planı ve AKTS bilgi paketi'}
           </Typography>
@@ -46,13 +50,13 @@ export function CurriculumPage() {
               variant="buffer"
               value={data.toplam_akts ? (data.tamamlanan_akts / data.toplam_akts) * 100 : 0}
               valueBuffer={data.toplam_akts ? ((data.tamamlanan_akts + data.alinan_akts) / data.toplam_akts) * 100 : 0}
-              aria-label="Mezuniyet ilerlemesi"
+              aria-label="Mezuniyet ilerlemesi" data-tur="mezuniyet"
               sx={{ height: 10, borderRadius: 5, mt: 1.5 }}
             />
           </Paper>
           <Stack spacing={3}>
             {data.yariyillar.map((y) => (
-              <SectionCard
+              <SectionCard tur="mufredat-yariyil"
                 key={y.yariyil}
                 title={`${y.yariyil}. yarıyıl`}
                 flush

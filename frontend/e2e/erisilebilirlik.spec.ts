@@ -12,8 +12,13 @@ async function ogrenciGirisi(page: Page) {
   await page.getByLabel('E-posta').fill('deniz.yilmaz@ogr.beykent.edu.tr');
   await page.getByLabel('Şifre', { exact: true }).fill('korteks123');
   await page.getByRole('button', { name: 'Giriş yap' }).click();
-  await page.getByRole('checkbox', { name: /Aydınlatma metnini okudum/ }).check();
-  await page.getByRole('button', { name: 'Onayla ve devam et' }).click();
+  // Sahte serviste her test ilk giriştir; gerçek sunucuda onay bir kez verilince kalıcıdır
+  const onay = page.getByRole('checkbox', { name: /Aydınlatma metnini okudum/ });
+  await expect(onay.or(page.locator('main#icerik'))).toBeVisible();
+  if (await onay.isVisible()) {
+    await onay.check();
+    await page.getByRole('button', { name: 'Onayla ve devam et' }).click();
+  }
   await ilkGirisPencereleriniKapat(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }

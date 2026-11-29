@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { girisYap, renderRoute } from '@/test/render';
 import { AyarlarPage } from './AyarlarPage';
+import { VARSAYILAN_KURALLAR, useKurallar } from '@/features/notifications/kurallar';
 import { useAyarlar, VARSAYILAN_ESIKLER } from '@/app/ayarlar';
 import { sayfaBasligi } from '@/components/layout/sayfaBasligi';
 
@@ -23,14 +24,29 @@ describe('Ayarlar sayfası', () => {
     expect(useAyarlar.getState().yuksekKontrast).toBe(true);
   });
 
-  it('bildirim eşikleri değiştirilip varsayılana döndürülebilir', async () => {
+  it('hatırlatma kuralları değiştirilip varsayılana döndürülebilir', async () => {
     girisYap();
+    useKurallar.getState().sifirla();
     renderRoute(<AyarlarPage />, { path: '/ayarlar', url: '/ayarlar?sekme=bildirimler' });
     expect(screen.getByRole('tab', { name: 'Bildirimler' })).toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(screen.getByRole('combobox', { name: 'Sınavdan önce' }));
-    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: '7 gün' }));
+    // İlk görünüm sade: özet satırı var, düzenleyici yok
+    expect(screen.getByText('14 gün önce, 09.00 · 1 gün önce, 20.00 · 1 saat önce (zil + tarayıcı)')).toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: 'Miktar' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Detaylı ayarlar' }));
+    // İlk sınav hatırlatması 14 gün önce 09.00 → 7 gün önce
+    const ilk = screen.getByRole('group', { name: 'Sınav: 14 gün önce, 09.00' });
+    const miktar = within(ilk).getByRole('spinbutton', { name: 'Miktar' });
+    await userEvent.clear(miktar);
+    await userEvent.type(miktar, '7');
+    expect(useKurallar.getState().kurallar.sinav.hatirlatmalar[0]!.miktar).toBe(7);
+    // Panel halkası ve izin penceresi için eşik kurallardan türetilir
     expect(useAyarlar.getState().esikler.sinavGun).toBe(7);
-    await userEvent.click(screen.getByRole('button', { name: /Varsayılanlara dön/ }));
+
+    await userEvent.click(within(screen.getByRole('region', { name: 'Sınav hatırlatmaları' })).getByRole('button', { name: 'Hatırlatma ekle' }));
+    expect(useKurallar.getState().kurallar.sinav.hatirlatmalar).toHaveLength(4);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Varsayılanlara dön' }));
+    expect(useKurallar.getState().kurallar).toEqual(VARSAYILAN_KURALLAR);
     expect(useAyarlar.getState().esikler).toEqual(VARSAYILAN_ESIKLER);
   });
 

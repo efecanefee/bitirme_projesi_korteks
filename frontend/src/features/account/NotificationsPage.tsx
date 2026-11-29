@@ -58,7 +58,7 @@ export function NotificationsPage() {
         </Stack>
       </Stack>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.5fr 1fr' }, gap: 3, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.25fr 1fr' }, gap: 3, alignItems: 'start' }}>
         <SectionCard title="Aktif uyarı ve hatırlatmalar" flush>
           <Stack direction="row" spacing={1} sx={{ px: 3, py: 1.5, flexWrap: 'wrap', rowGap: 1 }} role="group" aria-label="Bildirim türü">
             <Chip

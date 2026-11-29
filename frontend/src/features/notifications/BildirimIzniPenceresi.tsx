@@ -35,7 +35,7 @@ export function BildirimIzniPenceresi() {
           Sınavlarını kaçırma
         </Typography>
         <Typography id="bildirim-izni-metin" color="text.secondary" sx={{ mt: 1 }}>
-          Sınavları {esikler.sinavGun} gün, ödevleri {esikler.odevGun} gün önceden; kalan devam hakkın {esikler.devamHak} olunca haber vereyim mi? Bildirimler yalnızca Korteks açıkken gelir; ayarlardan istediğin zaman kapatabilirsin.
+          Sınavları {esikler.sinavGun} gün, ödevleri {esikler.odevGun} gün önceden; kalan devam hakkın {esikler.devamHak} olunca haber vereyim mi? Hatırlatma zamanlarını Bildirimler sayfasından ayarlayabilirsin. Bildirimler yalnızca Korteks açıkken gelir; ayarlardan istediğin zaman kapatabilirsin.
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3, gap: 1, flexDirection: { xs: 'column-reverse', sm: 'row' } }}>

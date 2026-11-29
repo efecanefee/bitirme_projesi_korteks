@@ -381,3 +381,42 @@ export interface Profil extends KaynakBilgisi {
     gorusme_saatleri: string | null;
   } | null;
 }
+
+// ---------- Müfredat / AKTS bilgi paketi ----------
+
+export type MufredatTur = 'zorunlu' | 'secmeli';
+export type MufredatDurum = 'tamamlandi' | 'aliniyor' | 'kaldi' | 'alinmadi';
+
+export interface MufredatDersi {
+  kod: string;
+  ad: string;
+  tur: MufredatTur;
+  /** Haftalık teorik / uygulama saati */
+  teorik: number;
+  uygulama: number;
+  kredi: number;
+  akts: number;
+  durum: MufredatDurum;
+  /** Yalnızca tamamlanan veya kalınan derslerde */
+  harf_notu: string | null;
+}
+
+export interface MufredatYariyili {
+  yariyil: number;
+  akts: number;
+  dersler: MufredatDersi[];
+}
+
+export interface Mufredat extends KaynakBilgisi {
+  bolum: string;
+  program: string | null;
+  /** Mezuniyet için gereken AKTS (ders planının toplamı) */
+  toplam_akts: number;
+  tamamlanan_akts: number;
+  /** Bu dönem alınan derslerin AKTS toplamı */
+  alinan_akts: number;
+  kalan_akts: number;
+  /** Şu an alınan derslerin en küçük yarıyılı */
+  aktif_yariyil: number | null;
+  yariyillar: MufredatYariyili[];
+}

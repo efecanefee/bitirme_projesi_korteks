@@ -42,6 +42,7 @@ from app.models import (
     Duyuru,
     Etkinlik,
     Kullanici,
+    MufredatDersi,
     SenkronLog,
 )
 from app.models.enums import KaynakSistem, SenkronDurum
@@ -169,6 +170,17 @@ async def paketi_yaz(
         for d in p.danismanlar
     ])  # fmt: skip
     danisman = await _harita(oturum, Danisman, sistem)
+    mufredat = []
+    for m in p.mufredat:
+        if m.bolum not in bolum:
+            s.atlanan += 1
+            continue
+        mufredat.append({
+            "dis_kimlik": m.dis_kimlik, "bolum_id": bolum[m.bolum], "yariyil": m.yariyil,
+            "kod": m.kod, "ad": m.ad, "tur": m.tur, "teorik": m.teorik,
+            "uygulama": m.uygulama, "kredi": m.kredi, "akts": m.akts,
+        })  # fmt: skip
+    await yaz(MufredatDersi, mufredat)
 
     # Öğrenci profilleri: yalnızca var olan hesaplar güncellenir
     ogrenci = {

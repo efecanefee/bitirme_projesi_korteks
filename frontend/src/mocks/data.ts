@@ -7,6 +7,7 @@
 import dayjs from '@/lib/dayjs';
 import type {
   AkademikTakvimOlayi,
+  MufredatDersi,
   Belge,
   CevaplanamayanSoru,
   DersKaydi,
@@ -238,66 +239,89 @@ export const etkinlikler: Etkinlik[] = [
   etk({ ders_id: 1, ders_kodu: 'BİL301', tur: 'materyal', baslik: 'Dinamik programlama örnekleri.pdf', tarih: g(-3, '12:00'), kaynak_sistem: 'PUSULA' }),
 ];
 
-// ---------- Transkript: tamamlanmış dönemler (OBS) ----------
+// ---------- Müfredat ve transkript (OBS; sunucudaki sentetik veriyle aynı) ----------
 
-/** Önceki dönemlerin dersleri; aktif dönem `dersKayitlari`'ndan gelir. */
-export const gecmisDonemler: {
-  donem: string;
-  dersler: [kod: string, ad: string, kredi: number, akts: number, harf: string][];
-}[] = [
-  {
-    donem: '2024–2025 Güz',
-    dersler: [
-      ['BİL101', 'Programlamaya Giriş', 4, 7, 'BA'],
-      ['MAT101', 'Matematik I', 4, 7, 'BB'],
-      ['FİZ101', 'Fizik I', 3, 6, 'CB'],
-      ['TÜR101', 'Türk Dili I', 2, 2, 'AA'],
-      ['İNG101', 'Akademik İngilizce I', 3, 4, 'BA'],
-      ['BİL103', 'Bilgisayar Mühendisliğine Giriş', 2, 4, 'AA'],
-    ],
-  },
-  {
-    donem: '2024–2025 Bahar',
-    dersler: [
-      ['BİL102', 'Nesneye Yönelik Programlama', 4, 7, 'AA'],
-      ['MAT102', 'Matematik II', 4, 7, 'CB'],
-      ['FİZ102', 'Fizik II', 3, 6, 'CC'],
-      ['TÜR102', 'Türk Dili II', 2, 2, 'BA'],
-      ['İNG102', 'Akademik İngilizce II', 3, 4, 'BB'],
-      ['BİL104', 'Ayrık Matematik', 3, 4, 'BA'],
-    ],
-  },
-  {
-    donem: '2025–2026 Güz',
-    dersler: [
-      ['BİL201', 'Veri Yapıları', 4, 7, 'BA'],
-      ['BİL203', 'Mantık Devreleri', 3, 6, 'BB'],
-      ['MAT201', 'Lineer Cebir', 3, 6, 'CB'],
-      ['BİL205', 'Web Programlama', 3, 5, 'AA'],
-      ['ATA201', 'Atatürk İlkeleri ve İnkılap Tarihi I', 2, 2, 'BB'],
-      ['SEÇ201', 'Girişimcilik', 2, 4, 'BA'],
-    ],
-  },
-  {
-    donem: '2025–2026 Bahar',
-    dersler: [
-      ['BİL202', 'Bilgisayar Organizasyonu', 4, 7, 'BB'],
-      ['BİL204', 'Sayısal Yöntemler', 3, 6, 'CC'],
-      ['MAT202', 'Diferansiyel Denklemler', 3, 6, 'DC'],
-      ['BİL206', 'Yazılım Geliştirme Pratikleri', 3, 5, 'AA'],
-      ['ATA202', 'Atatürk İlkeleri ve İnkılap Tarihi II', 2, 2, 'BA'],
-      ['SEÇ202', 'İletişim Becerileri', 2, 4, 'AA'],
-    ],
-  },
+/** Bilgisayar Mühendisliği 8 yarıyıllık ders planı (240 AKTS). */
+export const mufredat: (Omit<MufredatDersi, 'durum' | 'harf_notu'> & { yariyil: number })[] = [
+  { yariyil: 1, kod: 'BİL101', ad: 'Bilgisayar Mühendisliğine Giriş', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 1, kod: 'BİL103', ad: 'Algoritma ve Programlama I', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 1, kod: 'MAT101', ad: 'Matematik I (Calculus I)', tur: 'zorunlu', teorik: 4, uygulama: 0, kredi: 4, akts: 6 },
+  { yariyil: 1, kod: 'FİZ101', ad: 'Fizik I', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 1, kod: 'TÜR101', ad: 'Türk Dili I', tur: 'zorunlu', teorik: 2, uygulama: 0, kredi: 2, akts: 2 },
+  { yariyil: 1, kod: 'İNG101', ad: 'İngilizce I', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 2, kod: 'BİL102', ad: 'Algoritma ve Programlama II (OOP)', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 2, kod: 'BİL104', ad: 'Ayrık Matematik', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 2, kod: 'MAT102', ad: 'Matematik II (Calculus II)', tur: 'zorunlu', teorik: 4, uygulama: 0, kredi: 4, akts: 6 },
+  { yariyil: 2, kod: 'FİZ102', ad: 'Fizik II', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 2, kod: 'MAT104', ad: 'Lineer Cebir', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 2, kod: 'TÜR102', ad: 'Türk Dili II', tur: 'zorunlu', teorik: 2, uygulama: 0, kredi: 2, akts: 2 },
+  { yariyil: 3, kod: 'BİL201', ad: 'Veri Yapıları', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 3, kod: 'BİL203', ad: 'Sayısal Tasarım ve Mantık Devreleri', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 3, kod: 'BİL205', ad: 'Nesneye Yönelik Programlama', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 3, kod: 'MAT201', ad: 'Diferansiyel Denklemler', tur: 'zorunlu', teorik: 4, uygulama: 0, kredi: 4, akts: 6 },
+  { yariyil: 3, kod: 'ATA201', ad: 'Atatürk İlkeleri ve İnkılap Tarihi I', tur: 'zorunlu', teorik: 2, uygulama: 0, kredi: 2, akts: 2 },
+  { yariyil: 3, kod: 'SEÇ201', ad: 'Web Teknolojilerine Giriş', tur: 'secmeli', teorik: 3, uygulama: 0, kredi: 3, akts: 4 },
+  { yariyil: 4, kod: 'BİL202', ad: 'Bilgisayar Mimarisi ve Organizasyonu', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 4, kod: 'BİL204', ad: 'Biçimsel Diller ve Otomata Teorisi', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 4, kod: 'BİL206', ad: 'Programlama Dilleri Prensipleri', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 4, kod: 'BİL208', ad: 'Sayısal Yöntemler', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 4, kod: 'ATA202', ad: 'Atatürk İlkeleri ve İnkılap Tarihi II', tur: 'zorunlu', teorik: 2, uygulama: 0, kredi: 2, akts: 2 },
+  { yariyil: 4, kod: 'SEÇ202', ad: 'Kullanıcı Arayüzü Tasarımı', tur: 'secmeli', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 5, kod: 'BİL301', ad: 'Algoritma Analizi', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 5, kod: 'BİL303', ad: 'Veritabanı Sistemleri', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 5, kod: 'BİL305', ad: 'İşletim Sistemleri', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 5, kod: 'BİL307', ad: 'Yazılım Mühendisliği', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 5, kod: 'MAT301', ad: 'Olasılık ve İstatistik', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 6, kod: 'BİL302', ad: 'Bilgisayar Ağları', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 6, kod: 'BİL304', ad: 'Yapay Zekâ ve Makine Öğrenmesi', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 6, kod: 'BİL306', ad: 'Mikroişlemciler ve Gömülü Sistemler', tur: 'zorunlu', teorik: 3, uygulama: 2, kredi: 4, akts: 6 },
+  { yariyil: 6, kod: 'BİL308', ad: 'Bilgi Güvenliği ve Kriptografi', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 6, kod: 'SEÇ302', ad: 'Bulut Bilişim Mimarileri', tur: 'secmeli', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 7, kod: 'BİL401', ad: 'Tasarım Projesi (Bitirme Öncesi)', tur: 'zorunlu', teorik: 1, uygulama: 4, kredi: 3, akts: 8 },
+  { yariyil: 7, kod: 'BİL403', ad: 'Derleyici Tasarımı', tur: 'zorunlu', teorik: 3, uygulama: 0, kredi: 3, akts: 6 },
+  { yariyil: 7, kod: 'BİL405', ad: 'Yazılım Kalite Güvencesi ve Testi', tur: 'secmeli', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 7, kod: 'BİL407', ad: 'Doğal Dil İşleme ve Büyük Dil Modelleri', tur: 'secmeli', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 7, kod: 'STJ401', ad: 'Yaz Stajı I (20 İş Günü)', tur: 'zorunlu', teorik: 0, uygulama: 0, kredi: 0, akts: 6 },
+  { yariyil: 8, kod: 'BİL402', ad: 'Bitirme Projesi', tur: 'zorunlu', teorik: 1, uygulama: 6, kredi: 4, akts: 10 },
+  { yariyil: 8, kod: 'BİL404', ad: 'Mühendislik Etiği ve Hukuku', tur: 'zorunlu', teorik: 2, uygulama: 0, kredi: 2, akts: 4 },
+  { yariyil: 8, kod: 'SEÇ402', ad: 'Dağıtık Sistemler', tur: 'secmeli', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 8, kod: 'SEÇ404', ad: 'Derin Öğrenme Uygulamaları', tur: 'secmeli', teorik: 3, uygulama: 0, kredi: 3, akts: 5 },
+  { yariyil: 8, kod: 'STJ402', ad: 'Yaz Stajı II (20 İş Günü)', tur: 'zorunlu', teorik: 0, uygulama: 0, kredi: 0, akts: 6 },
 ];
 
-/** Aktif dönem derslerinin AKTS değerleri (OBS ders kataloğu). */
-export const aktifDersAkts: Record<string, number> = {
-  BİL301: 7,
-  BİL303: 6,
-  BİL305: 6,
-  BİL307: 5,
-  MAT301: 6,
+/** Tamamlanan dönemler (1–4. yarıyıl) ve harf notları; aktif dönem `dersKayitlari`'ndan gelir. */
+export const gecmisDonemler: { donem: string; yariyil: number }[] = [
+  { donem: '2024–2025 Güz', yariyil: 1 },
+  { donem: '2024–2025 Bahar', yariyil: 2 },
+  { donem: '2025–2026 Güz', yariyil: 3 },
+  { donem: '2025–2026 Bahar', yariyil: 4 },
+];
+
+export const gecmisHarfler: Record<string, string> = {
+  'BİL101': 'AA',
+  'BİL103': 'BA',
+  'MAT101': 'CB',
+  'FİZ101': 'BB',
+  'TÜR101': 'AA',
+  'İNG101': 'CC',
+  'BİL102': 'AA',
+  'BİL104': 'BA',
+  'MAT102': 'BB',
+  'FİZ102': 'CB',
+  'MAT104': 'BB',
+  'TÜR102': 'AA',
+  'BİL201': 'BA',
+  'BİL203': 'BB',
+  'BİL205': 'AA',
+  'MAT201': 'CC',
+  'ATA201': 'AA',
+  'SEÇ201': 'BB',
+  'BİL202': 'BB',
+  'BİL204': 'BA',
+  'BİL206': 'BB',
+  'BİL208': 'CB',
+  'ATA202': 'AA',
+  'SEÇ202': 'AA',
 };
 
 // ---------- Akademik takvim (OBS, FG-02) ----------
@@ -347,16 +371,16 @@ export const akademikTakvim = (): AkademikTakvimOlayi[] => {
 export const profilBilgisi: Omit<Profil, 'ad_soyad' | 'ogrenci_no' | 'e_posta' | 'sinif'> = {
   bolum: {
     ad: 'Bilgisayar Mühendisliği',
-    program: 'Bilgisayar Mühendisliği (İngilizce)',
+    program: 'Bilgisayar Mühendisliği (Türkçe)',
     fakulte: 'Mühendislik-Mimarlık Fakültesi',
-    yerleske: 'Ayazağa',
+    yerleske: 'Ayazağa – Maslak Yerleşkesi',
   },
   danisman: {
     unvan: 'Dr. Öğr. Üyesi',
-    ad_soyad: 'Kerem Aksoy',
-    e_posta: 'kerem.aksoy@ornek.edu.tr',
-    ofis: 'Ayazağa D-214',
-    gorusme_saatleri: 'Salı 14:00–16:00, Perşembe 10:00–11:00',
+    ad_soyad: 'Elif Arslan',
+    e_posta: 'elif.arslan@beykent.edu.tr',
+    ofis: 'Ayazağa Yerleşkesi, B Blok Kat: 3, Oda: B-314',
+    gorusme_saatleri: 'Salı 14:00–16:00 · Perşembe 10:00–12:00',
   },
   kaynak_sistem: 'OBS',
   son_senkron: sonSenkron.OBS,

@@ -14,7 +14,7 @@ from app.models.asistan import CevaplanamayanSoru, IstemKaydi, Sohbet, SohbetMes
 from app.models.base import Base
 from app.models.belge import Belge, BelgeParcasi
 from app.models.kullanici import Kullanici, Riza
-from app.models.kurum import Bolum, Danisman
+from app.models.kurum import Bolum, Danisman, MufredatDersi
 from app.models.senkron import SenkronLog
 from app.models.takvim import AkademikDonem, AkademikTakvimOlayi
 
@@ -37,6 +37,7 @@ __all__ = [
     "Etkinlik",
     "IstemKaydi",
     "Kullanici",
+    "MufredatDersi",
     "Riza",
     "SenkronLog",
     "Sohbet",

@@ -186,3 +186,70 @@ PSG_SINAVLARI: list[tuple[str, SinavTuru, str, tuple[int, str], str, int]] = [
     ("BİL303", SinavTuru.vize, "Veritabanı Sistemleri ara sınavı", (-8, "09:00"), "Ayazağa B-204", 90),
     ("MAT301", SinavTuru.vize, "Olasılık ve İstatistik ara sınavı", (-8, "13:00"), "Ayazağa C-105", 90),
 ]  # fmt: skip
+
+
+# Bilgisayar Mühendisliği 8 yarıyıllık ders planı (OBS AKTS bilgi paketi; 240 AKTS).
+# (kod, ad, zorunlu mu, teorik, uygulama, kredi, akts). 1–5. yarıyıllar Deniz'in aldığı
+# derslerle aynı kodları kullanır; durum DERS_KAYDI'ndan çıkar.
+MUFREDAT: dict[int, list[tuple[str, str, bool, int, int, int, int]]] = {
+    1: [
+        ("BİL101", "Bilgisayar Mühendisliğine Giriş", True, 3, 0, 3, 5),
+        ("BİL103", "Algoritma ve Programlama I", True, 3, 2, 4, 6),
+        ("MAT101", "Matematik I (Calculus I)", True, 4, 0, 4, 6),
+        ("FİZ101", "Fizik I", True, 3, 2, 4, 6),
+        ("TÜR101", "Türk Dili I", True, 2, 0, 2, 2),
+        ("İNG101", "İngilizce I", True, 3, 0, 3, 5),
+    ],
+    2: [
+        ("BİL102", "Algoritma ve Programlama II (OOP)", True, 3, 2, 4, 6),
+        ("BİL104", "Ayrık Matematik", True, 3, 0, 3, 5),
+        ("MAT102", "Matematik II (Calculus II)", True, 4, 0, 4, 6),
+        ("FİZ102", "Fizik II", True, 3, 2, 4, 6),
+        ("MAT104", "Lineer Cebir", True, 3, 0, 3, 5),
+        ("TÜR102", "Türk Dili II", True, 2, 0, 2, 2),
+    ],
+    3: [
+        ("BİL201", "Veri Yapıları", True, 3, 2, 4, 6),
+        ("BİL203", "Sayısal Tasarım ve Mantık Devreleri", True, 3, 2, 4, 6),
+        ("BİL205", "Nesneye Yönelik Programlama", True, 3, 0, 3, 6),
+        ("MAT201", "Diferansiyel Denklemler", True, 4, 0, 4, 6),
+        ("ATA201", "Atatürk İlkeleri ve İnkılap Tarihi I", True, 2, 0, 2, 2),
+        ("SEÇ201", "Web Teknolojilerine Giriş", False, 3, 0, 3, 4),
+    ],
+    4: [
+        ("BİL202", "Bilgisayar Mimarisi ve Organizasyonu", True, 3, 2, 4, 6),
+        ("BİL204", "Biçimsel Diller ve Otomata Teorisi", True, 3, 0, 3, 6),
+        ("BİL206", "Programlama Dilleri Prensipleri", True, 3, 0, 3, 6),
+        ("BİL208", "Sayısal Yöntemler", True, 3, 0, 3, 5),
+        ("ATA202", "Atatürk İlkeleri ve İnkılap Tarihi II", True, 2, 0, 2, 2),
+        ("SEÇ202", "Kullanıcı Arayüzü Tasarımı", False, 3, 0, 3, 5),
+    ],
+    5: [
+        ("BİL301", "Algoritma Analizi", True, 3, 2, 4, 6),
+        ("BİL303", "Veritabanı Sistemleri", True, 3, 2, 4, 6),
+        ("BİL305", "İşletim Sistemleri", True, 3, 2, 4, 6),
+        ("BİL307", "Yazılım Mühendisliği", True, 3, 0, 3, 6),
+        ("MAT301", "Olasılık ve İstatistik", True, 3, 0, 3, 6),
+    ],
+    6: [
+        ("BİL302", "Bilgisayar Ağları", True, 3, 2, 4, 6),
+        ("BİL304", "Yapay Zekâ ve Makine Öğrenmesi", True, 3, 2, 4, 6),
+        ("BİL306", "Mikroişlemciler ve Gömülü Sistemler", True, 3, 2, 4, 6),
+        ("BİL308", "Bilgi Güvenliği ve Kriptografi", True, 3, 0, 3, 6),
+        ("SEÇ302", "Bulut Bilişim Mimarileri", False, 3, 0, 3, 6),
+    ],
+    7: [
+        ("BİL401", "Tasarım Projesi (Bitirme Öncesi)", True, 1, 4, 3, 8),
+        ("BİL403", "Derleyici Tasarımı", True, 3, 0, 3, 6),
+        ("BİL405", "Yazılım Kalite Güvencesi ve Testi", False, 3, 0, 3, 5),
+        ("BİL407", "Doğal Dil İşleme ve Büyük Dil Modelleri", False, 3, 0, 3, 5),
+        ("STJ401", "Yaz Stajı I (20 İş Günü)", True, 0, 0, 0, 6),
+    ],
+    8: [
+        ("BİL402", "Bitirme Projesi", True, 1, 6, 4, 10),
+        ("BİL404", "Mühendislik Etiği ve Hukuku", True, 2, 0, 2, 4),
+        ("SEÇ402", "Dağıtık Sistemler", False, 3, 0, 3, 5),
+        ("SEÇ404", "Derin Öğrenme Uygulamaları", False, 3, 0, 3, 5),
+        ("STJ402", "Yaz Stajı II (20 İş Günü)", True, 0, 0, 0, 6),
+    ],
+}  # fmt: skip

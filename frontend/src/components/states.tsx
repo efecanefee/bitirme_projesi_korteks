@@ -22,7 +22,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
     <Alert
       severity="error"
       variant="outlined"
-      icon={<KortiMascot state="sad" size={30} mini decorative />}
+      icon={<KortiMascot state="worry" size={30} mini decorative />}
       sx={{ mx: 3, mb: 2.5, alignItems: 'center' }}
       action={
         onRetry ? (

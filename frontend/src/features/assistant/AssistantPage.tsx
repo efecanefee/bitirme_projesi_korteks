@@ -24,6 +24,7 @@ import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
 import { useCevrimici } from '@/lib/useCevrimici';
 import { KortiMascot } from '@/components/korti/KortiMascot';
 import { SORU_ODAKLA_OLAYI } from '@/components/korti/kortiStore';
+import { useKlavyeTepkisi, useSelam } from '@/components/korti/kortiKancalari';
 
 const GENEL_ONERILER = [
   'Bütünlemeye kimler girebilir?',
@@ -46,6 +47,8 @@ export function AssistantPage() {
   );
   const [deger, setDeger] = useState('');
   const [seciliId, setSeciliId] = useState<number | null>(null);
+  /** Az önce gelen yanıt: metni akar, Korti konuşur (geçmişten açılan yanıtlar akmaz) */
+  const [canliId, setCanliId] = useState<number | null>(null);
   const [gecmisAcik, setGecmisAcik] = useState(false);
   const cevrimici = useCevrimici();
   const [dersBaglami, setDersBaglami] = useState<string | null>(params.get('ders'));
@@ -69,6 +72,7 @@ export function AssistantPage() {
         onSuccess: (m) => {
           setSohbetId(m.sohbet_id);
           setSeciliId(m.id);
+          setCanliId(m.id);
         },
       },
     );
@@ -121,6 +125,8 @@ export function AssistantPage() {
   const oneriler = dersBaglami ? dersOnerileri(dersBaglami) : GENEL_ONERILER;
   const bekleyenSoru = sor.isPending ? sor.variables?.soru : undefined;
   const bos = liste.length === 0 && !bekleyenSoru;
+  const klavye = useKlavyeTepkisi(deger);
+  const selam = useSelam('idle');
 
   return (
     <Box
@@ -184,7 +190,9 @@ export function AssistantPage() {
 
         <Box
           ref={listeRef}
-          sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 4 }, py: 3 }}
+          // Kaydırılabilir alan klavyeyle de kaydırılabilsin (WCAG 2.1.1, axe scrollable-region-focusable)
+          tabIndex={0}
+          sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 4 }, py: 3, '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'secondary.main', outlineOffset: -2 } }}
           role="log"
           aria-live="polite"
           aria-label="Sohbet"
@@ -201,7 +209,15 @@ export function AssistantPage() {
                 alignItems: 'center',
               }}
             >
-              <KortiMascot state={deger.trim() ? 'listen' : 'idle'} size={180} decorative />
+              <KortiMascot
+                state={deger.trim() ? 'listen' : selam}
+                size={220}
+                decorative
+                etkilesimli
+                uyku={!deger.trim()}
+                tusSayaci={klavye.tusSayaci}
+                merakli={klavye.merakli}
+              />
               <Typography variant="h2" sx={{ mt: 2 }}>
                 Merhaba, ben Korti
               </Typography>
@@ -220,6 +236,7 @@ export function AssistantPage() {
                     mesaj={m}
                     selected={genis && secili?.id === m.id && liste.length > 1}
                     onSelect={() => setSeciliId(m.id)}
+                    canli={m.id === canliId}
                   />
                 </Stack>
               ))}

@@ -1,16 +1,36 @@
-import { useId } from "react";
-import "./KortiMascot.css";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import type { KaynakSistem } from '@/api/types';
+import { KortiCizim } from './KortiCizim';
+import { useKortiStore } from './kortiStore';
+import { useHareketAzaltildi } from './kortiKancalari';
+import './KortiMascot.css';
 
-/** Korti'nin durumları: uygulamadaki sohbet akışına göre değiştir. */
-export type KortiState = "idle" | "listen" | "think" | "found" | "sad" | "dance";
+/** Korti'nin ruh halleri: uygulamadaki akışa göre değiştir. */
+export type KortiState =
+  | 'idle'
+  | 'listen'
+  | 'think'
+  | 'talk'
+  | 'found'
+  | 'sad'
+  | 'dance'
+  | 'wink'
+  | 'sleep'
+  | 'party'
+  | 'worry';
 
 const LABELS: Record<KortiState, string> = {
-  idle: "Korti bekliyor",
-  listen: "Korti dinliyor",
-  think: "Korti düşünüyor",
-  found: "Korti cevabı buldu",
-  sad: "Korti cevabı bulamadı",
-  dance: "Korti dans ediyor",
+  idle: 'Korti bekliyor',
+  listen: 'Korti dinliyor',
+  think: 'Korti düşünüyor',
+  talk: 'Korti yanıtı yazıyor',
+  found: 'Korti cevabı buldu',
+  sad: 'Korti cevabı bulamadı',
+  dance: 'Korti dans ediyor',
+  wink: 'Korti el sallıyor',
+  sleep: 'Korti uyuyor',
+  party: 'Korti kutluyor',
+  worry: 'Korti endişeli',
 };
 
 interface KortiMascotProps {
@@ -18,32 +38,280 @@ interface KortiMascotProps {
   /** Piksel cinsinden genişlik; yükseklik oranla ayarlanır. */
   size?: number;
   className?: string;
+  style?: CSSProperties;
   /**
-   * Küçük boyut (avatar, düğme): kep, balon ve el-ayak gizlenir, yüz kalır.
+   * Küçük boyut (avatar, düğme): kep, balon, el-ayak ve gövde aksesuarları gizlenir, yüz kalır.
    * Tasarım kılavuzu: "Küçük boyutlarda kep ve balon düşer, yüz kalır."
    */
   mini?: boolean;
   /** Yanında zaten metin olan yerlerde ekran okuyucudan gizler (canlı bölge oluşturmaz). */
   decorative?: boolean;
+  /** Buldu / yazıyor hâllerinde elinde tuttuğu kaynak kartı (OBS, Pusula, PSG). */
+  kaynak?: KaynakSistem | null;
+  /** Üzerine gelince büyür, tıklayınca zıplar, 5 tıklamada dans eder, uzun bekleyince utanır. */
+  etkilesimli?: boolean;
+  /** Yüz imleci izler. Varsayılan: büyük Korti'lerde açık, küçüklerde kapalı. */
+  takip?: boolean;
+  /** Uzun süre işlem olmayınca uyur; hareketle göz kırparak uyanır. */
+  uyku?: boolean;
+  /** Başını yana eğip "?" balonu çıkarır (yazmayı bırakınca). */
+  merakli?: boolean;
+  /** Akademik takvim aksesuarı ve gece/sabah hâli uygulansın mı. */
+  ortam?: boolean;
+  /** Her artışta kısa bir tuş tepkisi (klavyeye tepki). */
+  tusSayaci?: number;
+  /** Her artışta jöle gibi esneyip toparlanır (sürükle-bırak, pencere kapanışı). */
+  joleSayaci?: number;
+}
+
+const UYKU_MS = 60_000;
+const DANS_TIKLAMA = 5;
+
+/* Göz takibi: sayfada tek bir dinleyici; yüz, CSS değişkenleriyle imlece doğru kayar (yeniden çizim yok). */
+const izlenenler = new Set<HTMLElement>();
+let takipBagli = false;
+function imlecHareketi(e: PointerEvent) {
+  for (const el of izlenenler) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height * 0.55);
+    const mesafe = Math.hypot(dx, dy) || 1;
+    const guc = Math.min(mesafe / 160, 1);
+    el.style.setProperty('--lx', `${((dx / mesafe) * guc * 5).toFixed(2)}px`);
+    el.style.setProperty('--ly', `${((dy / mesafe) * guc * 4).toFixed(2)}px`);
+  }
+}
+function takibeEkle(el: HTMLElement) {
+  izlenenler.add(el);
+  if (!takipBagli) {
+    window.addEventListener('pointermove', imlecHareketi, { passive: true });
+    takipBagli = true;
+  }
+}
+function takiptenCikar(el: HTMLElement) {
+  izlenenler.delete(el);
+  el.style.removeProperty('--lx');
+  el.style.removeProperty('--ly');
+  if (takipBagli && izlenenler.size === 0) {
+    window.removeEventListener('pointermove', imlecHareketi);
+    takipBagli = false;
+  }
+}
+
+/** Animasyon sınıfını baştan oynatır. */
+function yenidenOynat(el: HTMLElement | null, sinif: string, ms: number) {
+  if (!el) return;
+  el.classList.remove(sinif);
+  void el.offsetWidth;
+  el.classList.add(sinif);
+  window.setTimeout(() => el.classList.remove(sinif), ms);
 }
 
 /**
- * Korteks yapay zekâ maskotu.
+ * Korteks yapay zekâ maskotu (C+ hacimli jöle tarzı).
  * - idle: el ve ayaklar içeri girer, havada süzülür, göz kırpar
- * - listen / think / found / sad / dance: el ve ayaklar çıkar, duruma özel animasyon
- * prefers-reduced-motion açıksa animasyonlar kapanır, sadece ifade değişir.
+ * - diğer hâller: el ve ayaklar çıkar, duruma özel ifade ve animasyon
+ * Ayarlarda ya da cihazda "hareketi azalt" açıksa animasyon ve takip kapanır, yalnızca ifade değişir.
  */
-export default function KortiMascot({ state = "idle", size = 160, className = "", mini = false, decorative = false }: KortiMascotProps) {
-  const gid = `korti-grad-${useId().replace(/:/g, "")}`;
-  const url = `url(#${gid})`;
-  const label = LABELS[state];
+export default function KortiMascot({
+  state = 'idle',
+  size = 160,
+  className = '',
+  style,
+  mini = false,
+  decorative = false,
+  kaynak = null,
+  etkilesimli = false,
+  takip,
+  uyku = false,
+  merakli = false,
+  ortam = true,
+  tusSayaci = 0,
+  joleSayaci = 0,
+}: KortiMascotProps) {
+  const g = `k${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const ref = useRef<HTMLDivElement>(null);
+  const azalt = useHareketAzaltildi();
+  const aksesuar = useKortiStore((s) => s.ortam.aksesuar);
+  const zaman = useKortiStore((s) => s.ortam.zaman);
+  const [gecici, setGecici] = useState<KortiState | null>(null);
+  const [utangac, setUtangac] = useState(false);
+  const tiklamalar = useRef<number[]>([]);
+  const zamanlayicilar = useRef<number[]>([]);
+  const ilkCizim = useRef(true);
+
+  const etkin = gecici ?? state;
+  const izle = (takip ?? (!mini && size >= 80)) && !azalt;
+
+  const zamanla = (fn: () => void, ms: number) => {
+    zamanlayicilar.current.push(window.setTimeout(fn, ms));
+  };
+  useEffect(() => () => zamanlayicilar.current.forEach((t) => window.clearTimeout(t)), []);
+
+  // Göz takibi
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !izle) return;
+    takibeEkle(el);
+    return () => takiptenCikar(el);
+  }, [izle]);
+
+  // Ruh hali değişince kısa sıkışma-zıplama geçişi
+  useEffect(() => {
+    if (ilkCizim.current) {
+      ilkCizim.current = false;
+      return;
+    }
+    if (!azalt) yenidenOynat(ref.current, 'k-swap', 460);
+  }, [etkin, azalt]);
+
+  useEffect(() => {
+    if (tusSayaci && !azalt) yenidenOynat(ref.current, 'k-tus', 210);
+  }, [tusSayaci, azalt]);
+
+  useEffect(() => {
+    if (joleSayaci && !azalt) yenidenOynat(ref.current, 'k-jole', 860);
+  }, [joleSayaci, azalt]);
+
+  // Uyku: uzun süre hareket yoksa uyur, hareketle göz kırparak uyanır
+  useEffect(() => {
+    if (!uyku) return;
+    let sayac = 0;
+    let uyudu = false;
+    const kur = () => {
+      window.clearTimeout(sayac);
+      if (uyudu) {
+        uyudu = false;
+        setGecici('wink');
+        zamanla(() => setGecici((s) => (s === 'wink' ? null : s)), 1700);
+      }
+      sayac = window.setTimeout(() => {
+        uyudu = true;
+        setGecici('sleep');
+      }, UYKU_MS);
+    };
+    const olaylar = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    olaylar.forEach((o) => window.addEventListener(o, kur, { passive: true }));
+    kur();
+    return () => {
+      window.clearTimeout(sayac);
+      olaylar.forEach((o) => window.removeEventListener(o, kur));
+      setGecici((s) => (s === 'sleep' ? null : s));
+    };
+  }, [uyku]);
+
+  // Sabah ilk açılışta (06–11) günde bir kez gerinir
+  useEffect(() => {
+    if (mini || !ortam || azalt || zaman !== 'sabah') return;
+    const st = useKortiStore.getState();
+    const bugun = new Date().toDateString();
+    if (st.gerinmeGunu === bugun) return;
+    st.setGerinmeGunu(bugun);
+    zamanla(() => yenidenOynat(ref.current, 'k-gerin', 1850), 600);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zaman]);
+
+  const tikla = () => {
+    if (!etkilesimli) return;
+    if (tikYut.current) {
+      tikYut.current = false;
+      return;
+    }
+    setUtangac(false);
+    const simdi = Date.now();
+    tiklamalar.current = [...tiklamalar.current.filter((t) => simdi - t < 2000), simdi];
+    if (tiklamalar.current.length >= DANS_TIKLAMA) {
+      tiklamalar.current = [];
+      setGecici('dance');
+      zamanla(() => setGecici((s) => (s === 'dance' ? null : s)), 2800);
+    } else if (!azalt) {
+      yenidenOynat(ref.current, 'k-tap', 620);
+    }
+  };
+  // Jöle gibi esnetme: basılı tutunca ezilir, sürükleyince o yöne uzar, bırakınca titreyerek toparlanır
+  const cekme = useRef<{ x: number; y: number; esnedi: boolean } | null>(null);
+  const tikYut = useRef(false);
+  const bas = (e: RPointerEvent<HTMLDivElement>) => {
+    if (!etkilesimli || azalt || e.button !== 0) return;
+    cekme.current = { x: e.clientX, y: e.clientY, esnedi: false };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    e.currentTarget.classList.add('k-basili');
+    setUtangac(false);
+    window.clearTimeout(utanmaRef.current);
+  };
+  const esnet = (e: RPointerEvent<HTMLDivElement>) => {
+    const c = cekme.current;
+    if (!c) return;
+    const sinir = (v: number) => Math.max(-160, Math.min(160, v));
+    const dx = sinir(e.clientX - c.x);
+    const dy = sinir(e.clientY - c.y);
+    if (!c.esnedi && Math.hypot(dx, dy) < 4) return;
+    c.esnedi = true;
+    const el = e.currentTarget;
+    el.classList.add('k-cekiliyor');
+    el.style.setProperty('--cx', `${(dx * 0.5).toFixed(1)}px`);
+    el.style.setProperty('--cy', `${(dy * 0.5).toFixed(1)}px`);
+    el.style.setProperty('--csk', `${Math.max(-38, Math.min(38, dx / 3)).toFixed(1)}deg`);
+    el.style.setProperty('--csx', Math.max(0.55, 1 + Math.abs(dx) / 110 - Math.abs(dy) / 260).toFixed(3));
+    el.style.setProperty('--csy', Math.max(0.55, 1 + Math.abs(dy) / 110 - Math.abs(dx) / 260).toFixed(3));
+  };
+  const birak = (e: RPointerEvent<HTMLDivElement>) => {
+    const c = cekme.current;
+    if (!c) return;
+    cekme.current = null;
+    const el = e.currentTarget;
+    el.classList.remove('k-basili', 'k-cekiliyor');
+    ['--cx', '--cy', '--csk', '--csx', '--csy'].forEach((d) => el.style.removeProperty(d));
+    if (c.esnedi) {
+      tikYut.current = true;
+      yenidenOynat(el, 'k-jole-guclu', 1100);
+    }
+  };
+  const utanmaRef = useRef(0);
+  const ustune = () => {
+    if (!etkilesimli || azalt) return;
+    window.clearTimeout(utanmaRef.current);
+    utanmaRef.current = window.setTimeout(() => setUtangac(true), 1000);
+  };
+  const ayril = () => {
+    window.clearTimeout(utanmaRef.current);
+    setUtangac(false);
+  };
+  useEffect(() => () => window.clearTimeout(utanmaRef.current), []);
+
+  const siniflar = [
+    'korti',
+    `s-${etkin}`,
+    mini && 'k-mini',
+    etkilesimli && 'k-etkin',
+    kaynak && `src-${kaynak.toLowerCase()}`,
+    ortam && aksesuar && `aks-${aksesuar}`,
+    ortam && zaman === 'gece' && 'zaman-gece',
+    merakli && 'k-merakli',
+    utangac && 'k-utangac',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <div
-      className={`korti s-${state}${mini ? " k-mini" : ""} ${className}`.trim()}
-      style={{ width: size }}
-      {...(decorative ? { "aria-hidden": true } : { role: "status", "aria-live": "polite" as const })}
+      ref={ref}
+      className={siniflar}
+      style={{ width: size, ...style }}
+      onClick={etkilesimli ? tikla : undefined}
+      onPointerEnter={etkilesimli ? ustune : undefined}
+      onPointerLeave={etkilesimli ? ayril : undefined}
+      onPointerDown={etkilesimli ? bas : undefined}
+      onPointerMove={etkilesimli ? esnet : undefined}
+      onPointerUp={etkilesimli ? birak : undefined}
+      onPointerCancel={etkilesimli ? birak : undefined}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'status', 'aria-live': 'polite' as const })}
     >
-      <svg className="k-svg" viewBox={mini ? "8 24 184 146" : "-12 -6 234 206"} {...(decorative ? {} : { role: "img", "aria-label": label })}><ellipse className="k-shadow" cx="100" cy="180" rx="58" ry="6" fill="#7DD3FC" opacity="0.18" /><g className="k-wrap"><g className="k-bob"><g className="k-limbs"><g className="k-foot k-foot-l"><ellipse cx="80" cy="160" rx="16" ry="11" fill={url} stroke="#9A3412" strokeOpacity="0.8" strokeWidth="3.2" /></g><g className="k-foot k-foot-r"><ellipse cx="120" cy="160" rx="16" ry="11" fill={url} stroke="#9A3412" strokeOpacity="0.8" strokeWidth="3.2" /></g><g className="k-hand k-hand-l"><ellipse cx="17" cy="132" rx="11" ry="15" transform="rotate(25 17 132)" fill={url} stroke="#9A3412" strokeOpacity="0.8" strokeWidth="3.2" /></g><g className="k-hand k-hand-r"><ellipse cx="183" cy="132" rx="11" ry="15" transform="rotate(-25 183 132)" fill={url} stroke="#9A3412" strokeOpacity="0.8" strokeWidth="3.2" /></g></g><defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FDBA74" /><stop offset="0.5" stopColor="#FB923C" /><stop offset="1" stopColor="#EA580C" /></linearGradient></defs><path d="M100 50 C96 36 82 28 66 32 C50 28 30 40 28 58 C14 66 10 88 18 102 C10 118 18 140 36 146 C42 160 64 166 80 158 C88 162 96 160 100 154 C104 160 112 162 120 158 C136 166 158 160 164 146 C182 140 190 118 182 102 C190 88 186 66 172 58 C170 40 150 28 134 32 C118 28 104 36 100 50 Z" fill={url} stroke="#9A3412" strokeWidth="3.2" strokeLinejoin="round" strokeOpacity="0.8" /><path d="M100 50 C96 60 104 68 100 78 C97 86 102 90 100 94 M100 154 L100 148" fill="none" stroke="#9A3412" strokeWidth="3.2" strokeOpacity="0.75" strokeLinecap="round" /><g fill="none" stroke="#9A3412" strokeWidth="3" strokeLinecap="round" opacity="0.4"><path d="M60 44 C68 39 76 48 86 43" /><path d="M38 62 C46 55 54 66 62 59 C68 54 74 61 82 56" /><path d="M91 62 C85 69 92 77 86 84" /><path d="M22 84 C30 79 34 90 44 87" /><path d="M18 110 C26 105 30 116 39 111" /><path d="M 140 44 C 132 39 124 48 114 43" /><path d="M 162 62 C 154 55 146 66 138 59 C 132 54 126 61 118 56" /><path d="M 109 62 C 115 69 108 77 114 84" /><path d="M 178 84 C 170 79 166 90 156 87" /><path d="M 182 110 C 174 105 170 116 161 111" /></g><ellipse cx="56" cy="46" rx="11" ry="5.5" fill="#FFFFFF" opacity="0.45" transform="rotate(-22 56 46)" /><ellipse cx="140" cy="44" rx="8" ry="4" fill="#FFFFFF" opacity="0.35" transform="rotate(-18 140 44)" /><g className="k-face f-idle"><g transform="translate(0 5)"><g className="k-blink"><ellipse cx="71.0" cy="116.0" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="74.2" cy="111" r="3.8" fill="#FFFFFF" /><circle cx="69.0" cy="120.0" r="1.6" fill="#FFFFFF" /><ellipse cx="129.0" cy="116.0" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="132.2" cy="111" r="3.8" fill="#FFFFFF" /><circle cx="127.0" cy="120.0" r="1.6" fill="#FFFFFF" /></g><ellipse cx="50" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M44 136 L47 131 M49 136 L52 131 M54 136 L57 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><ellipse cx="150" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M144 136 L147 131 M149 136 L152 131 M154 136 L157 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><path d="M92 133 Q96 139 100 134 Q104 139 108 133" fill="none" stroke="#3B2314" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></g></g><g className="k-face f-listen"><g transform="translate(0 5)"><g className="k-blink"><ellipse cx="71.0" cy="115.4" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="74.2" cy="110" r="3.8" fill="#FFFFFF" /><circle cx="69.0" cy="119.4" r="1.6" fill="#FFFFFF" /><ellipse cx="129.0" cy="115.4" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="132.2" cy="110" r="3.8" fill="#FFFFFF" /><circle cx="127.0" cy="119.4" r="1.6" fill="#FFFFFF" /></g><ellipse cx="50" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M44 136 L47 131 M49 136 L52 131 M54 136 L57 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><ellipse cx="150" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M144 136 L147 131 M149 136 L152 131 M154 136 L157 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><path d="M93 133 Q100 141 107 133" fill="none" stroke="#3B2314" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></g></g><g className="k-face f-think"><g transform="translate(0 5)"><g className="k-look"><ellipse cx="69.2" cy="114.2" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="71.2" cy="108" r="3.8" fill="#FFFFFF" /><circle cx="67.2" cy="118.2" r="1.6" fill="#FFFFFF" /><ellipse cx="127.2" cy="114.2" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="129.2" cy="108" r="3.8" fill="#FFFFFF" /><circle cx="125.2" cy="118.2" r="1.6" fill="#FFFFFF" /></g><ellipse cx="50" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M44 136 L47 131 M49 136 L52 131 M54 136 L57 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><ellipse cx="150" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M144 136 L147 131 M149 136 L152 131 M154 136 L157 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><path d="M116 98 Q126 92 136 97" fill="none" stroke="#3B2314" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><ellipse cx="104" cy="138" rx="3.8" ry="5" fill="#F47C9C" stroke="#3B2314" strokeWidth="2.6" /></g></g><g className="k-face f-found"><g transform="translate(0 5)"><path d="M66 108 L80 116 L66 124" fill="none" stroke="#3B2314" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M134 108 L120 116 L134 124" fill="none" stroke="#3B2314" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /><ellipse cx="50" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M44 136 L47 131 M49 136 L52 131 M54 136 L57 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><ellipse cx="150" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M144 136 L147 131 M149 136 L152 131 M154 136 L157 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><path d="M90 130 Q100 132 110 130 Q109 146 100 146 Q91 146 90 130 Z" fill="#F47C9C" stroke="#3B2314" strokeWidth="3" strokeLinejoin="round" /></g></g><g className="k-face f-sad"><g transform="translate(0 5)"><ellipse cx="71.0" cy="117.2" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="74.2" cy="113" r="3.8" fill="#FFFFFF" /><circle cx="69.0" cy="121.2" r="1.6" fill="#FFFFFF" /><ellipse cx="129.0" cy="117.2" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="132.2" cy="113" r="3.8" fill="#FFFFFF" /><circle cx="127.0" cy="121.2" r="1.6" fill="#FFFFFF" /><ellipse cx="50" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M44 136 L47 131 M49 136 L52 131 M54 136 L57 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><ellipse cx="150" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M144 136 L147 131 M149 136 L152 131 M154 136 L157 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><path d="M64 101 L82 96" fill="none" stroke="#3B2314" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M136 101 L118 96" fill="none" stroke="#3B2314" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M93 140 Q100 133 107 140" fill="none" stroke="#3B2314" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></g></g><g className="k-face f-dance"><g transform="translate(0 5)"><g className="k-blink"><ellipse cx="71.0" cy="116.0" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="74.2" cy="111" r="3.8" fill="#FFFFFF" /><circle cx="69.0" cy="120.0" r="1.6" fill="#FFFFFF" /><ellipse cx="129.0" cy="116.0" rx="9.5" ry="12.5" fill="#3B2314" /><circle cx="132.2" cy="111" r="3.8" fill="#FFFFFF" /><circle cx="127.0" cy="120.0" r="1.6" fill="#FFFFFF" /></g><ellipse cx="50" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M44 136 L47 131 M49 136 L52 131 M54 136 L57 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><ellipse cx="150" cy="134" rx="13" ry="7.5" fill="#F9A8D4" /><path d="M144 136 L147 131 M149 136 L152 131 M154 136 L157 131" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" /><path d="M90 130 Q100 132 110 130 Q109 146 100 146 Q91 146 90 130 Z" fill="#F47C9C" stroke="#3B2314" strokeWidth="3" strokeLinejoin="round" /></g></g><g className="k-cap"><g transform="rotate(12 120 40)"><path d="M98 44 L98 55 Q120 63 142 55 L142 44 Z" fill="#0F172A" stroke="#7DD3FC" strokeWidth="1.6" strokeLinejoin="round" /><polygon points="120,22 160,38 120,52 80,38" fill="#1E293B" stroke="#7DD3FC" strokeWidth="1.6" strokeLinejoin="round" /><polygon points="120,25 152,38 120,49" fill="#334155" /><path d="M120 37 L156 44 L156 60" fill="none" stroke="#7DD3FC" strokeWidth="2.5" strokeLinecap="round" /><rect x="152" y="58" width="8" height="9" rx="2" fill="#7DD3FC" /><circle cx="120" cy="37" r="3.2" fill="#7DD3FC" /></g></g><g className="k-chin"><ellipse cx="140" cy="157" rx="12" ry="10" fill="#FB923C" stroke="#9A3412" strokeOpacity="0.8" strokeWidth="3.2" /><ellipse cx="137" cy="154" rx="3.5" ry="2" fill="#FFFFFF" opacity="0.5" /></g><g className="k-x x-listen"><g transform="translate(4 -16)"><path d="M182 50 H208 A8 8 0 0 1 216 58 V70 A8 8 0 0 1 208 78 H192 L183 87 L185 78 H182 A8 8 0 0 1 174 70 V58 A8 8 0 0 1 182 50 Z" fill="#7DD3FC" /><circle className="k-dot d1" cx="186" cy="64" r="2.6" fill="#0F172A" /><circle className="k-dot d2" cx="195" cy="64" r="2.6" fill="#0F172A" /><circle className="k-dot d3" cx="204" cy="64" r="2.6" fill="#0F172A" /></g></g><g className="k-x x-think"><circle className="k-pop p1" cx="178" cy="62" r="4" fill="#FFFFFF" stroke="#7DD3FC" strokeWidth="2" /><circle className="k-pop p2" cx="188" cy="48" r="5.5" fill="#FFFFFF" stroke="#7DD3FC" strokeWidth="2" /><g className="k-pop p3"><ellipse cx="200" cy="26" rx="22" ry="15" fill="#FFFFFF" stroke="#7DD3FC" strokeWidth="2" /><circle className="k-dot d1" cx="191" cy="26" r="3" fill="#0F172A" /><circle className="k-dot d2" cx="200" cy="26" r="3" fill="#0F172A" /><circle className="k-dot d3" cx="209" cy="26" r="3" fill="#0F172A" /></g></g><g className="k-x x-found"><g className="k-bulb"><g transform="translate(-12 -16) rotate(-12 34 44)"><circle cx="34" cy="40" r="15" fill="#FDE68A" opacity="0.5" /><circle cx="34" cy="40" r="11" fill="#FCD34D" /><rect x="29" y="49" width="10" height="7" rx="2" fill="#94A3B8" /><circle cx="30" cy="36" r="3" fill="#FFFFFF" opacity="0.8" /><g stroke="#F59E0B" strokeWidth="3" strokeLinecap="round"><path d="M34 18 L34 12" /><path d="M16 26 L11 22" /><path d="M52 26 L57 22" /><path d="M12 42 L6 42" /></g></g></g><g className="k-tw t1"><path transform="translate(204 128) scale(1.1)" d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="#FBBF24" /></g><g className="k-tw t2"><path transform="translate(4 132) scale(0.7)" d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="#FBBF24" /></g><g className="k-tw t3"><path transform="translate(192 150) scale(0.6)" d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="#A78BFA" /></g></g><g className="k-x x-sad"><g className="k-tear"><path d="M60 133 C56 141 56 147 61 147 C66 147 66 141 60 133 Z" fill="#7DD3FC" /></g><g className="k-q q1"><text x="188" y="124" fontFamily="Space Grotesk, sans-serif" fontSize="34" fontWeight="700" fill="#0EA5E9">?</text></g><g className="k-q q2"><text x="-6" y="72" fontFamily="Space Grotesk, sans-serif" fontSize="26" fontWeight="700" fill="#94A3B8">?</text></g></g><g className="k-x x-dance"><g className="k-heart h1"><path transform="translate(192 50) scale(1.3)" d="M0 6 C-9 0 -7 -8 0 -4 C7 -8 9 0 0 6 Z" fill="#F472B6" /></g><g className="k-heart h2"><path transform="translate(6 70) scale(0.9)" d="M0 6 C-9 0 -7 -8 0 -4 C7 -8 9 0 0 6 Z" fill="#F9A8D4" /></g><g className="k-heart h3"><path transform="translate(200 110) scale(0.8)" d="M0 6 C-9 0 -7 -8 0 -4 C7 -8 9 0 0 6 Z" fill="#F472B6" /></g><g className="k-note n1"><path d="M-2 40 V24 L10 21 V37" fill="none" stroke="#7DD3FC" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /><circle cx="-4" cy="40" r="3.5" fill="#0F172A" /><circle cx="8" cy="37" r="3.5" fill="#0F172A" /></g></g></g></g></svg>
+      <svg className="k-svg" viewBox={mini ? '8 24 184 146' : '-12 -6 234 206'} {...(decorative ? {} : { role: 'img', 'aria-label': LABELS[etkin] })}>
+        <KortiCizim g={g} />
+      </svg>
     </div>
   );
 }

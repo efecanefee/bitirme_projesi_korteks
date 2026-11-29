@@ -111,7 +111,7 @@ export function SunucuUyarisi() {
   return (
     <Box role="alert" sx={{ ...kapsayici, borderColor: 'warning.main', width: 460, display: 'flex', gap: 1.5, alignItems: 'flex-start', p: 2 }}>
       <Box sx={{ flexShrink: 0 }}>
-        <KortiMascot state="sad" size={52} mini decorative />
+        <KortiMascot state="worry" size={52} mini decorative />
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 700 }}>Korteks sunucusuna şu an ulaşılamıyor</Typography>

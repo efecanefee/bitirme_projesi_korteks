@@ -50,3 +50,134 @@
 .korti.k-mini .k-cap,.korti.k-mini .k-x,.korti.k-mini .k-limbs,.korti.k-mini .k-chin,.korti.k-mini .k-shadow{display:none}
 .korti.k-mini .k-svg{overflow:hidden}
 html.hareket-azalt .korti *{animation:none!important;transition:opacity .2s!important}
+/* --- v3: yeni ruh halleri --- */
+.korti.s-wink .f-wink,.korti.s-wink .x-wink,.korti.s-sleep .f-sleep,.korti.s-sleep .x-sleep,.korti.s-party .f-party,.korti.s-party .x-party,.korti.s-worry .f-worry,.korti.s-worry .x-worry{opacity:1}
+
+/* Göz kırpıyor: sağ el selam verir, sol el içeride */
+.korti.s-wink .k-hand-l{transform:translate(16px,-6px) scale(.2);opacity:0}
+.korti.s-wink .k-hand-r{animation:k-hi 1.1s ease-in-out infinite}
+.korti.s-wink .k-bob{animation:k-float 3.2s ease-in-out infinite}
+
+/* Uyuyor: el-ayak içeride, yavaş nefes, kep yana kayar */
+.korti.s-sleep .k-hand-l{transform:translate(16px,-6px) scale(.2);opacity:0}.korti.s-sleep .k-hand-r{transform:translate(-16px,-6px) scale(.2);opacity:0}.korti.s-sleep .k-foot{transform:translateY(-16px) scale(.3);opacity:0}
+.korti.s-sleep .k-bob{animation:k-breathe 4.2s ease-in-out infinite}
+.korti .k-cap{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.korti.s-sleep .k-cap{transform:translate(5px,5px) rotate(12deg)}
+.korti .k-z{animation:k-zz 3s ease-out infinite}.korti .z2{animation-delay:1s}.korti .z3{animation-delay:2s}
+
+/* Kutlama: eller havada, kep fırlar, konfeti yağar */
+.korti.s-party .k-hand-l{animation:k-cheer-l .7s ease-in-out infinite}.korti.s-party .k-hand-r{animation:k-cheer-r .7s ease-in-out infinite}
+.korti.s-party .k-wrap{animation:k-jump 1.8s cubic-bezier(.3,.7,.4,1) infinite}
+.korti.s-party .k-cap{animation:k-toss 1.8s cubic-bezier(.3,.7,.4,1) infinite}
+.korti .k-conf{animation:k-confetti 1.9s linear var(--d) infinite}
+
+/* Endişeli: eller yanaklarda, kısa titreme, ter damlası, ünlem rozeti */
+.korti.s-worry .k-hand-l{transform:translate(7px,-24px) rotate(40deg)}.korti.s-worry .k-hand-r{transform:translate(-7px,-24px) rotate(-40deg)}
+.korti.s-worry .k-bob{animation:k-tremble 2.6s linear infinite}
+.korti .k-sweat{animation:k-sweat 2.6s ease-in infinite}.korti .k-alert{animation:k-alert 1.4s ease-in-out infinite}
+
+@keyframes k-hi{0%,100%{transform:translate(8px,-52px) rotate(25deg)}50%{transform:translate(14px,-54px) rotate(65deg)}}
+@keyframes k-breathe{0%,100%{transform:translateY(5px) scale(1.025,.97)}50%{transform:translateY(3px) scale(.99,1.015)}}
+@keyframes k-zz{0%{transform:translate(0,6px) scale(.4);opacity:0}25%{opacity:1}100%{transform:translate(12px,-20px) scale(1.15);opacity:0}}
+@keyframes k-cheer-l{0%,100%{transform:translate(-12px,-46px) rotate(-55deg)}50%{transform:translate(-8px,-52px) rotate(-35deg)}}
+@keyframes k-cheer-r{0%,100%{transform:translate(12px,-46px) rotate(55deg)}50%{transform:translate(8px,-52px) rotate(35deg)}}
+@keyframes k-toss{0%,12%{transform:translateY(0) rotate(0)}48%{transform:translateY(-52px) rotate(180deg)}80%,100%{transform:translateY(0) rotate(360deg)}}
+@keyframes k-confetti{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:1}85%{opacity:1}100%{transform:translate(0,200px) rotate(var(--r));opacity:0}}
+@keyframes k-tremble{0%,22%,100%{transform:translateX(0)}3%,11%,19%{transform:translateX(-1.6px)}7%,15%{transform:translateX(1.6px)}}
+@keyframes k-sweat{0%{transform:translateY(-4px);opacity:0}20%{opacity:1}100%{transform:translateY(12px);opacity:0}}
+@keyframes k-alert{0%,100%{transform:scale(1) rotate(0)}15%{transform:scale(1.18) rotate(-10deg)}30%{transform:scale(1.05) rotate(8deg)}45%{transform:scale(1) rotate(0)}}
+
+/* --- v3: etkileşimler --- */
+.korti .k-react{transform-origin:50% 100%;transition:transform .32s cubic-bezier(.34,1.56,.64,1)}
+.korti .k-face{transform:translate(var(--lx,0px),var(--ly,0px));transition:opacity .22s ease,transform .2s ease-out}
+.korti .k-cheek{transition:filter .3s ease}
+.korti.k-etkin{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.korti.k-etkin:hover .k-react{transform:scale(1.045)}
+.korti.k-etkin:hover .k-cheek{filter:saturate(1.8) brightness(1.04)}
+.korti.k-etkin:focus-visible{outline:3px solid #FF5C23;outline-offset:4px;border-radius:24px}
+.korti.k-swap .k-react{animation:k-swap .45s cubic-bezier(.34,1.56,.64,1)}
+.korti.k-tap .k-react{animation:k-tap .6s cubic-bezier(.3,.7,.4,1)}
+.korti.k-tap .k-cheek{filter:saturate(2.4)}
+@keyframes k-swap{0%{transform:scale(1)}35%{transform:scale(1.08,.9)}70%{transform:scale(.97,1.04)}100%{transform:scale(1)}}
+@keyframes k-tap{0%{transform:scale(1)}18%{transform:scale(1.1,.86)}48%{transform:translateY(-16px) scale(.94,1.08)}78%{transform:translateY(0) scale(1.04,.96)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.korti .k-face{transform:none}.korti .k-react{transform:none!important}}
+html.hareket-azalt .korti .k-face{transform:none}html.hareket-azalt .korti .k-react{transform:none!important}
+
+/* --- v3 ekleri --- */
+/* Konuşuyor */
+.korti.s-talk .f-talk{opacity:1}
+.korti.s-talk .k-hand-l{transform:translate(16px,-6px) scale(.2);opacity:0}
+.korti.s-talk .k-hand-r{transform:translate(4px,-16px) rotate(20deg)}
+.korti.s-talk .k-bob{animation:k-nod 1.4s ease-in-out infinite}
+.korti .k-agiz{animation:k-konus .9s steps(1,end) infinite;transform-origin:50% 30%}
+@keyframes k-konus{0%{transform:scaleY(1)}15%{transform:scaleY(.35)}30%{transform:scaleY(.85)}45%{transform:scaleY(.25)}60%{transform:scaleY(1)}75%{transform:scaleY(.5)}90%{transform:scaleY(.8)}}
+
+/* Sinaps ışığı */
+.korti .k-syn{opacity:0;transition:opacity .35s ease}
+.korti.s-think .k-syn{opacity:1}
+.korti .k-syn path{stroke-dasharray:18 82;stroke-dashoffset:100;animation:k-syn 1.8s linear var(--d) infinite}
+@keyframes k-syn{to{stroke-dashoffset:0}}
+
+/* Kaynak kartı: Buldu ve Konuşuyor hallerinde, sistem renginde */
+.korti .k-kaynak{opacity:0;transform:translate(-14px,10px) scale(.3) rotate(-20deg);transition:opacity .25s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.korti.src-obs.s-found .k-src-obs,.korti.src-pusula.s-found .k-src-pusula,.korti.src-psg.s-found .k-src-psg,
+.korti.src-obs.s-talk .k-src-obs,.korti.src-pusula.s-talk .k-src-pusula,.korti.src-psg.s-talk .k-src-psg{opacity:1;transform:rotate(-6deg)}
+.korti[class*="src-"].s-found .k-hand-r{transform:translate(-4px,-10px) rotate(30deg);animation:none}
+.korti[class*="src-"].s-found .x-found .t1{opacity:0}
+
+/* Akademik takvime göre aksesuarlar */
+.korti .k-acc{display:none}
+.korti.aks-sinav .k-gozluk,.korti.aks-sinav .k-kupa,.korti.aks-mezun .k-diploma,.korti.aks-tatil .k-gunes{display:inline}
+.korti .k-acc-face{transform:translate(var(--lx,0px),var(--ly,0px));transition:transform .2s ease-out}
+.korti .k-buhar path{animation:k-buhar 2.4s ease-in-out infinite}.korti .k-buhar path+path{animation-delay:1.2s}
+@keyframes k-buhar{0%{transform:translateY(6px);opacity:0}30%{opacity:.8}100%{transform:translateY(-8px);opacity:0}}
+.korti.aks-mezun.s-party .k-cap{animation:k-toss 1.8s cubic-bezier(.3,.7,.4,1) infinite}
+
+/* Saate göre: gece yarı kapalı göz kapakları, sabah gerinme */
+.korti .k-lid{opacity:0;transition:opacity .4s ease}
+.korti.zaman-gece.s-idle .k-lid,.korti.zaman-gece.s-listen .k-lid{opacity:1;animation:k-uykulu 4s ease-in-out infinite}
+.korti.zaman-gece .k-blink{animation-duration:3.2s}
+@keyframes k-uykulu{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.25)}}
+.korti .k-lid{transform-origin:50% 0}
+.korti.k-gerin .k-react{animation:k-gerin 1.8s ease-in-out}
+.korti.k-gerin .k-hand-l{animation:k-gerin-l 1.8s ease-in-out}.korti.k-gerin .k-hand-r{animation:k-gerin-r 1.8s ease-in-out}
+@keyframes k-gerin{0%,100%{transform:scale(1)}35%,60%{transform:scale(.94,1.1)}75%{transform:scale(1.05,.95)}}
+@keyframes k-gerin-l{0%,100%{}30%,65%{transform:translate(-6px,-58px) rotate(-20deg);opacity:1}}
+@keyframes k-gerin-r{0%,100%{}30%,65%{transform:translate(6px,-58px) rotate(20deg);opacity:1}}
+
+/* Jöle esnemesi: sürüklerken eğilir, bırakınca titreyerek toparlanır */
+.korti.k-surukle .k-react{transform:skewX(var(--sk,0deg)) scale(var(--sx,1),var(--sy,1));transition:transform .08s linear}
+.korti.k-jole .k-react{animation:k-jelly .85s cubic-bezier(.3,.7,.4,1)}
+@keyframes k-jelly{0%{transform:scale(1)}25%{transform:scale(1.16,.84)}40%{transform:scale(.88,1.12)}55%{transform:scale(1.07,.93)}70%{transform:scale(.97,1.03)}85%{transform:scale(1.01,.99)}100%{transform:scale(1)}}
+
+/* Klavyeye tepki ve merak */
+.korti.k-tus .k-react{animation:k-tus .2s ease-out}
+@keyframes k-tus{40%{transform:translateY(2px) scale(1.02,.97)}}
+.korti .k-merak{opacity:0;transform:scale(.4);transition:opacity .25s,transform .4s cubic-bezier(.34,1.56,.64,1)}
+.korti.k-merakli .k-merak{opacity:1;transform:none}
+.korti.k-merakli .k-wrap{transform:rotate(-7deg);transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+
+/* Utangaç: üzerinde uzun durulunca */
+.korti.k-utangac .k-face{opacity:0!important}.korti.k-utangac .f-shy{opacity:1!important}
+.korti.k-utangac .k-wrap{transform:rotate(5deg) translateX(3px);transition:transform .4s ease}
+
+/* Küçük boyutta gövde aksesuarları düşer, gözlük kalır */
+.korti.k-mini .k-kupa,.korti.k-mini .k-diploma,.korti.k-mini .k-kaynak,.korti.k-mini .k-syn,.korti.k-mini .k-merak{display:none}
+
+@media (prefers-reduced-motion:reduce){.korti .k-syn path{stroke-dasharray:none;opacity:.35}.korti .k-wrap{transform:none!important}}
+html.hareket-azalt .korti .k-syn path{stroke-dasharray:none;opacity:.35}html.hareket-azalt .korti .k-wrap{transform:none!important}
+
+/* Pencere açılınca Korti düğmeden zıplayarak çıkar */
+.korti.korti-pencere-giris{animation:k-giris .6s cubic-bezier(.34,1.56,.64,1) .08s both}
+@keyframes k-giris{from{transform:translateY(90px) scale(.2);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.korti.korti-pencere-giris{animation:none}}
+html.hareket-azalt .korti.korti-pencere-giris{animation:none}
+
+/* Jöle gibi esnetme: basılı tutunca ezilir, sürükleyince tabanı yerinde kalarak o yöne uzar */
+.korti.k-etkin{touch-action:none;user-select:none;-webkit-user-select:none}
+.korti.k-etkin.k-basili .k-react{transform:scale(1.07,.9);transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.korti.k-etkin.k-cekiliyor .k-react{transform:translate(var(--cx,0px),var(--cy,0px)) skewX(var(--csk,0deg)) scale(var(--csx,1),var(--csy,1));transition:transform .06s linear}
+.korti.k-basili,.korti.k-cekiliyor{cursor:grabbing}
+/* Bırakınca güçlü jöle titremesi */
+.korti.k-jole-guclu .k-react{animation:k-jelly-guclu 1.1s cubic-bezier(.3,.7,.4,1)}
+@keyframes k-jelly-guclu{0%{transform:scale(1)}14%{transform:scale(1.32,.7) skewX(-6deg)}28%{transform:scale(.78,1.28) skewX(5deg)}42%{transform:scale(1.18,.84) skewX(-3deg)}56%{transform:scale(.92,1.09)}70%{transform:scale(1.05,.96)}85%{transform:scale(.99,1.01)}100%{transform:scale(1)}}

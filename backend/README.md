@@ -80,6 +80,9 @@ tabloları boşaltıp yeniden yükler. Compose'da `DEMO_VERISI=1` (varsayılan) 
 | `GET /dersler`, `/notlar`, `/devam` | öğrenci | Yalnızca aktif dönem |
 | `GET /dersler/{kod}` | öğrenci | Aktif dönemde kayıtlı değilse 404 |
 | `GET /etkinlikler?baslangic&bitis[&tur]` | öğrenci | Sınırlar dahil; saat dilimli tarih zorunlu; en fazla 400 gün |
+| `GET /akademik-takvim[?donem]` | herkes | OBS akademik takvimi; dönem verilmezse aktif dönem; bilinmeyen dönem 404 |
+| `GET /transkript` | öğrenci | Dönem başına dersler, YANO ve o döneme kadarki AGNO (paneldeki GNO ile aynı hesap); harfi kesinleşmemiş dönemin YANO'su `null` |
+| `GET /profil` | öğrenci | Kimlik, bölüm/program ve danışman bilgisi |
 | `GET /duyurular`, `POST /duyurular/{id}/okundu` | herkes | Derse bağlı duyuru yalnızca o derse kayıtlıya; yönetici genel duyuruları görür. Okundu öğrenci başına |
 | `GET /senkron/ozet` | herkes | Sistem başına son başarılı senkron ve son çalışmanın durumu (FOG-09) |
 
@@ -280,5 +283,6 @@ tests/            pytest
 7. Belge yükleme, sürümleme ve indeksleme altyapısı ✓
 8. Asistan altyapısı (RAG modülü YZ ekibinden takılır; FOG-07 istem kaydı ve denetimi) ✓
 9. Yönetici istatistikleri ✓
-10. Sözleşme genişletme (transkript, müfredat, sınav takvimi …)
+10. Sözleşme genişletme: akademik takvim (FG-02), PSG sınav türü (FG-03), transkript (YANO/AGNO), profil ve danışman ✓
+    — kalan: müfredat / AKTS bilgi paketi, duyuru kategorisi, "ne olur?" aracı
 11. Güvenlik ve performans: Redis önbelleği, Locust yük testi (FOG-01), HTTPS + OWASP ZAP (FOG-06)

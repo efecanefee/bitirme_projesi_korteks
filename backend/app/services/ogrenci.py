@@ -16,6 +16,7 @@ from sqlalchemy.orm import InstrumentedAttribute, selectinload
 
 from app.models import (
     AkademikDonem,
+    AkademikTakvimOlayi,
     Degerlendirme,
     Ders,
     DersKaydi,
@@ -24,9 +25,10 @@ from app.models import (
     Duyuru,
     DuyuruOkundu,
     Etkinlik,
+    Kullanici,
     SenkronLog,
 )
-from app.models.enums import DevamDurum, EtkinlikTur, KaynakSistem, SenkronDurum
+from app.models.enums import DersKaydiDurum, DevamDurum, EtkinlikTur, KaynakSistem, SenkronDurum
 from app.schemas import ogrenci as sema
 from app.services import akademik
 
@@ -129,6 +131,7 @@ def etkinlik_semasi(e: Etkinlik) -> sema.Etkinlik:
         tarih=e.tarih,
         yer=e.yer,
         sure_dk=e.sure_dk,
+        sinav_turu=e.sinav_turu,
         kaynak_sistem=e.kaynak_sistem,
         son_senkron=e.son_senkron,
     )
@@ -422,3 +425,115 @@ async def panel(
             aciklama=durum.aciklama if durum else None,
         ),
     )
+
+
+# ---------- Akademik takvim (FG-02) ----------
+
+
+async def akademik_takvim(
+    oturum: AsyncSession, donem_adi: str | None = None
+) -> list[sema.AkademikTakvimOlayi] | None:
+    """Verilen dönemin (yoksa aktif dönemin) olayları, tarihe göre. Dönem bilinmiyorsa None."""
+    if donem_adi:
+        donem = await oturum.scalar(sa.select(AkademikDonem).where(AkademikDonem.ad == donem_adi))
+    else:
+        donem = await akademik.aktif_donem(oturum, akademik.bugun())
+    if donem is None:
+        return None
+    olaylar = (
+        await oturum.scalars(
+            sa.select(AkademikTakvimOlayi)
+            .where(AkademikTakvimOlayi.donem_id == donem.id)
+            .order_by(AkademikTakvimOlayi.baslangic, AkademikTakvimOlayi.id)
+        )
+    ).all()
+    return [
+        sema.AkademikTakvimOlayi(
+            id=o.id,
+            donem=donem.ad,
+            tur=o.tur,
+            baslik=o.baslik,
+            baslangic=o.baslangic,
+            bitis=o.bitis,
+            kaynak_sistem=o.kaynak_sistem,
+            son_senkron=o.son_senkron,
+        )  # fmt: skip
+        for o in olaylar
+    ]
+
+
+# ---------- Transkript ----------
+
+
+async def transkript(oturum: AsyncSession, ogrenci_id: int) -> sema.Transkript:
+    """Dönem başına dersler; YANO dönemin, AGNO o döneme kadarki kesinleşmiş notların ortalaması."""
+    satirlar = (
+        await oturum.execute(
+            sa.select(DersKaydi, Ders, AkademikDonem.baslangic)
+            .join(Ders, DersKaydi.ders_id == Ders.id)
+            .outerjoin(AkademikDonem, AkademikDonem.ad == Ders.donem)
+            .where(DersKaydi.ogrenci_id == ogrenci_id)
+            .order_by(AkademikDonem.baslangic.nulls_last(), Ders.donem, Ders.kod)
+        )
+    ).all()
+    donemler: dict[str, list[tuple[DersKaydi, Ders]]] = {}
+    for k, d, _ in satirlar:
+        donemler.setdefault(d.donem, []).append((k, d))
+
+    sonuc: list[sema.TranskriptDonemi] = []
+    birikmis: list[tuple[str | None, int, int | None]] = []
+    toplam_akts = 0
+    for donem, kayitlar in donemler.items():
+        notlar = [(k.harf_notu, d.kredi, d.akts) for k, d in kayitlar]
+        birikmis += notlar
+        tamamlanan = sum(d.akts or 0 for k, d in kayitlar if k.durum == DersKaydiDurum.gecti)
+        toplam_akts += tamamlanan
+        sonuc.append(
+            sema.TranskriptDonemi(
+                donem=donem,
+                dersler=[
+                    sema.TranskriptDersi(
+                        kod=d.kod,
+                        ad=d.ad,
+                        kredi=d.kredi,
+                        akts=d.akts,
+                        harf_notu=k.harf_notu,
+                        katsayi=akademik.HARF_KATSAYILARI.get(k.harf_notu or ""),
+                        durum=k.durum,
+                    )  # fmt: skip
+                    for k, d in kayitlar
+                ],
+                yano=akademik.ortalama(notlar),
+                agno=akademik.ortalama(birikmis),
+                tamamlanan_akts=tamamlanan,
+            )
+        )
+    son = max((k.son_senkron for k, _, _ in satirlar), default=datetime.now(UTC))
+    return sema.Transkript(
+        donemler=sonuc, agno=akademik.ortalama(birikmis), toplam_akts=toplam_akts,
+        kaynak_sistem=KaynakSistem.OBS, son_senkron=son,
+    )  # fmt: skip
+
+
+# ---------- Profil ----------
+
+
+async def profil(oturum: AsyncSession, ogrenci_id: int) -> sema.Profil:
+    k = await oturum.scalar(
+        sa.select(Kullanici)
+        .where(Kullanici.id == ogrenci_id)
+        .options(selectinload(Kullanici.bolum), selectinload(Kullanici.danisman))
+    )
+    assert k is not None and k.ogrenci_no is not None
+    b, d = k.bolum, k.danisman
+    son = max((x.son_senkron for x in (b, d) if x is not None), default=k.olusturma)
+    return sema.Profil(
+        ad_soyad=k.ad_soyad, ogrenci_no=k.ogrenci_no, e_posta=k.e_posta, sinif=k.sinif,
+        bolum=sema.ProfilBolum(ad=b.ad, program=b.program, fakulte=b.fakulte, yerleske=b.yerleske)
+        if b else None,
+        danisman=sema.ProfilDanisman(
+            unvan=d.unvan, ad_soyad=d.ad_soyad, e_posta=d.e_posta, ofis=d.ofis,
+            gorusme_saatleri=d.gorusme_saatleri,
+        ) if d else None,
+        kaynak_sistem=KaynakSistem.OBS, son_senkron=son,
+    )  # fmt: skip

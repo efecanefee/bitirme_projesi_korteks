@@ -104,6 +104,27 @@ paths:
         - { name: tur, in: query, required: false, schema: { $ref: '#/components/schemas/EtkinlikTur' } }
       responses:
         '200': { description: Tarihe göre sıralı etkinlikler, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Etkinlik' } } } } }
+  /akademik-takvim:
+    get:
+      tags: [ogrenci]
+      summary: Akademik takvim (FG-02). donem verilmezse aktif dönem.
+      parameters:
+        - { name: donem, in: query, required: false, schema: { type: string }, example: '2026–2027 Güz' }
+      responses:
+        '200': { description: Tarihe göre sıralı olaylar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AkademikTakvimOlayi' } } } } }
+        '404': { $ref: '#/components/responses/Hata' }
+  /transkript:
+    get:
+      tags: [ogrenci]
+      summary: Dönem bazında dersler, harf notları, YANO ve AGNO
+      responses:
+        '200': { description: Transkript, content: { application/json: { schema: { $ref: '#/components/schemas/Transkript' } } } }
+  /profil:
+    get:
+      tags: [ogrenci]
+      summary: Öğrenci, bölüm ve akademik danışman bilgisi (OBS)
+      responses:
+        '200': { description: Profil, content: { application/json: { schema: { $ref: '#/components/schemas/Profil' } } } }
   /duyurular:
     get:
       tags: [ogrenci]
@@ -239,6 +260,8 @@ components:
     BelgeTur: { type: string, enum: [yonetmelik, akademik_takvim, duyuru, sinav_yonergesi, izlence] }
     Niyet: { type: string, enum: [belge, kisisel, karma, bulunamadi] }
     SenkronDurum: { type: string, enum: [basarili, hatali, calisiyor] }
+    SinavTuru: { type: string, enum: [vize, final, butunleme, mazeret, kisa_sinav] }
+    TakvimTur: { type: string, enum: [ders_kaydi, ders_baslangic, ekle_birak, ara_sinav, mazeret, ders_bitis, final, butunleme, tatil, diger] }
 
     GirisIstegi:
       type: object
@@ -368,6 +391,7 @@ components:
         tarih: { type: string, format: date-time }
         yer: { type: string, nullable: true }
         sure_dk: { type: integer, nullable: true }
+        sinav_turu: { type: string, nullable: true, enum: [vize, final, butunleme, mazeret, kisa_sinav, null], description: 'FG-03; yalnızca PSG sınavlarında dolu (SinavTuru)' }
         kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
         son_senkron: { type: string, format: date-time }
     Duyuru:
@@ -516,3 +540,67 @@ components:
         bulunamadi_oran: { type: number }
         niyet_dagilimi: { type: array, items: { type: object, properties: { niyet: { $ref: '#/components/schemas/Niyet' }, sayi: { type: integer } } } }
         gunluk: { type: array, items: { type: object, properties: { tarih: { type: string, format: date }, soru: { type: integer }, ortalama_sure_ms: { type: integer } } } }
+
+    AkademikTakvimOlayi:
+      type: object
+      properties:
+        id: { type: integer }
+        donem: { type: string }
+        tur: { $ref: '#/components/schemas/TakvimTur' }
+        baslik: { type: string }
+        baslangic: { type: string, format: date }
+        bitis: { type: string, format: date }
+        kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
+        son_senkron: { type: string, format: date-time }
+    TranskriptDersi:
+      type: object
+      properties:
+        kod: { type: string }
+        ad: { type: string }
+        kredi: { type: integer }
+        akts: { type: integer, nullable: true }
+        harf_notu: { type: string, nullable: true }
+        katsayi: { type: number, nullable: true }
+        durum: { type: string, enum: [devam, gecti, kaldi] }
+    TranskriptDonemi:
+      type: object
+      properties:
+        donem: { type: string }
+        dersler: { type: array, items: { $ref: '#/components/schemas/TranskriptDersi' } }
+        yano: { type: number, nullable: true, description: 'Dönem ortalaması; harf notu kesinleşmemişse yok' }
+        agno: { type: number, nullable: true, description: 'O döneme kadarki genel ortalama' }
+        tamamlanan_akts: { type: integer }
+    Transkript:
+      type: object
+      properties:
+        donemler: { type: array, items: { $ref: '#/components/schemas/TranskriptDonemi' } }
+        agno: { type: number, nullable: true }
+        toplam_akts: { type: integer }
+        kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
+        son_senkron: { type: string, format: date-time }
+    Profil:
+      type: object
+      properties:
+        ad_soyad: { type: string }
+        ogrenci_no: { type: string }
+        e_posta: { type: string }
+        sinif: { type: integer, nullable: true }
+        bolum:
+          type: object
+          nullable: true
+          properties:
+            ad: { type: string }
+            program: { type: string, nullable: true }
+            fakulte: { type: string }
+            yerleske: { type: string, nullable: true }
+        danisman:
+          type: object
+          nullable: true
+          properties:
+            unvan: { type: string }
+            ad_soyad: { type: string }
+            e_posta: { type: string }
+            ofis: { type: string, nullable: true }
+            gorusme_saatleri: { type: string, nullable: true }
+        kaynak_sistem: { $ref: '#/components/schemas/KaynakSistem' }
+        son_senkron: { type: string, format: date-time }

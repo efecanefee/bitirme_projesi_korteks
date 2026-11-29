@@ -93,3 +93,27 @@ async def okundu(duyuru_id: int, k: AktifKullanici, oturum: Oturum) -> Response:
     if not await servis.okundu_isaretle(oturum, k.id, duyuru_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Duyuru bulunamadı.")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/akademik-takvim",
+    response_model=list[sema.AkademikTakvimOlayi],
+    summary="Akademik takvim (FG-02): verilen ya da aktif dönem",
+)
+async def akademik_takvim(
+    _: AktifKullanici, oturum: Oturum, donem: Annotated[str | None, Query()] = None
+) -> list[sema.AkademikTakvimOlayi]:
+    olaylar = await servis.akademik_takvim(oturum, donem)
+    if olaylar is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Dönem bulunamadı.")
+    return olaylar
+
+
+@router.get("/transkript", response_model=sema.Transkript, summary="Transkript (YANO/AGNO)")
+async def transkript(k: Ogrenci, oturum: Oturum) -> sema.Transkript:
+    return await servis.transkript(oturum, k.id)
+
+
+@router.get("/profil", response_model=sema.Profil, summary="Öğrenci, bölüm ve danışman bilgisi")
+async def profil(k: Ogrenci, oturum: Oturum) -> sema.Profil:
+    return await servis.profil(oturum, k.id)

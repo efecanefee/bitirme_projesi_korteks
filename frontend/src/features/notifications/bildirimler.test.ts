@@ -18,6 +18,7 @@ const etk = (id: number, tur: Etkinlik['tur'], gun: number, baslik = `Etkinlik $
   tarih: simdi.add(gun, 'day').hour(14).toISOString(),
   yer: 'C-105',
   sure_dk: 90,
+  sinav_turu: tur === 'sinav' ? 'vize' : null,
   kaynak_sistem: tur === 'sinav' ? 'PSG' : 'PUSULA',
   son_senkron: senkron,
 });

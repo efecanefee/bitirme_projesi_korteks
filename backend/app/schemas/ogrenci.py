@@ -11,6 +11,8 @@ from app.models.enums import (
     EtkinlikTur,
     KaynakSistem,
     SenkronDurum,
+    SinavTuru,
+    TakvimTur,
 )
 
 
@@ -90,6 +92,7 @@ class Etkinlik(KaynakBilgisi):
     tarih: datetime
     yer: str | None
     sure_dk: int | None
+    sinav_turu: SinavTuru | None  # FG-03; yalnızca PSG sınavlarında dolu
 
 
 class Duyuru(KaynakBilgisi):
@@ -150,3 +153,69 @@ class SenkronOzeti(BaseModel):
     kaynak_sistem: KaynakSistem
     son_basarili: datetime | None
     durum: SenkronDurum
+
+
+# ---------- Akademik takvim (FG-02) ----------
+
+
+class AkademikTakvimOlayi(KaynakBilgisi):
+    id: int
+    donem: str
+    tur: TakvimTur
+    baslik: str
+    baslangic: date
+    bitis: date
+
+
+# ---------- Transkript ----------
+
+
+class TranskriptDersi(BaseModel):
+    kod: str
+    ad: str
+    kredi: int
+    akts: int | None
+    harf_notu: str | None
+    katsayi: float | None
+    durum: DersKaydiDurum
+
+
+class TranskriptDonemi(BaseModel):
+    donem: str
+    dersler: list[TranskriptDersi]
+    yano: float | None  # dönem ortalaması (harf notu kesinleşmemişse yok)
+    agno: float | None  # o döneme kadarki genel ortalama
+    tamamlanan_akts: int
+
+
+class Transkript(KaynakBilgisi):
+    donemler: list[TranskriptDonemi]
+    agno: float | None
+    toplam_akts: int
+
+
+# ---------- Profil ----------
+
+
+class ProfilBolum(BaseModel):
+    ad: str
+    program: str | None
+    fakulte: str
+    yerleske: str | None
+
+
+class ProfilDanisman(BaseModel):
+    unvan: str
+    ad_soyad: str
+    e_posta: str
+    ofis: str | None
+    gorusme_saatleri: str | None
+
+
+class Profil(KaynakBilgisi):
+    ad_soyad: str
+    ogrenci_no: str
+    e_posta: str
+    sinif: int | None
+    bolum: ProfilBolum | None
+    danisman: ProfilDanisman | None

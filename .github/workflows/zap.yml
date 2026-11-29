@@ -31,6 +31,17 @@ jobs:
           done
           curl -skf https://localhost/api/v1/saglik
 
+      - name: Hata olursa konteyner durumu ve logları
+        if: failure()
+        run: |
+          docker compose --profile https ps -a
+          for s in frontend backend caddy worker; do
+            echo "::group::$s"
+            docker compose --profile https logs --tail 80 "$s" || true
+            docker inspect --format '{{json .State.Health}}' "$(docker compose --profile https ps -aq "$s")" || true
+            echo "::endgroup::"
+          done
+
       - name: Rapor dizini
         run: mkdir -p zap && chmod 777 zap
 

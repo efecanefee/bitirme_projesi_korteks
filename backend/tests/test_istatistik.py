@@ -95,3 +95,23 @@ async def test_yetki(istemci: AsyncClient) -> None:
     for yol in ["/yonetici/istatistik", "/yonetici/cevaplanamayan"]:
         assert (await istemci.get(f"{API}{yol}", headers=b)).status_code == 403
         assert (await istemci.get(f"{API}{yol}")).status_code == 401
+
+
+async def test_demo_soru_gecmisi(istemci: AsyncClient, oturum: AsyncSession) -> None:
+    """Docker demosunda istatistik ekranı boş açılmasın (seed.yukle varsayılanı)."""
+    from app import seed
+
+    ogrenciler = list(
+        await oturum.scalars(sa.select(Kullanici).where(Kullanici.ogrenci_no.is_not(None)))
+    )
+    await seed._soru_gecmisi(oturum, datetime.now(UTC), ogrenciler)
+    r = await istemci.get(
+        f"{API}/yonetici/istatistik", headers=await giris_yap(istemci, "yonetici")
+    )
+    dogrula("/yonetici/istatistik", "get", 200, r.json())
+    i = r.json()
+    assert i["toplam_soru"] > 50
+    assert all(g["soru"] > 0 for g in i["gunluk"])  # 14 günün her biri dolu
+    assert all(n["sayi"] > 0 for n in i["niyet_dagilimi"])
+    assert 0 < i["olumlu_oran"] <= 1 and 0 < i["bulunamadi_oran"] < 0.5
+    assert 0 < i["ortalama_sure_ms"] <= i["p95_sure_ms"] <= 5000

@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     gomucu: str | None = None
     # Asistan (FG-07..09): YZ modülü "paket.modul:Sinif"; boşsa kural tabanlı yer tutucu
     asistan: str | None = None
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
     asistan_zaman_asimi_sn: float = Field(default=25, gt=0)
     # Yer tutucu belge aramasında "bulunamadı" eşiği (sorudaki köklerin parçada geçen oranı)
     benzerlik_esigi: float = Field(default=0.4, ge=0, le=1)

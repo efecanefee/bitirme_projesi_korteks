@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, asistanWsSor } from './client';
 import type {
   Belge,
   CevaplanamayanSoru,
@@ -59,7 +59,9 @@ export const endpoints = {
     sohbetler: () => api<Sohbet[]>('/asistan/sohbetler'),
     mesajlar: (sohbetId: number) => api<SohbetMesaji[]>(`/asistan/sohbetler/${sohbetId}/mesajlar`),
     sor: (body: SoruIstegi) =>
-      api<SohbetMesaji>('/asistan/mesajlar', { method: 'POST', body: { ...body } }),
+      asistanWsSor<SohbetMesaji, SoruIstegi>(body, (b) =>
+        api<SohbetMesaji>('/asistan/mesajlar', { method: 'POST', body: { ...b } }),
+      ),
     geriBildirim: (mesajId: number, body: GeriBildirimIstegi) =>
       api<void>(`/asistan/mesajlar/${mesajId}/geri-bildirim`, { method: 'POST', body: { ...body } }),
   },

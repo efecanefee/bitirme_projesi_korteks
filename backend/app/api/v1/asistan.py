@@ -1,11 +1,16 @@
 """Asistan uç noktaları (FG-07, FG-08, FG-09, FG-11). Yalnızca öğrenci, kendi sohbetleri."""
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, WebSocket, WebSocketDisconnect, status
+from pydantic import ValidationError
+from sqlalchemy.orm import selectinload
 
-from app.api.deps import Ogrenci, Oturum
-from app.models import Sohbet
+from app.api.deps import OTURUM_YOK, YETKI_YOK, Ogrenci, Oturum
+from app.core.security import belirtec_coz
+from app.models import Kullanici, Sohbet
+from app.models.enums import Rol
 from app.schemas import asistan as sema
 from app.services import asistan as servis
+from app.services import kimlik as kimlik_servisi
 
 router = APIRouter(prefix="/asistan", tags=["asistan"])
 
@@ -51,3 +56,69 @@ async def geri_bildirim(
     if not await servis.geri_bildirim(oturum, k.id, mesaj_id, istek.deger):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Mesaj bulunamadı.")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+async def _ws_ogrenci_dogrula(ws: WebSocket, oturum: Oturum) -> Kullanici | None:
+    ham = ws.query_params.get("token")
+    if not ham:
+        yetki = ws.headers.get("authorization", "")
+        if yetki.lower().startswith("bearer "):
+            ham = yetki[7:].strip()
+    if not ham:
+        await ws.send_json({"tip": "hata", "status": 401, "detail": OTURUM_YOK})
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+        return None
+    belirtec = belirtec_coz(ham)
+    if belirtec is None or await kimlik_servisi.iptal_edildi_mi(belirtec.jti):
+        await ws.send_json({"tip": "hata", "status": 401, "detail": OTURUM_YOK})
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+        return None
+    k = await oturum.get(
+        Kullanici, belirtec.kullanici_id, options=[selectinload(Kullanici.rizalar)]
+    )
+    if k is None or not k.aktif_mi:
+        await ws.send_json({"tip": "hata", "status": 401, "detail": OTURUM_YOK})
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+        return None
+    if k.rol != Rol.ogrenci:
+        await ws.send_json({"tip": "hata", "status": 403, "detail": YETKI_YOK})
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+        return None
+    return k
+
+
+@router.websocket("/ws")
+async def asistan_ws(ws: WebSocket, oturum: Oturum) -> None:
+    """Gerçek zamanlı WebSocket sohbet uç noktası (/api/v1/asistan/ws?token=<JWT>)."""
+    await ws.accept()
+    k = await _ws_ogrenci_dogrula(ws, oturum)
+    if k is None:
+        return
+
+    try:
+        while True:
+            veri = await ws.receive_json()
+            istek_id = veri.get("istek_id") if isinstance(veri, dict) else None
+            try:
+                istek = sema.SoruIstegi.model_validate(veri)
+                await ws.send_json({"tip": "yaziyor", "istek_id": istek_id})
+                await oturum.refresh(k, attribute_names=["rizalar"])
+                mesaj = await servis.sor(oturum, k, istek)
+                yanit = servis.mesaj_semasi(mesaj).model_dump(mode="json")
+                await ws.send_json({"tip": "yanit", "istek_id": istek_id, "mesaj": yanit})
+            except servis.AsistanHatasi as e:
+                await ws.send_json(
+                    {"tip": "hata", "istek_id": istek_id, "status": e.durum, "detail": str(e)}
+                )
+            except ValidationError:
+                await ws.send_json(
+                    {
+                        "tip": "hata",
+                        "istek_id": istek_id,
+                        "status": 422,
+                        "detail": "Gönderilen soru bilgisi geçersiz.",
+                    }
+                )
+    except WebSocketDisconnect:
+        return
+

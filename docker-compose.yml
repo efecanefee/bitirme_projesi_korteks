@@ -55,6 +55,26 @@ services:
       timeout: 5s
       retries: 3
 
+  # HTTPS (FOG-06): docker compose --profile https up -d  →  https://localhost
+  # Gerçek sunucuda: DOMAIN=korteks.ornek.edu.tr TLS=yonetici@ornek.edu.tr (Let's Encrypt)
+  caddy:
+    image: caddy:2.8-alpine
+    profiles: [https]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      TLS: ${TLS:-internal}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_veri:/data
+      - caddy_ayar:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+
   db:
     image: pgvector/pgvector:pg16
     environment:
@@ -84,3 +104,5 @@ services:
 volumes:
   pgdata:
   belgeler:
+  caddy_veri:
+  caddy_ayar:

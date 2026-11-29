@@ -1,3 +1,5 @@
+// İlk içe aktarma olmalı: diğer modüller zod şeması tanımlamadan önce çalışır
+import '@/lib/zodAyari';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';

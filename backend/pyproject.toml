@@ -33,6 +33,8 @@ dev = [
   "pyyaml>=6.0",
   "types-pyyaml>=6.0",
 ]
+# Yük testi (FOG-01); CI'a kurulmaz: pip install -e ".[yuk]"
+yuk = ["locust>=2.32"]
 
 [build-system]
 requires = ["setuptools>=75"]

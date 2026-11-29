@@ -64,8 +64,15 @@ paths:
     get:
       tags: [ogrenci]
       summary: Birleşik panel için tek istekte özet (FG-04, FOG-01)
+      description: >
+        Sunucuda en fazla PANEL_ONBELLEK_SN saniye (varsayılan 60) önbelleklenir. Başarılı senkron
+        tüm panelleri, duyuru okundu işareti yalnızca o öğrencinin panelini geçersiz kılar.
       responses:
-        '200': { description: Panel özeti, content: { application/json: { schema: { $ref: '#/components/schemas/PanelOzeti' } } } }
+        '200':
+          description: Panel özeti
+          headers:
+            X-Onbellek: { description: 'hit · miss · kapali', schema: { type: string, enum: [hit, miss, kapali] } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/PanelOzeti' } } }
   /senkron/ozet:
     get:
       tags: [ogrenci]

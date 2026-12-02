@@ -148,3 +148,19 @@ describe('Belgeler: indeksleme hatası (FG-06)', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('OCR kapsam dışıdır');
   });
 });
+
+describe('Senkronizasyon: filtreler (FG-02/03)', () => {
+  it('sistem çipi günlüğü süzer ve adres satırına yazar', async () => {
+    girisYap('yonetici');
+    const { router } = renderRoute(<SyncPage />, { path: '/yonetim/senkronizasyon', url: '/yonetim/senkronizasyon' });
+    const grup = await screen.findByRole('group', { name: 'Sistem' });
+    await userEvent.click(within(grup).getByRole('button', { name: /^PSG/ }));
+    expect(router.state.location.search).toContain('sistem=PSG');
+    const tablo = screen.getByRole('table', { name: 'Senkronizasyon geçmişi' });
+    const satirlar = within(tablo).getAllByRole('row').slice(1);
+    expect(satirlar.length).toBeGreaterThan(0);
+    satirlar.forEach((r) => expect(r).toHaveTextContent('PSG'));
+    await userEvent.click(screen.getByRole('button', { name: 'Filtreleri temizle' }));
+    expect(router.state.location.search).not.toContain('sistem=');
+  });
+});

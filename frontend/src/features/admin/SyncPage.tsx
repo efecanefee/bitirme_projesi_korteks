@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { DataTable } from '@/components/DataTable';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
@@ -6,7 +7,9 @@ import dayjs from '@/lib/dayjs';
 import { useSenkronBaslat, useSenkronLoglari, useSenkronOzeti } from '@/api/queries';
 import { ApiError } from '@/api/client';
 import { SourceTag } from '@/components/SourceTag';
-import { CardSkeleton, ErrorState } from '@/components/states';
+import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
+import { FiltreCipleri } from '@/components/FiltreCipleri';
+import { useCokluParam } from '@/lib/cokluParam';
 import { SISTEM_ETIKETI } from '@/lib/format';
 import type { KaynakSistem, SenkronDurum } from '@/api/types';
 import { YonetimBasligi } from './YonetimBasligi';
@@ -33,6 +36,20 @@ export function SyncPage() {
   const ozet = useSenkronOzeti();
   const [onay, setOnay] = useState<KaynakSistem | null>(null);
   const [mesaj, setMesaj] = useState<{ tur: 'success' | 'error'; metin: string } | null>(null);
+  // Çalışma geçmişi filtreleri (FG-02/03); seçimler adres satırında
+  const [params, setParams] = useSearchParams();
+  const [sistemSecili, setSistemSecili] = useCokluParam('sistem', 'log_sayfa');
+  const [durumSecili, setDurumSecili] = useCokluParam('durum', 'log_sayfa');
+  const loglar = data ?? [];
+  const filtreli = loglar.filter(
+    (l) => (!sistemSecili.length || sistemSecili.includes(l.kaynak_sistem)) && (!durumSecili.length || durumSecili.includes(l.durum)),
+  );
+  const filtreVar = sistemSecili.length > 0 || durumSecili.length > 0;
+  const filtreleriTemizle = () => {
+    const p = new URLSearchParams(params);
+    ['sistem', 'durum', 'log_sayfa'].forEach((k) => p.delete(k));
+    setParams(p, { replace: true });
+  };
 
   const calistir = (s: KaynakSistem) => {
     setOnay(null);
@@ -114,12 +131,36 @@ export function SyncPage() {
           Çalışma geçmişi
         </Typography>
         {isError && <ErrorState error={error} onRetry={() => void refetch()} />}
+        {!isPending && !isError && (
+          <Stack spacing={1.25} sx={{ px: 3, pb: 2 }}>
+            <FiltreCipleri
+              baslik="Sistem"
+              secili={sistemSecili}
+              onChange={setSistemSecili}
+              secenekler={SISTEMLER.map(({ s }) => ({ deger: s, etiket: SISTEM_ETIKETI[s], sayi: loglar.filter((l) => l.kaynak_sistem === s).length }))}
+            />
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 1 }}>
+              <FiltreCipleri
+                baslik="Durum"
+                secili={durumSecili}
+                onChange={setDurumSecili}
+                secenekler={(Object.keys(DURUM) as SenkronDurum[]).map((d) => ({ deger: d, etiket: DURUM[d].etiket, sayi: loglar.filter((l) => l.durum === d).length }))}
+              />
+              {filtreVar && (
+                <Button size="small" onClick={filtreleriTemizle}>
+                  Filtreleri temizle
+                </Button>
+              )}
+            </Stack>
+          </Stack>
+        )}
         {isPending ? (
           <CardSkeleton rows={5} />
+        ) : isError ? null : filtreli.length === 0 && filtreVar ? (
+          <EmptyState title="Bu filtrelere uyan kayıt yok" korti={false} action={<Button onClick={filtreleriTemizle}>Filtreleri temizle</Button>} />
         ) : (
-          !isError && (
             <DataTable
-              satirlar={data ?? []}
+              satirlar={filtreli}
               anahtar={(l) => l.id}
               etiket="Senkronizasyon geçmişi"
               onEk="log_"
@@ -159,7 +200,6 @@ export function SyncPage() {
                 },
               ]}
             />
-          )
         )}
       </Paper>
 

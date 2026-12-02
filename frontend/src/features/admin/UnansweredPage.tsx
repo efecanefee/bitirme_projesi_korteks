@@ -1,5 +1,7 @@
 import { useSearchParams } from 'react-router';
-import { Box, Button, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { Undo2 } from 'lucide-react';
+import { useState } from 'react';
 import { YonetimBasligi } from './YonetimBasligi';
 import { useCevaplanamayan, useCozulduIsaretle } from '@/api/queries';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
@@ -15,6 +17,17 @@ type Filtre = 'acik' | 'hepsi';
 export function UnansweredPage() {
   const { data, isPending, isError, error, refetch } = useCevaplanamayan();
   const cozuldu = useCozulduIsaretle();
+  // Son işlem: "Geri al" bildirimi için (işaretleme de geri alma da bildirilir)
+  const [sonIslem, setSonIslem] = useState<{ soru: CevaplanamayanSoru; cozuldu: boolean } | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const degistir = (c: CevaplanamayanSoru, deger: boolean) =>
+    cozuldu.mutate(
+      { id: c.id, cozuldu: deger },
+      {
+        onSuccess: () => setSonIslem({ soru: c, cozuldu: deger }),
+        onError: () => setHata('İşlem kaydedilemedi. Bağlantını kontrol edip tekrar dene.'),
+      },
+    );
   const [params, setParams] = useSearchParams();
   // Filtre adres satırında tutulur: bağlantı paylaşılınca aynı görünüm açılır
   const filtre: Filtre = params.get('durum') === 'hepsi' ? 'hepsi' : 'acik';
@@ -38,16 +51,25 @@ export function UnansweredPage() {
       baslik: 'Durum',
       align: 'right',
       kart: 'islem',
-      hucre: (c) =>
-        c.cozuldu ? (
-          <Typography variant="body2" color="success.main">
-            Çözüldü
-          </Typography>
+      hucre: (c) => {
+        const bekliyor = cozuldu.isPending && cozuldu.variables?.id === c.id;
+        return c.cozuldu ? (
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+            <Typography variant="body2" color="success.main" sx={{ fontWeight: 500 }}>
+              Çözüldü
+            </Typography>
+            <Tooltip title="Soruyu yeniden açık listeye alır">
+              <Button size="small" color="inherit" startIcon={<Undo2 size={15} />} loading={bekliyor} onClick={() => degistir(c, false)} aria-label={`${c.soru}: çözüldü işaretini geri al`}>
+                Geri al
+              </Button>
+            </Tooltip>
+          </Stack>
         ) : (
-          <Button data-tur="cozuldu-isaretle" size="small" variant="outlined" onClick={() => cozuldu.mutate(c.id)} loading={cozuldu.isPending && cozuldu.variables === c.id}>
+          <Button data-tur="cozuldu-isaretle" size="small" variant="outlined" onClick={() => degistir(c, true)} loading={bekliyor}>
             Çözüldü olarak işaretle
           </Button>
-        ),
+        );
+      },
     },
   ];
 
@@ -104,6 +126,27 @@ export function UnansweredPage() {
           <DataTable satirlar={liste} sutunlar={sutunlar} anahtar={(c) => c.id} etiket="Cevaplanamayan sorular" varsayilanSiralama={{ id: 'tekrar', yon: 'desc' }} />
         )}
       </Paper>
+      <Snackbar open={sonIslem !== null} autoHideDuration={6000} onClose={(_, neden) => neden !== 'clickaway' && setSonIslem(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert
+          severity="success"
+          variant="filled"
+          onClose={() => setSonIslem(null)}
+          action={
+            sonIslem && (
+              <Button color="inherit" size="small" onClick={() => { degistir(sonIslem.soru, !sonIslem.cozuldu); setSonIslem(null); }}>
+                Geri al
+              </Button>
+            )
+          }
+        >
+          {sonIslem && (sonIslem.cozuldu ? 'Soru çözüldü olarak işaretlendi.' : 'Soru yeniden açık listeye alındı.')}
+        </Alert>
+      </Snackbar>
+      <Snackbar open={hata !== null} autoHideDuration={6000} onClose={() => setHata(null)}>
+        <Alert severity="error" variant="filled" onClose={() => setHata(null)}>
+          {hata}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

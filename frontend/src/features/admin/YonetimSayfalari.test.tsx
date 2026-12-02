@@ -255,3 +255,20 @@ describe('Belge yükle: serbest başlık', () => {
     expect(within(pencere).getByText('Yeni belge: v1 olarak eklenip indekslenecek.')).toBeInTheDocument();
   });
 });
+
+describe('Cevaplanamayan sorular: çözüldü geri alma', () => {
+  it('çözüldü işareti bildirimden ve satırdan geri alınır', async () => {
+    girisYap('yonetici');
+    renderRoute(<UnansweredPage />, { path: '/yonetim/cevaplanamayan', url: '/yonetim/cevaplanamayan?durum=hepsi' });
+    const tablo = await screen.findByRole('table', { name: 'Cevaplanamayan sorular' });
+    const dugme = within(tablo).getAllByRole('button', { name: 'Çözüldü olarak işaretle' })[0]!;
+    const satir = dugme.closest('tr')!;
+    await userEvent.click(dugme);
+    expect(await within(satir).findByText('Çözüldü')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Geri al' }));
+    expect(await within(satir).findByRole('button', { name: 'Çözüldü olarak işaretle' })).toBeInTheDocument();
+    await userEvent.click(within(satir).getByRole('button', { name: 'Çözüldü olarak işaretle' }));
+    await userEvent.click(await within(satir).findByRole('button', { name: /çözüldü işaretini geri al$/ }));
+    expect(await within(satir).findByRole('button', { name: 'Çözüldü olarak işaretle' })).toBeInTheDocument();
+  });
+});

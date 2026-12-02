@@ -196,7 +196,7 @@ export const useCevaplanamayan = () =>
 export const useCozulduIsaretle = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: endpoints.yonetici.cozuldu,
+    mutationFn: (v: { id: number; cozuldu: boolean }) => endpoints.yonetici.cozuldu(v.id, v.cozuldu),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.yonetici.cevaplanamayan }),
   });
 };

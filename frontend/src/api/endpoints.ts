@@ -106,10 +106,11 @@ export const endpoints = {
     tumBelgeleriYenidenIndeksle: () =>
       api<{ sirada: number }>('/yonetici/belgeler/yeniden-indeksle', { method: 'POST' }),
     cevaplanamayan: () => api<CevaplanamayanSoru[]>('/yonetici/cevaplanamayan'),
-    cozuldu: (id: number) =>
+    /** Çözüldü işaretler; cozuldu=false işareti geri alır (sözleşmede zaten var) */
+    cozuldu: (id: number, cozuldu = true) =>
       api<CevaplanamayanSoru>(`/yonetici/cevaplanamayan/${id}`, {
         method: 'PATCH',
-        body: { cozuldu: true },
+        body: { cozuldu },
       }),
     istatistik: () => api<YoneticiIstatistik>('/yonetici/istatistik'),
     senkronLoglari: () => api<SenkronLog[]>('/yonetici/senkron-loglari'),

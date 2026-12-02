@@ -534,12 +534,13 @@ export const handlers = [
     return HttpResponse.json(b, { status: 202 });
   }),
   http.get(url('/yonetici/cevaplanamayan'), () => HttpResponse.json(cevaplanamayanlar)),
-  http.patch(url('/yonetici/cevaplanamayan/:id'), ({ request, params }) => {
+  http.patch(url('/yonetici/cevaplanamayan/:id'), async ({ request, params }) => {
     const k = oturum(request);
     if (!k || k.rol !== 'yonetici') return yasak();
     const c = cevaplanamayanlar.find((x) => x.id === Number(params.id));
     if (!c) return HttpResponse.json({ detail: 'Kayıt bulunamadı.' }, { status: 404 });
-    c.cozuldu = true;
+    const govde = (await request.json().catch(() => ({}))) as { cozuldu?: boolean };
+    c.cozuldu = govde.cozuldu ?? true;
     return HttpResponse.json(c);
   }),
   http.get(url('/yonetici/istatistik'), () => {

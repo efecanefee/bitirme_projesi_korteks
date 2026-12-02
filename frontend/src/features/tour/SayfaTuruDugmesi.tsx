@@ -26,6 +26,10 @@ const SAYFA_ADLARI: Record<string, string> = {
   '/bildirimler': 'Bildirimler',
   '/veri-kaynaklari': 'Veri kaynakları',
   '/ayarlar': 'Ayarlar',
+  '/yonetim': 'Genel bakış',
+  '/yonetim/belgeler': 'Belgeler',
+  '/yonetim/cevaplanamayan': 'Cevaplanamayan sorular',
+  '/yonetim/senkronizasyon': 'Senkronizasyon',
 };
 
 function sayfaAdi(pathname: string): string | undefined {

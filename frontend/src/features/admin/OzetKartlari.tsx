@@ -30,6 +30,7 @@ export function KaynakSistemOzeti() {
   return (
     <SectionCard
       title="Kaynak sistemler"
+      tur="kaynak-sistemler"
       flush
       action={
         <Link component={RouterLink} to="/yonetim/senkronizasyon" underline="hover" variant="body2">
@@ -89,6 +90,7 @@ export function BelgeOzeti() {
   return (
     <SectionCard
       title="Belgeler"
+      tur="belge-ozeti"
       action={
         <Link component={RouterLink} to="/yonetim/belgeler" underline="hover" variant="body2">
           Belgeleri yönet

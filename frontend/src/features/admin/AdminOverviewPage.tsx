@@ -50,7 +50,7 @@ export function AdminOverviewPage() {
 
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
-      <YonetimBasligi baslik="Genel bakış" aciklama="Kaynak sistemlerin ve belgelerin durumu, asistanın son 14 gündeki kullanımı">
+      <YonetimBasligi baslik="Genel bakış" tur="yonetimGenel" aciklama="Kaynak sistemlerin ve belgelerin durumu, asistanın son 14 gündeki kullanımı">
         <DisaAktarDugmesi rapor={() => istatistikRaporu(data!, acik)} disabled={!data} />
       </YonetimBasligi>
 
@@ -64,7 +64,7 @@ export function AdminOverviewPage() {
         </Box>
       </Box>
 
-      <Typography id="baslik-asistan" variant="h2" sx={{ fontSize: '1.125rem', mb: 1.5 }}>
+      <Typography id="baslik-asistan" data-tur="asistan-kullanimi" variant="h2" sx={{ fontSize: '1.125rem', mb: 1.5 }}>
         Asistan kullanımı · son 14 gün
       </Typography>
 
@@ -112,6 +112,7 @@ export function AdminOverviewPage() {
             )}
           </SectionCard>
           <SectionCard
+            tur="acik-sorular"
             title="Açık cevaplanamayan sorular"
             flush
             action={

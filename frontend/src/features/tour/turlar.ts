@@ -266,6 +266,31 @@ export const TURLAR: Record<string, Tur> = {
     t('sistem-karti', 'Sistem kartları', "OBS, Pusula ve PSG için birer kart: bağlantının durumu ve son senkronizasyon zamanı. Bir sistem güncellenemezse son veri tarihiyle görünmeye devam eder (FOG-09).", 'found', { gorunmezseAtla: true }),
     t('veri-guvenligi', 'Veri güvenliği ilkeleri', "Korteks kaynak sistemlere yalnızca okuma amaçlı bağlanır, parolanı saklamaz ve sistemlere veri yazmaz; tablo bu ilkeleri ve hangi gereksinime dayandıklarını açıklar.", 'idle', { gorunmezseAtla: true }),
   ]),
+  // ---------- Yönetim paneli ----------
+  yonetimGenel: sayfaTuru('Genel bakış', "Yönetim panelinin özeti: kaynak sistemlerin ve belgelerin durumu, asistanın son 14 gündeki kullanımı.", 'idle', [
+    t('kaynak-sistemler', 'Kaynak sistemler', "OBS, Pusula ve PSG'nin son başarılı senkronizasyonu ve durumu. Veri, senkron aralığının iki katından eskiyse uyarı çıkar (FOG-09).", 'found', { gorunmezseAtla: true }),
+    t('belge-ozeti', 'Belgeler', "Asistanın dayandığı aktif belge sayısı ve indeks durumları: hazır, indeksleniyor, sırada, hatalı (FG-06).", 'listen', { gorunmezseAtla: true }),
+    t('asistan-kullanimi', 'Asistan kullanımı', "Yanıt süreleri hedefleriyle (ortalama ≤ 5 sn, p95 ≤ 8 sn), geri bildirim ve günlük soru sayısı (FG-12).", 'think', { gorunmezseAtla: true }),
+    t('acik-sorular', 'Açık cevaplanamayan sorular', "Asistanın kaynaklarda bulamadığı en sık sorular; 'Tümü' ile listeye gidersin.", 'worry', { gorunmezseAtla: true }),
+  ]),
+  yonetimBelgeler: sayfaTuru('Belgeler', "Asistanın yanıt verirken dayandığı yönetmelik, takvim ve duyurular. Yalnızca aktif sürümler aramaya katılır (FG-06).", 'listen', [
+    t('belge-yukle', 'Belge yükle', "PDF, DOCX ya da TXT yüklersin. Var olan bir başlığı seçersen belge o başlığın yeni sürümü olur; pencere hangi sürümün pasife alınacağını önceden söyler.", 'found', { gorunmezseAtla: true }),
+    t('tumunu-indeksle', 'Tümünü yeniden indeksle', "Bütün aktif belgeleri yeniden parçalayıp indeksler; gömme modeli değişince kullanılır.", 'think', { gorunmezseAtla: true }),
+    t('surum-gorunumu', 'Sürümler', "Güncel görünüm her başlık için tek satır gösterir; önceki sürümler 'Tüm sürümler'de.", 'listen', { gorunmezseAtla: true }),
+    t('belge-filtreleri', 'Arama ve filtreler', "Başlıkta ya da dosya adında ara (Türkçe karakterler fark etmez), türe göre süz ya da yalnızca sorunlu indeksleri göster.", 'listen', { gorunmezseAtla: true }),
+    t('belge-islemleri', 'Satır işlemleri', "Parçaları göster (madde, sayfa ve vektör durumu), yeni sürüm yükle, yeniden indeksle. 'Hata' rozetinin üzerine gelince indeksleme hatasının nedeni görünür.", 'found', { gorunmezseAtla: true }),
+    t('belge-aktif', 'Aktif anahtarı', "Pasife alınan sürüm aramadan çıkar; bir sürümü etkinleştirmek aynı başlığın diğer sürümlerini pasife alır.", 'idle', { gorunmezseAtla: true }),
+  ]),
+  yonetimCevaplanamayan: sayfaTuru('Cevaplanamayan sorular', "Benzerlik eşiğini geçemeyen ve 'bulunamadı' yanıtı verilen sorular (FG-08). Sık sorulanlar eksik belgeyi gösterir.", 'worry', [
+    t('soru-filtre', 'Açık ve tüm sorular', "Yalnızca çözülmemiş soruları ya da hepsini gösterir; sayılar düğmelerde yazar.", 'listen', { gorunmezseAtla: true }),
+    t('cozuldu-isaretle', 'Çözüldü olarak işaretle', "İlgili belgeyi yükledikten sonra soruyu çözüldü olarak işaretlersin.", 'found', { gorunmezseAtla: true }),
+  ]),
+  yonetimSenkron: sayfaTuru('Senkronizasyon', "Adaptörler OBS, Pusula ve PSG'den periyodik olarak salt okuma yapar (FG-02, FG-03). Bir sistem erişilemezse öğrenciler son veriyi tarihiyle görür (FOG-09).", 'found', [
+    t('senkron-karti', 'Sistem kartları', "Her sistemin durumu, son başarılı senkronu ve son denemesi. Veri eskiyse turuncu uyarı çıkar.", 'found', { gorunmezseAtla: true }),
+    t('senkron-baslat', 'Şimdi senkronize et', "Onaydan sonra adaptörü elle çalıştırır; kaynak sistemde hiçbir veri değişmez.", 'listen', { gorunmezseAtla: true }),
+    t('gecmis-filtreleri', 'Geçmiş filtreleri', "Çalışma geçmişini sisteme ve duruma göre süzersin; seçimler adres satırında kalır.", 'listen', { gorunmezseAtla: true }),
+    t('calisma-gecmisi', 'Çalışma geçmişi', "Her çalışmanın başlangıcı, süresi, durumu ve varsa hatası. Dışa aktarılan rapor sistem başına başarı oranını ve ortalama süreyi de içerir.", 'think', { gorunmezseAtla: true }),
+  ]),
   ayarlar: sayfaTuru('Ayarlar', "Görünüm, bildirim, Korti ve gizlilik tercihlerin. Seçimler yalnızca bu cihazda saklanır.", 'idle', [
     t('ayar-bolumleri', 'Ayar bölümleri', "Görünüm, Bildirimler, Korti ve Gizlilik ayarları ayrı sekmelerde.", 'listen', { gorunmezseAtla: true }),
     t('ayar-tema', 'Tema', "Açık, koyu ya da cihazının ayarını izleyen 'Sistem' temasını seç.", 'idle', { gorunmezseAtla: true }),

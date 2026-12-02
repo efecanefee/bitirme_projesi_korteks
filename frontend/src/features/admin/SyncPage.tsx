@@ -64,6 +64,7 @@ export function SyncPage() {
     <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
       <YonetimBasligi
         baslik="Senkronizasyon"
+        tur="yonetimSenkron"
         aciklama="Adaptörler kaynak sistemlerden periyodik olarak salt okuma yapar. Bir sistem erişilemezse öğrenciler son başarılı veriyi tarihiyle görür."
       >
         <DisaAktarDugmesi
@@ -92,7 +93,7 @@ export function SyncPage() {
           const sonBasariliZaman = ozet.data?.find((o) => o.kaynak_sistem === s)?.son_basarili ?? (sonBasarili ? (sonBasarili.bitis ?? sonBasarili.baslangic) : null);
           const calisiyor = (baslat.isPending && baslat.variables === s) || son?.durum === 'calisiyor';
           return (
-            <Paper key={s} variant="outlined" component="section" aria-label={`${SISTEM_ETIKETI[s]} senkronizasyonu`} sx={{ p: 2.5, borderRadius: 3, display: 'flex', flexDirection: 'column' }}>
+            <Paper key={s} data-tur="senkron-karti" variant="outlined" component="section" aria-label={`${SISTEM_ETIKETI[s]} senkronizasyonu`} sx={{ p: 2.5, borderRadius: 3, display: 'flex', flexDirection: 'column' }}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                 <SourceTag sistem={s} size="md" />
                 {son && <Chip size="small" variant="outlined" label={DURUM[son.durum].etiket} color={DURUM[son.durum].renk} />}
@@ -131,7 +132,7 @@ export function SyncPage() {
                 </Typography>
               )}
               <Box sx={{ mt: 'auto', pt: 2 }}>
-                <Button variant="outlined" size="small" startIcon={<RefreshCw size={16} />} loading={calisiyor} onClick={() => setOnay(s)}>
+                <Button data-tur="senkron-baslat" variant="outlined" size="small" startIcon={<RefreshCw size={16} />} loading={calisiyor} onClick={() => setOnay(s)}>
                   Şimdi senkronize et
                 </Button>
               </Box>
@@ -140,13 +141,13 @@ export function SyncPage() {
         })}
       </Box>
 
-      <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+      <Paper data-tur="calisma-gecmisi" variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         <Typography variant="h2" sx={{ px: 3, pt: 2.5, pb: 2, fontSize: '1.125rem' }}>
           Çalışma geçmişi
         </Typography>
         {isError && <ErrorState error={error} onRetry={() => void refetch()} />}
         {!isPending && !isError && (
-          <Stack spacing={1.25} sx={{ px: 3, pb: 2 }}>
+          <Stack data-tur="gecmis-filtreleri" spacing={1.25} sx={{ px: 3, pb: 2 }}>
             <FiltreCipleri
               baslik="Sistem"
               secili={sistemSecili}

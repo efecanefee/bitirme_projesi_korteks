@@ -207,3 +207,33 @@ describe('Belgeler: yükleme penceresi', () => {
     expect(tur).toHaveValue('duyuru');
   });
 });
+
+describe('Yönetim sayfa turları', () => {
+  it('"?" bulunulan yönetim sayfasının adını söyler ve o sayfanın turunu açar', async () => {
+    const { TanitimTuru } = await import('@/features/tour/TanitimTuru');
+    const { useTurStore } = await import('@/features/tour/turStore');
+    girisYap('yonetici');
+    useTurStore.setState({ tamamlandi: true, gorulen: {}, acik: false, aktif: null, adim: 0 });
+    renderRoute(
+      <>
+        <SyncPage />
+        <TanitimTuru kendiligindenBaslat={false} />
+      </>,
+      { path: '/yonetim/senkronizasyon', url: '/yonetim/senkronizasyon' },
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Senkronizasyon sayfa turunu başlat' }));
+    expect(await screen.findByText(/Senkronizasyon · Adım 1 \//)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(useTurStore.getState().gorulen.yonetimSenkron).toBe(true);
+  });
+
+  it('yöneticide öğrenci tanıtım turu kendiliğinden açılmaz', async () => {
+    const { TanitimTuru } = await import('@/features/tour/TanitimTuru');
+    const { useTurStore } = await import('@/features/tour/turStore');
+    girisYap('yonetici');
+    useTurStore.setState({ tamamlandi: false, gorulen: {}, acik: false, aktif: null, adim: 0 });
+    renderRoute(<TanitimTuru kendiligindenBaslat={false} />, { path: '/', url: '/' });
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(useTurStore.getState().acik).toBe(false);
+  });
+});

@@ -44,7 +44,7 @@ export function UnansweredPage() {
             Çözüldü
           </Typography>
         ) : (
-          <Button size="small" variant="outlined" onClick={() => cozuldu.mutate(c.id)} loading={cozuldu.isPending && cozuldu.variables === c.id}>
+          <Button data-tur="cozuldu-isaretle" size="small" variant="outlined" onClick={() => cozuldu.mutate(c.id)} loading={cozuldu.isPending && cozuldu.variables === c.id}>
             Çözüldü olarak işaretle
           </Button>
         ),
@@ -73,12 +73,13 @@ export function UnansweredPage() {
     <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
       <YonetimBasligi
         baslik="Cevaplanamayan sorular"
+        tur="yonetimCevaplanamayan"
         aciklama="Benzerlik eşiğini (0,60) geçemeyen ve “bulunamadı” yanıtı verilen sorular. Sık sorulanlar için ilgili belgeyi yükleyip çözüldü olarak işaretle."
       >
         <DisaAktarDugmesi rapor={rapor} disabled={!data || liste.length === 0} />
       </YonetimBasligi>
       <Stack direction="row" spacing={2} sx={{ mb: 2, alignItems: 'center' }}>
-        <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Durum filtresi">
+        <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Durum filtresi" data-tur="soru-filtre">
           <ToggleButton value="acik">Açık{data ? ` (${acikSayisi})` : ''}</ToggleButton>
           <ToggleButton value="hepsi">Hepsi{data ? ` (${data.length})` : ''}</ToggleButton>
         </ToggleButtonGroup>

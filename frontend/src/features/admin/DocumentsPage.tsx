@@ -349,10 +349,12 @@ export function DocumentsPage() {
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
       <YonetimBasligi
         baslik="Belgeler"
+        tur="yonetimBelgeler"
         aciklama="Asistanın yanıt verirken dayandığı yönetmelik, takvim ve duyurular. Yalnızca aktif sürümler aramaya katılır."
       >
           {/* Gömücü takılınca ya da parçalama değişince bütün aktif belgeler tek çağrıyla yeniden indekslenir */}
           <Button
+            data-tur="tumunu-indeksle"
             variant="outlined"
             startIcon={<RefreshCw size={18} />}
             loading={tumIndeks.isPending}
@@ -371,6 +373,7 @@ export function DocumentsPage() {
             Tümünü yeniden indeksle
           </Button>
           <Button
+            data-tur="belge-yukle"
             variant="contained"
             startIcon={<Upload size={18} />}
             onClick={() => setDialog({ onDeger: null })}
@@ -391,6 +394,7 @@ export function DocumentsPage() {
           value={gorunum}
           onChange={(_, v: 'guncel' | 'tum' | null) => v && setGorunum(v)}
           aria-label="Sürüm görünümü"
+          data-tur="surum-gorunumu"
         >
           <ToggleButton value="guncel">Güncel sürümler{data ? ` (${guncel.length})` : ''}</ToggleButton>
           <ToggleButton value="tum">Tüm sürümler{data ? ` (${data.length})` : ''}</ToggleButton>
@@ -415,7 +419,7 @@ export function DocumentsPage() {
         />
       </Stack>
       {data && (
-        <Stack direction="row" spacing={2} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+        <Stack data-tur="belge-filtreleri" direction="row" spacing={2} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
           <FiltreCipleri
             baslik="Tür"
             secili={turSecili}
@@ -539,6 +543,7 @@ export function DocumentsPage() {
                 baslik: 'Aktif',
                 hucre: (b) => (
                   <Switch
+                    data-tur="belge-aktif"
                     checked={b.aktif_mi}
                     disabled={aktiflik.isPending && aktiflik.variables?.id === b.id}
                     onChange={(_, v) => (v ? aktiflikDegistir(b, true) : setPasifOnay(b))}
@@ -553,7 +558,7 @@ export function DocumentsPage() {
                 align: 'right',
                 kart: 'islem',
                 hucre: (b) => (
-                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+                  <Stack data-tur="belge-islemleri" direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
                   <Tooltip title="Parçaları göster">
                     <IconButton size="small" aria-label={`${b.baslik} v${b.surum}: parçaları göster`} onClick={() => setParcaBelgesi(b)}>
                       <ListTree size={16} />

@@ -6,6 +6,7 @@ import { SectionCard } from '@/components/SectionCard';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { BarChart, HBarList, StatTile, StatTileSkeleton } from './charts';
 import { YonetimBasligi } from './YonetimBasligi';
+import { BelgeOzeti, KaynakSistemOzeti } from './OzetKartlari';
 import { NIYET_ETIKETI } from '@/lib/labels';
 import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
 import type { Rapor } from '@/lib/disaAktar';
@@ -49,9 +50,23 @@ export function AdminOverviewPage() {
 
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
-      <YonetimBasligi baslik="Genel bakış" aciklama="Asistanın son 14 gündeki kullanımı, yanıt süreleri ve geri bildirimler">
+      <YonetimBasligi baslik="Genel bakış" aciklama="Kaynak sistemlerin ve belgelerin durumu, asistanın son 14 gündeki kullanımı">
         <DisaAktarDugmesi rapor={() => istatistikRaporu(data!, acik)} disabled={!data} />
       </YonetimBasligi>
+
+      <Box component="section" aria-labelledby="baslik-sistem" sx={{ mb: 4 }}>
+        <Typography id="baslik-sistem" variant="h2" sx={{ fontSize: '1.125rem', mb: 1.5 }}>
+          Sistem durumu
+        </Typography>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1.6fr) minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
+          <KaynakSistemOzeti />
+          <BelgeOzeti />
+        </Box>
+      </Box>
+
+      <Typography id="baslik-asistan" variant="h2" sx={{ fontSize: '1.125rem', mb: 1.5 }}>
+        Asistan kullanımı · son 14 gün
+      </Typography>
 
       {isError && <ErrorState error={error} onRetry={() => void refetch()} />}
 

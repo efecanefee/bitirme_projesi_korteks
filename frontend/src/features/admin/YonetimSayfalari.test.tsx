@@ -98,3 +98,13 @@ describe('Menü', () => {
     expect(screen.getByRole('link', { name: /Gizlilik ve KVKK/ })).toBeInTheDocument();
   });
 });
+
+describe('Genel bakış: sistem durumu (Güz)', () => {
+  it('kaynak sistem ve belge özetlerini gösterir', async () => {
+    girisYap('yonetici');
+    renderRoute(<AdminOverviewPage />, { path: '/yonetim', url: '/yonetim' });
+    expect(await screen.findByText(/aktif belge aramaya katılıyor/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Son başarılı/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Belgeleri yönet' })).toHaveAttribute('href', '/yonetim/belgeler');
+  });
+});

@@ -1,10 +1,17 @@
 import { useState } from 'react';
+import { useTeslimStore } from './teslimStore';
+import { useAuthStore } from '@/features/auth/authStore';
 import { Link as RouterLink } from 'react-router';
 import {
+  Alert,
   Box,
   Button,
+  ButtonBase,
   Chip,
   Paper,
+  Popover,
+  Snackbar,
+  Tooltip,
   Stack,
   Table,
   TableBody,
@@ -16,7 +23,7 @@ import {
   Typography,
 } from '@mui/material';
 import { SayfaTuruDugmesi } from '@/features/tour/SayfaTuruDugmesi';
-import { CalendarPlus, CheckCircle2, Clock, Upload } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, ChevronDown, Clock, Undo2, UserCheck } from 'lucide-react';
 import { useDersler, useNotlar } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
 import { SourceTag } from '@/components/SourceTag';
@@ -36,6 +43,8 @@ interface OdevKaydi {
   puan: number | null;
   kalanGun: number;
 }
+
+const BOS: number[] = [];
 
 const ODEVLER: OdevKaydi[] = [
   {
@@ -116,17 +125,41 @@ export function AssignmentsPage() {
   useDersler();
   useNotlar();
   const [filtre, setFiltre] = useState<OdevFiltre>('tumu');
-  const [teslimEdilenler, setTeslimEdilenler] = useState<number[]>([]);
+  // "Teslim ettim" işaretleri: öğrencinin kendi takibi, cihazda saklanır, geri alınabilir (Pusula'ya gönderilmez)
+  const kullaniciId = useAuthStore((s) => s.kullanici?.id ?? 0);
+  const isaretliler = useTeslimStore((s) => s.isaretler[kullaniciId]) ?? BOS;
+  const isaretle = useTeslimStore((s) => s.isaretle);
+  const kaldir = useTeslimStore((s) => s.kaldir);
+  const [geriAl, setGeriAl] = useState<OdevKaydi | null>(null);
+  const [ozetAnchor, setOzetAnchor] = useState<HTMLElement | null>(null);
 
-  const liste = ODEVLER.map((o) =>
-    teslimEdilenler.includes(o.id) ? { ...o, durum: 'teslim_edildi' as const } : o,
-  ).filter((o) => {
-    if (filtre === 'bekleyen') return o.durum === 'bekleyen';
-    if (filtre === 'teslim_edildi') return o.durum === 'teslim_edildi' || o.durum === 'notlandirildi';
+  const isaretliMi = (o: OdevKaydi) => o.durum === 'bekleyen' && isaretliler.includes(o.id);
+  const teslimEt = (o: OdevKaydi) => {
+    isaretle(kullaniciId, o.id);
+    setGeriAl(o);
+  };
+  const isaretiKaldir = (o: OdevKaydi) => {
+    kaldir(kullaniciId, o.id);
+    setGeriAl(null);
+  };
+
+  const liste = ODEVLER.filter((o) => {
+    const bekliyor = o.durum === 'bekleyen' && !isaretliMi(o);
+    if (filtre === 'bekleyen') return bekliyor;
+    if (filtre === 'teslim_edildi') return !bekliyor;
     return true;
   });
 
-  const bekleyenSayisi = ODEVLER.filter((o) => o.durum === 'bekleyen' && !teslimEdilenler.includes(o.id)).length;
+  const bekleyenler = ODEVLER.filter((o) => o.durum === 'bekleyen' && !isaretliMi(o)).sort((a, b) => a.kalanGun - b.kalanGun);
+  const bekleyenSayisi = bekleyenler.length;
+  const enYakin = bekleyenler[0];
+  // Açılır pencere için derse göre gruplama (en yakın teslimi olan ders önce)
+  const dersGruplari = bekleyenler.reduce<{ kod: string; ad: string; odevler: OdevKaydi[] }[]>((g, o) => {
+    const grup = g.find((x) => x.kod === o.dersKodu);
+    if (grup) grup.odevler.push(o);
+    else g.push({ kod: o.dersKodu, ad: o.dersAdi, odevler: [o] });
+    return g;
+  }, []);
 
   const takvimeEkle = () => {
     indirIcs(
@@ -171,17 +204,76 @@ export function AssignmentsPage() {
       </Stack>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2.5, mb: 3 }}>
-        <Paper data-tur="odev-ozet" variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-            BEKLEYEN TESLİM
-          </Typography>
-          <Typography variant="h2" sx={{ mt: 0.5, color: bekleyenSayisi > 0 ? 'primary.main' : 'text.primary' }}>
-            {bekleyenSayisi} ödev
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            En yakın teslim: 3 gün içinde (BİL303)
-          </Typography>
+        <Paper data-tur="odev-ozet" variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+          <ButtonBase
+            onClick={(e) => setOzetAnchor(e.currentTarget)}
+            disabled={bekleyenSayisi === 0}
+            aria-haspopup="dialog"
+            aria-expanded={ozetAnchor !== null}
+            aria-label={`Bekleyen teslim: ${bekleyenSayisi} ödev. Ayrıntıları göster`}
+            sx={{ display: 'block', width: '100%', textAlign: 'left', p: 2.5, '&:hover': { bgcolor: 'action.hover' }, '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 } }}
+          >
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                BEKLEYEN TESLİM
+              </Typography>
+              {bekleyenSayisi > 0 && <ChevronDown size={16} aria-hidden />}
+            </Stack>
+            <Typography variant="h2" sx={{ mt: 0.5, color: bekleyenSayisi > 0 ? 'primary.main' : 'text.primary' }}>
+              {bekleyenSayisi} ödev
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {enYakin ? `En yakın teslim: ${enYakin.kalanGun} gün içinde (${enYakin.dersKodu})` : 'Bekleyen teslim yok'}
+            </Typography>
+          </ButtonBase>
         </Paper>
+        <Popover
+          open={ozetAnchor !== null}
+          anchorEl={ozetAnchor}
+          onClose={() => setOzetAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          slotProps={{ paper: { role: 'dialog', 'aria-label': 'Bekleyen teslimler', sx: { width: 380, maxWidth: 'calc(100vw - 32px)', mt: 1, p: 2 } } as object }}
+        >
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            Bekleyen teslimler · derse göre
+          </Typography>
+          <Stack spacing={1.5}>
+            {dersGruplari.map((g) => (
+              <Box key={g.kod} component="section" aria-label={`${g.kod} ${g.ad}`}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
+                  <Typography sx={{ fontWeight: 700 }}>
+                    {g.kod}{' '}
+                    <Box component="span" sx={{ fontWeight: 400, color: 'text.secondary', fontSize: '0.875rem' }}>
+                      {g.ad}
+                    </Box>
+                  </Typography>
+                  <Button component={RouterLink} to={`/derslerim/${encodeURIComponent(g.kod)}`} size="small" sx={{ flexShrink: 0 }}>
+                    Derse git
+                  </Button>
+                </Stack>
+                {g.odevler.map((o) => (
+                  <Stack key={o.id} direction="row" sx={{ alignItems: 'center', gap: 1, mt: 0.5, pl: 1.5, borderLeft: 2, borderColor: o.kalanGun <= 3 ? 'warning.main' : 'divider' }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        {o.baslik}
+                      </Typography>
+                      <Typography variant="caption" color={o.kalanGun <= 3 ? 'warning.main' : 'text.secondary'} sx={{ fontWeight: 600 }}>
+                        {o.sonTeslim} · {o.kalanGun} gün kaldı
+                      </Typography>
+                    </Box>
+                    <Button size="small" variant="outlined" onClick={() => teslimEt(o)} aria-label={`${o.dersKodu} ${o.baslik}: teslim ettim`} sx={{ flexShrink: 0 }}>
+                      Teslim ettim
+                    </Button>
+                  </Stack>
+                ))}
+              </Box>
+            ))}
+            {dersGruplari.length === 0 && <Typography variant="body2">Bekleyen teslim kalmadı.</Typography>}
+          </Stack>
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
+            “Teslim ettim” yalnızca senin takibin içindir; Pusula'ya dosya gönderilmez.
+          </Typography>
+        </Popover>
         <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
             NOTLANDIRILAN ÖDEV ORTALAMASI
@@ -246,18 +338,23 @@ export function AssignmentsPage() {
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>
                       {o.sonTeslim}
                     </Typography>
-                    {o.durum === 'bekleyen' && (
+                    {o.durum === 'bekleyen' && !isaretliMi(o) && (
                       <Typography variant="caption" color={o.kalanGun <= 3 ? 'warning.main' : 'text.secondary'} sx={{ fontWeight: 600 }}>
                         {o.kalanGun} gün kaldı
                       </Typography>
                     )}
                   </TableCell>
                   <TableCell>
-                    {o.durum === 'bekleyen' && (
+                    {o.durum === 'bekleyen' && !isaretliMi(o) && (
                       <Chip size="small" icon={<Clock size={14} />} label="Teslim Bekliyor" color="warning" variant="outlined" />
                     )}
+                    {isaretliMi(o) && (
+                      <Tooltip title="Bu işareti sen koydun; Pusula'daki teslim durumu değişmez.">
+                        <Chip size="small" icon={<UserCheck size={14} />} label="Teslim ettim · senin işaretin" color="info" variant="outlined" tabIndex={0} />
+                      </Tooltip>
+                    )}
                     {o.durum === 'teslim_edildi' && (
-                      <Chip size="small" icon={<CheckCircle2 size={14} />} label="Teslim Edildi" color="info" variant="outlined" />
+                      <Chip size="small" icon={<CheckCircle2 size={14} />} label="Teslim Edildi · Pusula" color="info" variant="outlined" />
                     )}
                     {o.durum === 'notlandirildi' && (
                       <Chip size="small" icon={<CheckCircle2 size={14} />} label="Notlandırıldı" color="success" variant="outlined" />
@@ -267,15 +364,16 @@ export function AssignmentsPage() {
                     {o.puan !== null ? o.puan : '–'}
                   </TableCell>
                   <TableCell align="right" sx={{ pr: 3 }}>
-                    {o.durum === 'bekleyen' ? (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        startIcon={<Upload size={15} />}
-                        onClick={() => setTeslimEdilenler((prev) => [...prev, o.id])}
-                      >
-                        Teslim İşaretle
+                    {isaretliMi(o) ? (
+                      <Button size="small" color="inherit" startIcon={<Undo2 size={15} />} onClick={() => isaretiKaldir(o)} aria-label={`${o.dersKodu} ${o.baslik}: işareti kaldır`}>
+                        İşareti kaldır
                       </Button>
+                    ) : o.durum === 'bekleyen' ? (
+                      <Tooltip title="Yalnızca senin takibin için; Pusula'ya dosya gönderilmez.">
+                        <Button size="small" variant="outlined" startIcon={<CheckCircle2 size={15} />} onClick={() => teslimEt(o)} aria-label={`${o.dersKodu} ${o.baslik}: teslim ettim`}>
+                          Teslim ettim
+                        </Button>
+                      </Tooltip>
                     ) : (
                       <Typography variant="caption" color="text.secondary">
                         Tamamlandı
@@ -288,6 +386,22 @@ export function AssignmentsPage() {
           </Table>
         </Box>
       </SectionCard>
+      <Snackbar open={geriAl !== null} autoHideDuration={6000} onClose={(_, neden) => neden !== 'clickaway' && setGeriAl(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert
+          severity="success"
+          variant="filled"
+          onClose={() => setGeriAl(null)}
+          action={
+            geriAl && (
+              <Button color="inherit" size="small" onClick={() => isaretiKaldir(geriAl)}>
+                Geri al
+              </Button>
+            )
+          }
+        >
+          {geriAl && `${geriAl.dersKodu} · ${geriAl.baslik} teslim edildi olarak işaretlendi.`}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

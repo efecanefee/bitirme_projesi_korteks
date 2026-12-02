@@ -284,7 +284,7 @@ describe('Genel bakış: etkileşimli özetler (Güz)', () => {
     );
     girisYap('yonetici');
     renderRoute(<AdminOverviewPage />, { path: '/yonetim', url: '/yonetim' });
-    expect(await screen.findByRole('link', { name: /^PSG: senkronizasyon geçmişini aç/ })).toHaveAttribute('href', '/yonetim/senkronizasyon?sistem=PSG');
+    expect(await screen.findByRole('link', { name: /PSG senkronizasyon geçmişini aç/ })).toHaveAttribute('href', '/yonetim/senkronizasyon?sistem=PSG');
     expect(await screen.findByRole('link', { name: '1 hatalı belge: sorunlu belgeleri göster' })).toHaveAttribute('href', '/yonetim/belgeler?indeks=sorunlu');
     const sorular = await screen.findAllByRole('link', { name: /kez soruldu/ });
     expect(sorular[0]).toHaveAttribute('href', expect.stringMatching(/^\/yonetim\/cevaplanamayan\?vurgu=\d+$/));

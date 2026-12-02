@@ -42,7 +42,7 @@ describe('Ödevler: teslim işareti ve bekleyen teslim penceresi', () => {
     useTeslimStore.setState({ isaretler: {} });
     girisYap();
     renderRoute(<AssignmentsPage />, { path: '/odevler', url: '/odevler' });
-    await userEvent.click(await screen.findByRole('button', { name: /^Bekleyen teslim: \d+ ödev/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /BEKLEYEN TESLİM.*\d+ ödev.*ayrıntıları göster/i }));
     const pencere = await screen.findByRole('dialog', { name: 'Bekleyen teslimler' });
     expect(within(pencere).getByRole('region', { name: /^BİL303/ })).toBeInTheDocument();
     expect(within(pencere).getAllByRole('link', { name: 'Derse git' }).length).toBeGreaterThan(0);

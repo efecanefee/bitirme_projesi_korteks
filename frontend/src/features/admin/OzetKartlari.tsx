@@ -53,7 +53,6 @@ export function KaynakSistemOzeti() {
                 <Box
                   component={RouterLink}
                   to={`/yonetim/senkronizasyon?sistem=${s}`}
-                  aria-label={`${SISTEM_ADI[s]}: senkronizasyon geçmişini aç${o?.son_basarili ? `, son başarılı ${dayjs(o.son_basarili).format('D MMMM HH.mm')}` : ''}${eski ? `, ${eski}` : ''}`}
                   sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', px: 3, py: 1.5, color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 } }}
                 >
                 <Box sx={{ minWidth: 84 }}>
@@ -79,6 +78,7 @@ export function KaynakSistemOzeti() {
                     <AlertTriangle size={15} aria-hidden /> {eski}
                   </Typography>
                 )}
+                <span className="sr-only">{SISTEM_ADI[s]} senkronizasyon geçmişini aç</span>
                 <Box component="span" aria-hidden sx={{ display: 'flex', color: 'text.secondary', ml: { xs: 'auto', sm: 0 } }}>
                   <ChevronRight size={16} />
                 </Box>

@@ -210,7 +210,6 @@ export function AssignmentsPage() {
             disabled={bekleyenSayisi === 0}
             aria-haspopup="dialog"
             aria-expanded={ozetAnchor !== null}
-            aria-label={`Bekleyen teslim: ${bekleyenSayisi} ödev. Ayrıntıları göster`}
             sx={{ display: 'block', width: '100%', textAlign: 'left', p: 2.5, '&:hover': { bgcolor: 'action.hover' }, '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 } }}
           >
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -225,6 +224,8 @@ export function AssignmentsPage() {
             <Typography variant="body2" color="text.secondary">
               {enYakin ? `En yakın teslim: ${enYakin.kalanGun} gün içinde (${enYakin.dersKodu})` : 'Bekleyen teslim yok'}
             </Typography>
+            {/* Ad görünen metinden oluşur (WCAG 2.5.3); eylem yalnızca ekran okuyucuya eklenir */}
+            {bekleyenSayisi > 0 && <span className="sr-only">. Derse göre ayrıntıları göster</span>}
           </ButtonBase>
         </Paper>
         <Popover

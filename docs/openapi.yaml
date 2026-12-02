@@ -245,6 +245,14 @@ paths:
             schema: { type: object, properties: { aktif_mi: { type: boolean } } }
       responses:
         '200': { description: Güncellendi, content: { application/json: { schema: { $ref: '#/components/schemas/Belge' } } } }
+  /yonetici/belgeler/{id}/parcalar:
+    get:
+      tags: [yonetici]
+      summary: Belgenin parçaları (FG-06). Parçalamanın denetimi için salt okunur; embedding vektörü dönmez.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Parçalar sırayla, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/BelgeParcasiOzeti' } } } } }
+        '404': { $ref: '#/components/responses/Hata' }
   /yonetici/belgeler/{id}/yeniden-indeksle:
     post:
       tags: [yonetici]
@@ -611,6 +619,18 @@ components:
         yukleme_tarihi: { type: string, format: date-time }
         parca_sayisi: { type: integer }
         indeks_durumu: { type: string, enum: [bekliyor, isleniyor, hazir, hatali] }
+        indeks_hatasi: { type: string, nullable: true, description: 'İndeksleme başarısızsa nedeni (FG-06)' }
+        dosya_adi: { type: string, description: Yüklenen dosyanın özgün adı }
+        boyut_bayt: { type: integer }
+    BelgeParcasiOzeti:
+      type: object
+      properties:
+        sira: { type: integer }
+        madde: { type: string, nullable: true, description: 'ör. "Madde 12"' }
+        sayfa: { type: string, nullable: true }
+        kelime_sayisi: { type: integer }
+        onizleme: { type: string, description: Metnin ilk 300 karakteri }
+        gomulu_mu: { type: boolean, description: Embedding yazıldı mı }
     CevaplanamayanSoru:
       type: object
       properties:

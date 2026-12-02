@@ -28,6 +28,21 @@ class Belge(BaseModel):
     yukleme_tarihi: datetime
     parca_sayisi: int
     indeks_durumu: IndeksDurumu
+    # FG-06: yönetici neden "hatalı" olduğunu ve hangi dosyanın yüklendiğini görebilsin
+    indeks_hatasi: str | None
+    dosya_adi: str
+    boyut_bayt: int
+
+
+class BelgeParcasiOzeti(BaseModel):
+    """Parçalamanın denetimi için salt okunur görünüm (FG-06); embedding vektörü dönmez."""
+
+    sira: int
+    madde: str | None
+    sayfa: str | None
+    kelime_sayisi: int
+    onizleme: str
+    gomulu_mu: bool
 
 
 class BelgeGuncelleme(BaseModel):

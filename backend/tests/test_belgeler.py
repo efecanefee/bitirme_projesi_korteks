@@ -57,6 +57,9 @@ async def test_yukleme_ve_indeksleme(istemci: AsyncClient, oturum: AsyncSession)
     b = r.json()
     assert (b["baslik"], b["surum"], b["aktif_mi"]) == ("Kayıt Yönergesi", 1, True)
     assert b["indeks_durumu"] == "hazir" and b["parca_sayisi"] == 2
+    assert (b["indeks_hatasi"], b["dosya_adi"], b["boyut_bayt"]) == (
+        None, "yonerge.txt", len(YONETMELIK.encode()),
+    )  # fmt: skip
 
     parcalar = (
         await oturum.execute(
@@ -147,6 +150,9 @@ async def test_metinsiz_pdf_hatali_durumuna_duser(
     assert r.json()["indeks_durumu"] == "hatali" and r.json()["parca_sayisi"] == 0
     kayit = await oturum.get(Belge, r.json()["id"])
     assert kayit is not None and "OCR kapsam dışıdır" in (kayit.indeks_hatasi or "")
+    # FG-06: neden yönetici yanıtında da görünür
+    assert "OCR kapsam dışıdır" in (r.json()["indeks_hatasi"] or "")
+    dogrula("/yonetici/belgeler", "post", 201, r.json())
 
 
 # ---------- Aktiflik ----------
@@ -181,6 +187,27 @@ async def test_olmayan_belge_404(istemci: AsyncClient) -> None:
     assert r.status_code == 404 and r.json() == {"detail": "Belge bulunamadı."}
 
 
+async def test_belge_parcalari(istemci: AsyncClient) -> None:
+    b = (await _yukle(istemci, baslik="Parça Denetimi")).json()
+    r = await istemci.get(
+        f"{API}/yonetici/belgeler/{b['id']}/parcalar", headers=await giris_yap(istemci, "yonetici")
+    )
+    assert r.status_code == 200, r.text
+    dogrula("/yonetici/belgeler/{id}/parcalar", "get", 200, r.json())
+    assert [(p["sira"], p["madde"], p["gomulu_mu"]) for p in r.json()] == [
+        (1, "Madde 1", False), (2, "Madde 2", False),
+    ]  # fmt: skip
+    assert "ders kayıt esaslarını" in r.json()[0]["onizleme"]
+    assert all(p["kelime_sayisi"] > 0 for p in r.json())
+
+
+async def test_olmayan_belgenin_parcalari_404(istemci: AsyncClient) -> None:
+    r = await istemci.get(
+        f"{API}/yonetici/belgeler/999999/parcalar", headers=await giris_yap(istemci, "yonetici")
+    )
+    assert r.status_code == 404 and r.json() == {"detail": "Belge bulunamadı."}
+
+
 # ---------- Yetki ----------
 
 
@@ -190,6 +217,7 @@ async def test_ogrenci_belge_yonetemez(istemci: AsyncClient) -> None:
     assert (await istemci.get(f"{API}/yonetici/belgeler", headers=b)).status_code == 403
     r = await istemci.patch(f"{API}/yonetici/belgeler/1", headers=b, json={"aktif_mi": False})
     assert r.status_code == 403
+    assert (await istemci.get(f"{API}/yonetici/belgeler/1/parcalar", headers=b)).status_code == 403
 
 
 # ---------- Gömücü (YZ modülü takma noktası) ----------

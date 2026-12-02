@@ -34,7 +34,8 @@ def belge_semasi(b: Belge, parca_sayisi: int) -> sema.Belge:
     return sema.Belge(
         id=b.id, ders_id=b.ders_id, baslik=b.baslik, tur=b.tur, surum=b.surum,
         aktif_mi=b.aktif_mi, yukleme_tarihi=b.yukleme_tarihi, parca_sayisi=parca_sayisi,
-        indeks_durumu=b.indeks_durumu,
+        indeks_durumu=b.indeks_durumu, indeks_hatasi=b.indeks_hatasi, dosya_adi=b.dosya_adi,
+        boyut_bayt=b.boyut_bayt,
     )  # fmt: skip
 
 
@@ -44,6 +45,38 @@ async def listele(oturum: AsyncSession) -> list[sema.Belge]:
         sa.select(Belge, _parca_sayisi()).order_by(Belge.yukleme_tarihi.desc(), Belge.id.desc())
     )
     return [belge_semasi(b, n) for b, n in satirlar.all()]
+
+
+ONIZLEME_UZUNLUGU = 300
+
+
+def _onizleme(metin: str) -> str:
+    if len(metin) <= ONIZLEME_UZUNLUGU:
+        return metin
+    return metin[:ONIZLEME_UZUNLUGU].rstrip() + "…"
+
+
+async def parcalar(oturum: AsyncSession, belge_id: int) -> list[sema.BelgeParcasiOzeti] | None:
+    """Belgenin parçaları sırayla; belge yoksa None. Metnin yalnızca başı döner."""
+    if await oturum.get(Belge, belge_id) is None:
+        return None
+    p = BelgeParcasi
+    satirlar = await oturum.execute(
+        sa.select(p.sira, p.madde, p.sayfa, p.metin, p.embedding.is_not(None))
+        .where(p.belge_id == belge_id)
+        .order_by(p.sira)
+    )
+    return [
+        sema.BelgeParcasiOzeti(
+            sira=sira,
+            madde=madde,
+            sayfa=sayfa,
+            kelime_sayisi=len(metin.split()),
+            onizleme=_onizleme(metin),
+            gomulu_mu=gomulu,
+        )
+        for sira, madde, sayfa, metin, gomulu in satirlar.all()
+    ]
 
 
 async def getir(oturum: AsyncSession, belge_id: int) -> sema.Belge:

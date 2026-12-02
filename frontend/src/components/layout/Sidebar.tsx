@@ -485,27 +485,9 @@ export function Sidebar({
   const navigate = useNavigate();
   const qc = useQueryClient();
   const rol = useAuthStore((s) => s.kullanici?.rol);
-  const setSession = useAuthStore((s) => s.setSession);
   const logout = useAuthStore((s) => s.logout);
   const { data: duyurular } = useDuyurular();
   const okunmamis = duyurular?.filter((d) => !d.okundu).length;
-
-  const ogrenciSayfasinaGec = async (to: string, e: React.MouseEvent) => {
-    if (rol === 'yonetici' && to !== '/gizlilik') {
-      e.preventDefault();
-      try {
-        const t = await endpoints.auth.login({
-          e_posta: 'deniz.yilmaz@ogr.beykent.edu.tr',
-          sifre: 'korteks123',
-        });
-        setSession(t.access_token, t.expires_in, t.kullanici);
-        qc.clear();
-        navigate(to);
-      } catch {
-        /* demo geçiş hatası */
-      }
-    }
-  };
 
   const cikisYap = async () => {
     onNavigate?.();
@@ -584,6 +566,8 @@ export function Sidebar({
     { to: '/yonetim/cevaplanamayan', label: 'Cevaplanamayan Sorular', icon: MessageSquareWarning },
     { to: '/yonetim/senkronizasyon', label: 'Senkronizasyon', icon: RefreshCw },
   ];
+  // Yönetici yalnızca kendi menüsünü görür; öğrenci verisi sayfaları bu rolde yoktur (FG-10)
+  const yoneticiHesap: NavItem[] = [{ to: '/gizlilik', label: 'Gizlilik ve KVKK', icon: ShieldCheck }];
 
   const kisayol = navigator.platform?.toLowerCase().includes('mac') ? '⌘B' : 'Ctrl+B';
   const okDugmesi = daraltilabilir && (
@@ -646,11 +630,13 @@ export function Sidebar({
                 <Box component="li" sx={{ listStyle: 'none' }} role="presentation">
                   <Divider sx={{ borderColor: 'menu.kenar', my: 1 }} />
                 </Box>
+                {yoneticiHesap.map((o) => (
+                  <DarBaglanti key={o.to} item={o} />
+                ))}
               </>
             )}
-            {ogrenciGruplari.map((grup) => (
-              <DarGrup key={grup.baslik} grup={grup} onBeforeNavigate={ogrenciSayfasinaGec} />
-            ))}
+            {rol !== 'yonetici' &&
+              ogrenciGruplari.map((grup) => <DarGrup key={grup.baslik} grup={grup} />)}
             <Box
               component="li"
               sx={{ listStyle: 'none', display: 'flex', justifyContent: 'center', mt: 0.5 }}
@@ -722,17 +708,17 @@ export function Sidebar({
               <Box component="ul" aria-labelledby="menu-grup-yonetici" sx={{ m: 0, p: 0 }}>
                 <NavItems items={yonetici} onNavigate={onNavigate} />
               </Box>
+              <GroupHeader id="menu-grup-yonetici-hesap">Hesap</GroupHeader>
+              <Box component="ul" aria-labelledby="menu-grup-yonetici-hesap" sx={{ m: 0, p: 0 }}>
+                <NavItems items={yoneticiHesap} onNavigate={onNavigate} />
+              </Box>
             </Box>
           )}
-          {ogrenciGruplari.map((grup, i) => (
+          {rol !== 'yonetici' && ogrenciGruplari.map((grup, i) => (
             <Box component="li" key={grup.baslik} sx={{ listStyle: 'none' }}>
               <GroupHeader id={`menu-grup-${i}`}>{grup.baslik}</GroupHeader>
               <Box component="ul" aria-labelledby={`menu-grup-${i}`} sx={{ m: 0, p: 0 }}>
-                <NavItems
-                  items={grup.ogeler}
-                  onNavigate={onNavigate}
-                  onBeforeNavigate={ogrenciSayfasinaGec}
-                />
+                <NavItems items={grup.ogeler} onNavigate={onNavigate} />
               </Box>
             </Box>
           ))}

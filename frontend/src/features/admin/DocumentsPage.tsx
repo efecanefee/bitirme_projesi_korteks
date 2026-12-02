@@ -1,6 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -15,10 +17,12 @@ import {
   Stack,
   Switch,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { RefreshCw, Upload } from 'lucide-react';
+import { FilePlus2, RefreshCw, Upload } from 'lucide-react';
 import {
   useBelgeAktiflik,
   useBelgeler,
@@ -33,6 +37,7 @@ import { ApiError } from '@/api/client';
 import { uzunTarih } from '@/lib/format';
 import type { Belge, BelgeTur } from '@/api/types';
 import { YonetimBasligi } from './YonetimBasligi';
+import { baslikAnahtari, guncelSurumler, surumPlani } from './belgeSurumleri';
 
 const IZINLI = [
   'application/pdf',
@@ -51,13 +56,35 @@ const DURUM: Record<
   hatali: { etiket: 'Hata', renk: 'error' },
 };
 
-function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+interface YuklemeOnDegeri {
+  baslik: string;
+  tur: BelgeTur;
+}
+
+function UploadDialog({
+  open,
+  onClose,
+  belgeler,
+  onDeger,
+}: {
+  open: boolean;
+  onClose: () => void;
+  belgeler: Belge[];
+  /** "Yeni sürüm yükle" ile açılınca başlık ve tür hazır gelir */
+  onDeger: YuklemeOnDegeri | null;
+}) {
   const yukle = useBelgeYukle();
   const dosyaRef = useRef<HTMLInputElement>(null);
   const [dosya, setDosya] = useState<File | null>(null);
-  const [baslik, setBaslik] = useState('');
-  const [tur, setTur] = useState<BelgeTur>('yonetmelik');
+  const [baslik, setBaslik] = useState(onDeger?.baslik ?? '');
+  const [tur, setTur] = useState<BelgeTur>(onDeger?.tur ?? 'yonetmelik');
   const [hata, setHata] = useState<string | null>(null);
+  const basliklar = useMemo(
+    () => [...new Set(belgeler.map((b) => b.baslik))].sort((a, b) => a.localeCompare(b, 'tr')),
+    [belgeler],
+  );
+  // FG-06: aynı başlık yeni sürüm olur; yöneticiye yüklemeden önce ne olacağı söylenir
+  const plan = baslik.trim() ? surumPlani(belgeler, baslik) : null;
 
   const kapat = () => {
     setDosya(null);
@@ -127,13 +154,33 @@ function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void })
               PDF, DOCX veya TXT · en fazla {MAKS_MB} MB
             </Typography>
           </Box>
-          <TextField
-            label="Başlık"
-            value={baslik}
-            onChange={(e) => setBaslik(e.target.value)}
-            required
-            fullWidth
+          <Autocomplete
+            freeSolo
+            options={basliklar}
+            inputValue={baslik}
+            onInputChange={(_, v) => {
+              setBaslik(v);
+              const mevcut = belgeler.find((b) => baslikAnahtari(b.baslik) === baslikAnahtari(v));
+              if (mevcut) setTur(mevcut.tur);
+            }}
+            renderInput={(p) => (
+              <TextField
+                {...p}
+                label="Başlık"
+                required
+                helperText="Var olan bir başlığı seçersen belge o başlığın yeni sürümü olur."
+              />
+            )}
           />
+          {plan && (
+            <Alert severity={plan.aktif ? 'warning' : 'info'} role="status">
+              {plan.aktif
+                ? `Bu başlıkta v${plan.aktif.surum} aktif. Yüklenen dosya v${plan.yeniSurum} olacak; v${plan.aktif.surum} pasife alınır ve aramadan çıkar.`
+                : plan.yeniSurum > 1
+                  ? `Bu başlığın aktif sürümü yok. Yüklenen dosya v${plan.yeniSurum} olarak eklenip aktif olacak.`
+                  : 'Yeni belge: v1 olarak eklenip indekslenecek.'}
+            </Alert>
+          )}
           <TextField
             select
             label="Belge türü"
@@ -170,7 +217,20 @@ export function DocumentsPage() {
   const aktiflik = useBelgeAktiflik();
   const tekIndeks = useBelgeYenidenIndeksle();
   const tumIndeks = useTumBelgeleriYenidenIndeksle();
-  const [dialog, setDialog] = useState(false);
+  const [dialog, setDialog] = useState<{ onDeger: YuklemeOnDegeri | null } | null>(null);
+  const [params, setParams] = useSearchParams();
+  // Varsayılan görünüm başlık başına güncel sürüm; geçmiş "Tüm sürümler"de (filtre adres satırında)
+  const gorunum: 'guncel' | 'tum' = params.get('surum') === 'tum' ? 'tum' : 'guncel';
+  const setGorunum = (g: 'guncel' | 'tum') => {
+    const yeni = new URLSearchParams(params);
+    if (g === 'guncel') yeni.delete('surum');
+    else yeni.set('surum', g);
+    yeni.delete('sayfa');
+    setParams(yeni, { replace: true });
+  };
+  const guncel = useMemo(() => guncelSurumler(data ?? []), [data]);
+  const satirlar = gorunum === 'guncel' ? guncel.map((g) => g.belge) : (data ?? []);
+  const surumSayisi = new Map(guncel.map((g) => [baslikAnahtari(g.belge.baslik), g.surumSayisi]));
   const [pasifOnay, setPasifOnay] = useState<Belge | null>(null);
   const [mesaj, setMesaj] = useState<{ tur: 'success' | 'info' | 'error'; metin: string } | null>(
     null,
@@ -230,7 +290,7 @@ export function DocumentsPage() {
           <Button
             variant="contained"
             startIcon={<Upload size={18} />}
-            onClick={() => setDialog(true)}
+            onClick={() => setDialog({ onDeger: null })}
           >
             Belge yükle
           </Button>
@@ -240,6 +300,19 @@ export function DocumentsPage() {
           {mesaj.metin}
         </Alert>
       )}
+
+      <Stack direction="row" sx={{ mb: 2, alignItems: 'center' }}>
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={gorunum}
+          onChange={(_, v: 'guncel' | 'tum' | null) => v && setGorunum(v)}
+          aria-label="Sürüm görünümü"
+        >
+          <ToggleButton value="guncel">Güncel sürümler{data ? ` (${guncel.length})` : ''}</ToggleButton>
+          <ToggleButton value="tum">Tüm sürümler{data ? ` (${data.length})` : ''}</ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
 
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         {isError && (
@@ -253,7 +326,7 @@ export function DocumentsPage() {
           </Box>
         ) : isError ? null : (
           <DataTable
-            satirlar={data ?? []}
+            satirlar={satirlar}
             anahtar={(b) => b.id}
             etiket="Belgeler"
             varsayilanSiralama={{ id: 'yukleme', yon: 'desc' }}
@@ -279,7 +352,21 @@ export function DocumentsPage() {
                 id: 'surum',
                 baslik: 'Sürüm',
                 align: 'right',
-                hucre: (b) => `v${b.surum}`,
+                hucre: (b) => {
+                  const n = surumSayisi.get(baslikAnahtari(b.baslik)) ?? 1;
+                  return gorunum === 'guncel' && n > 1 ? (
+                    <Tooltip title="Önceki sürümler için “Tüm sürümler”">
+                      <span>
+                        v{b.surum}{' '}
+                        <Box component="span" sx={{ color: 'text.secondary' }}>
+                          · {n} sürüm
+                        </Box>
+                      </span>
+                    </Tooltip>
+                  ) : (
+                    `v${b.surum}`
+                  );
+                },
                 deger: (b) => b.surum,
               },
               {
@@ -326,6 +413,16 @@ export function DocumentsPage() {
                 baslik: 'İşlem',
                 align: 'right',
                 hucre: (b) => (
+                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+                  <Tooltip title="Yeni sürüm yükle">
+                    <IconButton
+                      size="small"
+                      aria-label={`${b.baslik}: yeni sürüm yükle`}
+                      onClick={() => setDialog({ onDeger: { baslik: b.baslik, tur: b.tur } })}
+                    >
+                      <FilePlus2 size={16} />
+                    </IconButton>
+                  </Tooltip>
                   <Tooltip title="Yeniden indeksle">
                     <span>
                       <IconButton
@@ -350,13 +447,23 @@ export function DocumentsPage() {
                       </IconButton>
                     </span>
                   </Tooltip>
+                  </Stack>
                 ),
               },
             ]}
           />
         )}
       </Paper>
-      <UploadDialog open={dialog} onClose={() => setDialog(false)} />
+      {dialog && (
+        <UploadDialog
+          // Her açılışta form, ön değerlerle sıfırdan kurulur
+          key={dialog.onDeger?.baslik ?? 'yeni'}
+          open
+          onClose={() => setDialog(null)}
+          belgeler={data ?? []}
+          onDeger={dialog.onDeger}
+        />
+      )}
       <Dialog open={pasifOnay !== null} onClose={() => setPasifOnay(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Belge pasife alınsın mı?</DialogTitle>
         <DialogContent>

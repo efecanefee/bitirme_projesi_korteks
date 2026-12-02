@@ -68,3 +68,33 @@ describe('Belgeler: pasife alma', () => {
     expect(acik).toBeChecked();
   });
 });
+
+describe('Belgeler: sürümler (FG-06)', () => {
+  it('varsayılan görünüm başlık başına tek satır gösterir', async () => {
+    girisYap('yonetici');
+    renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    expect(await screen.findByRole('button', { name: /^Güncel sürümler \(\d+\)$/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('· 2 sürüm')).toBeInTheDocument();
+  });
+
+  it('yeni sürüm yüklerken hangi sürümün pasife alınacağını söyler', async () => {
+    girisYap('yonetici');
+    renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Sınav Uygulama Yönergesi: yeni sürüm yükle' }));
+    const pencere = await screen.findByRole('dialog');
+    expect(within(pencere).getByRole('combobox', { name: /Başlık/ })).toHaveValue('Sınav Uygulama Yönergesi');
+    expect(within(pencere).getByText(/v2 aktif\. Yüklenen dosya v3 olacak/)).toBeInTheDocument();
+  });
+});
+
+describe('Menü', () => {
+  it('yönetici menüsünde öğrenci sayfaları yok', async () => {
+    const { Sidebar } = await import('@/components/layout/Sidebar');
+    girisYap('yonetici');
+    renderRoute(<Sidebar />, { path: '*', url: '/yonetim' });
+    expect(await screen.findByRole('link', { name: /Genel Bakış/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Derslerim/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Korteks Asistan/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Gizlilik ve KVKK/ })).toBeInTheDocument();
+  });
+});

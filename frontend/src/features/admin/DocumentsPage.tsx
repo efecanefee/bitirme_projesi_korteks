@@ -14,7 +14,6 @@ import {
   IconButton,
   InputAdornment,
   LinearProgress,
-  MenuItem,
   Paper,
   Stack,
   Switch,
@@ -212,17 +211,19 @@ function UploadDialog({
                   : 'Yeni belge: v1 olarak eklenip indekslenecek.'}
             </Alert>
           )}
+          {/* Yerel seçim kutusu: telefonda sistemin seçicisi açılır (FG-05), ekran okuyucularda en sağlam davranış */}
           <TextField
             select
             label="Belge türü"
             value={tur}
             onChange={(e) => setTur(e.target.value as BelgeTur)}
             fullWidth
+            slotProps={{ select: { native: true } }}
           >
             {(Object.keys(BELGE_TURU) as BelgeTur[]).map((t) => (
-              <MenuItem key={t} value={t}>
+              <option key={t} value={t}>
                 {BELGE_TURU[t]}
-              </MenuItem>
+              </option>
             ))}
           </TextField>
           {ilerleme && (

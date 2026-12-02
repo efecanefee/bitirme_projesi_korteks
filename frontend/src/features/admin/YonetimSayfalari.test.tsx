@@ -193,3 +193,17 @@ describe('Belgeler: parçalar (FG-06)', () => {
     await waitFor(() => expect(screen.queryByRole('list', { name: 'MAT301 Ders İzlencesi parçaları' })).not.toBeInTheDocument());
   });
 });
+
+describe('Belgeler: yükleme penceresi', () => {
+  it('belge türü yerel seçim kutusudur ve var olan başlıkta türü kendisi seçer', async () => {
+    girisYap('yonetici');
+    renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    await userEvent.click(await screen.findByRole('button', { name: '2026–2027 Akademik Takvim: yeni sürüm yükle' }));
+    const pencere = await screen.findByRole('dialog');
+    const tur = within(pencere).getByRole('combobox', { name: 'Belge türü' });
+    expect(tur.tagName).toBe('SELECT');
+    expect(tur).toHaveValue('akademik_takvim');
+    await userEvent.selectOptions(tur, 'duyuru');
+    expect(tur).toHaveValue('duyuru');
+  });
+});

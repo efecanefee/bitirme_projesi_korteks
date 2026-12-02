@@ -387,8 +387,13 @@ export function DocumentsPage() {
                 id: 'baslik',
                 baslik: 'Belge',
                 hucre: (b) => (
-                  <Box component="span" sx={{ fontWeight: 600 }}>
-                    {b.baslik}
+                  <Box sx={{ minWidth: 0 }}>
+                    <Box component="span" sx={{ fontWeight: 600 }}>
+                      {b.baslik}
+                    </Box>
+                    <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+                      {b.dosya_adi} · {mb(b.boyut_bayt)} MB
+                    </Typography>
                   </Box>
                 ),
                 deger: (b) => b.baslik,
@@ -436,14 +441,24 @@ export function DocumentsPage() {
               {
                 id: 'indeks',
                 baslik: 'İndeks',
-                hucre: (b) => (
-                  <Chip
-                    size="small"
-                    label={DURUM[b.indeks_durumu].etiket}
-                    color={DURUM[b.indeks_durumu].renk}
-                    variant="outlined"
-                  />
-                ),
+                hucre: (b) => {
+                  const rozet = (
+                    <Chip
+                      size="small"
+                      label={DURUM[b.indeks_durumu].etiket}
+                      color={DURUM[b.indeks_durumu].renk}
+                      variant="outlined"
+                      tabIndex={b.indeks_hatasi ? 0 : undefined}
+                      aria-description={b.indeks_hatasi ? `Neden: ${b.indeks_hatasi}` : undefined}
+                    />
+                  );
+                  // FG-06: hatalı belgede neden, rozetin üzerine gelince ya da odaklanınca görünür
+                  return b.indeks_durumu === 'hatali' && b.indeks_hatasi ? (
+                    <Tooltip title={`Neden: ${b.indeks_hatasi}`}>{rozet}</Tooltip>
+                  ) : (
+                    rozet
+                  );
+                },
                 deger: (b) => DURUM[b.indeks_durumu].etiket,
               },
               {

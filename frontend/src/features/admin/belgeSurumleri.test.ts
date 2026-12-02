@@ -5,6 +5,7 @@ import type { Belge } from '@/api/types';
 const b = (id: number, baslik: string, surum: number, aktif_mi: boolean): Belge => ({
   id, ders_id: null, baslik, tur: 'yonetmelik', surum, aktif_mi,
   yukleme_tarihi: '2026-11-01T10:00:00Z', parca_sayisi: 1, indeks_durumu: 'hazir',
+  indeks_hatasi: null, dosya_adi: 'belge.pdf', boyut_bayt: 1024,
 });
 
 describe('belge sürümleri (FG-06)', () => {

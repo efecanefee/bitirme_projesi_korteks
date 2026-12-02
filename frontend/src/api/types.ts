@@ -326,6 +326,10 @@ export interface Belge {
   yukleme_tarihi: IsoDateTime;
   parca_sayisi: number;
   indeks_durumu: 'bekliyor' | 'isleniyor' | 'hazir' | 'hatali';
+  /** İndeksleme başarısızsa nedeni (FG-06) */
+  indeks_hatasi: string | null;
+  dosya_adi: string;
+  boyut_bayt: number;
 }
 
 export interface CevaplanamayanSoru {

@@ -115,7 +115,7 @@ describe('Belgeler: yükleme (FG-06)', () => {
     server.use(
       http.post('*/api/v1/yonetici/belgeler', () =>
         HttpResponse.json(
-          { id: 99, ders_id: null, baslik: 'Kütüphane Yönergesi', tur: 'yonetmelik', surum: 1, aktif_mi: true, yukleme_tarihi: new Date().toISOString(), parca_sayisi: 0, indeks_durumu: 'bekliyor' },
+          { id: 99, ders_id: null, baslik: 'Kütüphane Yönergesi', tur: 'yonetmelik', surum: 1, aktif_mi: true, yukleme_tarihi: new Date().toISOString(), parca_sayisi: 0, indeks_durumu: 'bekliyor', indeks_hatasi: null, dosya_adi: 'Kütüphane Yönergesi.txt', boyut_bayt: 7 },
           { status: 201 },
         ),
       ),
@@ -129,5 +129,22 @@ describe('Belgeler: yükleme (FG-06)', () => {
     expect(within(pencere).getByText('Yeni belge: v1 olarak eklenip indekslenecek.')).toBeInTheDocument();
     await userEvent.click(within(pencere).getByRole('button', { name: 'Yükle' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('Belgeler: indeksleme hatası (FG-06)', () => {
+  it('hatalı belgenin nedenini ve dosya bilgisini gösterir', async () => {
+    server.use(
+      http.get('*/api/v1/yonetici/belgeler', () =>
+        HttpResponse.json([
+          { id: 50, ders_id: null, baslik: 'Taranmış Yönerge', tur: 'yonetmelik', surum: 1, aktif_mi: true, yukleme_tarihi: '2026-12-01T10:00:00Z', parca_sayisi: 0, indeks_durumu: 'hatali', indeks_hatasi: 'PDF metin içermiyor; OCR kapsam dışıdır.', dosya_adi: 'taranmis.pdf', boyut_bayt: 1048576 },
+        ]),
+      ),
+    );
+    girisYap('yonetici');
+    renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    expect(await screen.findByText('taranmis.pdf · 1 MB')).toBeInTheDocument();
+    await userEvent.hover(screen.getByText('Hata'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('OCR kapsam dışıdır');
   });
 });

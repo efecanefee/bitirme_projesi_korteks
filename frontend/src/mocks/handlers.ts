@@ -475,6 +475,9 @@ export const handlers = [
       yukleme_tarihi: new Date().toISOString(),
       parca_sayisi: Math.max(1, Math.round(dosya.size / 2500)),
       indeks_durumu: 'isleniyor',
+      indeks_hatasi: null,
+      dosya_adi: dosya.name,
+      boyut_bayt: dosya.size,
     };
     belgeler.push(yeni);
     setTimeout(() => (yeni.indeks_durumu = 'hazir'), 4000);

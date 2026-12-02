@@ -171,7 +171,7 @@ export function AssignmentsPage() {
       </Stack>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2.5, mb: 3 }}>
-        <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}> data-tur="odev-ozet"
+        <Paper data-tur="odev-ozet" variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
             BEKLEYEN TESLİM
           </Typography>

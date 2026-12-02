@@ -579,10 +579,10 @@ export function Sidebar({
   ];
 
   const yonetici: NavItem[] = [
-    { to: '/yonetim', label: 'İstatistikler (Genel Bakış)', icon: Gauge, end: true },
-    { to: '/yonetim/belgeler', label: 'Belge Yönetimi', icon: FileText },
+    { to: '/yonetim', label: 'Genel Bakış', icon: Gauge, end: true },
+    { to: '/yonetim/belgeler', label: 'Belgeler', icon: FileText },
     { to: '/yonetim/cevaplanamayan', label: 'Cevaplanamayan Sorular', icon: MessageSquareWarning },
-    { to: '/yonetim/senkronizasyon', label: 'Senkronizasyon Logları', icon: RefreshCw },
+    { to: '/yonetim/senkronizasyon', label: 'Senkronizasyon', icon: RefreshCw },
   ];
 
   const kisayol = navigator.platform?.toLowerCase().includes('mac') ? '⌘B' : 'Ctrl+B';

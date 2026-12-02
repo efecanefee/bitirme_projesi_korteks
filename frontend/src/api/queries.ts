@@ -130,8 +130,14 @@ export const useGeriBildirim = () => {
 
 // ---------- Yönetici ----------
 
+/** Sırada ya da indekslenmekte olan belge varken liste kendini yeniler (FG-06 durumu canlı görünür). */
 export const useBelgeler = () =>
-  useQuery({ queryKey: qk.yonetici.belgeler, queryFn: endpoints.yonetici.belgeler });
+  useQuery({
+    queryKey: qk.yonetici.belgeler,
+    queryFn: endpoints.yonetici.belgeler,
+    refetchInterval: (q) =>
+      q.state.data?.some((b) => b.indeks_durumu === 'bekliyor' || b.indeks_durumu === 'isleniyor') ? 3000 : false,
+  });
 
 export const useBelgeYukle = () => {
   const qc = useQueryClient();
@@ -183,8 +189,13 @@ export const useCozulduIsaretle = () => {
 export const useIstatistik = () =>
   useQuery({ queryKey: qk.yonetici.istatistik, queryFn: endpoints.yonetici.istatistik });
 
+/** Çalışan bir senkronizasyon varken günlük kendini yeniler. */
 export const useSenkronLoglari = () =>
-  useQuery({ queryKey: qk.yonetici.senkron, queryFn: endpoints.yonetici.senkronLoglari });
+  useQuery({
+    queryKey: qk.yonetici.senkron,
+    queryFn: endpoints.yonetici.senkronLoglari,
+    refetchInterval: (q) => (q.state.data?.some((l) => l.durum === 'calisiyor') ? 3000 : false),
+  });
 
 export const useSenkronBaslat = () => {
   const qc = useQueryClient();

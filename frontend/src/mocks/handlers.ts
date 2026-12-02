@@ -487,6 +487,8 @@ export const handlers = [
     const b = belgeler.find((x) => x.id === Number(params.id));
     if (!b) return HttpResponse.json({ detail: 'Belge bulunamadı.' }, { status: 404 });
     const { aktif_mi } = (await request.json()) as { aktif_mi: boolean };
+    // Sunucuyla aynı: bir sürümü etkinleştirmek aynı başlığın diğer sürümlerini pasife alır
+    if (aktif_mi) belgeler.filter((x) => x.baslik === b.baslik && x.id !== b.id).forEach((x) => (x.aktif_mi = false));
     b.aktif_mi = aktif_mi;
     return HttpResponse.json(b);
   }),

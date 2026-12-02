@@ -7,6 +7,7 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  DialogContentText,
   DialogTitle,
   IconButton,
   MenuItem,
@@ -31,6 +32,7 @@ import { BELGE_TURU } from '@/lib/labels';
 import { ApiError } from '@/api/client';
 import { uzunTarih } from '@/lib/format';
 import type { Belge, BelgeTur } from '@/api/types';
+import { YonetimBasligi } from './YonetimBasligi';
 
 const IZINLI = [
   'application/pdf',
@@ -169,6 +171,7 @@ export function DocumentsPage() {
   const tekIndeks = useBelgeYenidenIndeksle();
   const tumIndeks = useTumBelgeleriYenidenIndeksle();
   const [dialog, setDialog] = useState(false);
+  const [pasifOnay, setPasifOnay] = useState<Belge | null>(null);
   const [mesaj, setMesaj] = useState<{ tur: 'success' | 'info' | 'error'; metin: string } | null>(
     null,
   );
@@ -179,21 +182,32 @@ export function DocumentsPage() {
         ? e.message
         : 'Yeniden indeksleme başlatılamadı.';
 
+  // Pasife alma belgeyi asistanın aramasından çıkarır; bu yüzden önce onay istenir
+  const aktiflikDegistir = (b: Belge, aktif_mi: boolean) =>
+    aktiflik.mutate(
+      { id: b.id, aktif_mi },
+      {
+        onSuccess: () =>
+          setMesaj({
+            tur: 'success',
+            metin: aktif_mi
+              ? `${b.baslik} v${b.surum} etkinleştirildi; aynı başlığın diğer sürümleri pasife alındı.`
+              : `${b.baslik} v${b.surum} pasife alındı; asistan bu sürümü kullanmayacak.`,
+          }),
+        onError: (e) =>
+          setMesaj({
+            tur: 'error',
+            metin: e instanceof ApiError ? e.message : 'Belgenin durumu değiştirilemedi.',
+          }),
+      },
+    );
+
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, mb: 4 }}
+      <YonetimBasligi
+        baslik="Belgeler"
+        aciklama="Asistanın yanıt verirken dayandığı yönetmelik, takvim ve duyurular. Yalnızca aktif sürümler aramaya katılır."
       >
-        <Box>
-          <Typography variant="h1">Belgeler</Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.75 }}>
-            Asistanın yanıt verirken dayandığı yönetmelik, takvim ve duyurular. Yalnızca aktif
-            sürümler aramaya katılır.
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1.5} sx={{ flexShrink: 0 }}>
           {/* Gömücü takılınca ya da parçalama değişince bütün aktif belgeler tek çağrıyla yeniden indekslenir */}
           <Button
             variant="outlined"
@@ -220,8 +234,7 @@ export function DocumentsPage() {
           >
             Belge yükle
           </Button>
-        </Stack>
-      </Stack>
+      </YonetimBasligi>
       {mesaj && (
         <Alert severity={mesaj.tur} onClose={() => setMesaj(null)} sx={{ mb: 2 }} role="status">
           {mesaj.metin}
@@ -238,7 +251,7 @@ export function DocumentsPage() {
           <Box sx={{ pt: 2.5 }}>
             <CardSkeleton rows={5} />
           </Box>
-        ) : (
+        ) : isError ? null : (
           <DataTable
             satirlar={data ?? []}
             anahtar={(b) => b.id}
@@ -301,7 +314,8 @@ export function DocumentsPage() {
                 hucre: (b) => (
                   <Switch
                     checked={b.aktif_mi}
-                    onChange={(_, v) => aktiflik.mutate({ id: b.id, aktif_mi: v })}
+                    disabled={aktiflik.isPending && aktiflik.variables?.id === b.id}
+                    onChange={(_, v) => (v ? aktiflikDegistir(b, true) : setPasifOnay(b))}
                     slotProps={{ input: { 'aria-label': `${b.baslik} v${b.surum} aktif` } }}
                   />
                 ),
@@ -343,6 +357,28 @@ export function DocumentsPage() {
         )}
       </Paper>
       <UploadDialog open={dialog} onClose={() => setDialog(false)} />
+      <Dialog open={pasifOnay !== null} onClose={() => setPasifOnay(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Belge pasife alınsın mı?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {pasifOnay && `${pasifOnay.baslik} v${pasifOnay.surum}`} aramadan çıkarılır; asistan bu
+            sürüme dayanarak yanıt vermez. İstediğin zaman yeniden etkinleştirebilirsin.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setPasifOnay(null)}>Vazgeç</Button>
+          <Button
+            variant="contained"
+            color="warning"
+            onClick={() => {
+              if (pasifOnay) aktiflikDegistir(pasifOnay, false);
+              setPasifOnay(null);
+            }}
+          >
+            Pasife al
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

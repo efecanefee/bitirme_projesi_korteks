@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { Box, Button, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { YonetimBasligi } from './YonetimBasligi';
 import { useCevaplanamayan, useCozulduIsaretle } from '@/api/queries';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { DataTable, type Sutun } from '@/components/DataTable';
@@ -25,6 +26,7 @@ export function UnansweredPage() {
     setParams(yeni, { replace: true });
   };
   const liste = (data ?? []).filter((c) => filtre === 'hepsi' || !c.cozuldu);
+  const acikSayisi = (data ?? []).filter((c) => !c.cozuldu).length;
 
   const sutunlar: Sutun<CevaplanamayanSoru>[] = [
     { id: 'soru', baslik: 'Soru', hucre: (c) => c.soru, deger: (c) => c.soru },
@@ -68,16 +70,17 @@ export function UnansweredPage() {
 
   return (
     <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
-      <Typography variant="h1">Cevaplanamayan sorular</Typography>
-      <Typography color="text.secondary" sx={{ mt: 0.75, mb: 3 }}>
-        Benzerlik eşiğini (0,60) geçemeyen ve “bulunamadı” yanıtı verilen sorular. Sık sorulanlar için ilgili belgeyi yükleyip çözüldü olarak işaretle.
-      </Typography>
-      <Stack direction="row" spacing={2} sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-        <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Filtre">
-          <ToggleButton value="acik">Açık</ToggleButton>
-          <ToggleButton value="hepsi">Hepsi</ToggleButton>
-        </ToggleButtonGroup>
+      <YonetimBasligi
+        baslik="Cevaplanamayan sorular"
+        aciklama="Benzerlik eşiğini (0,60) geçemeyen ve “bulunamadı” yanıtı verilen sorular. Sık sorulanlar için ilgili belgeyi yükleyip çözüldü olarak işaretle."
+      >
         <DisaAktarDugmesi rapor={rapor} disabled={!data || liste.length === 0} />
+      </YonetimBasligi>
+      <Stack direction="row" spacing={2} sx={{ mb: 2, alignItems: 'center' }}>
+        <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Durum filtresi">
+          <ToggleButton value="acik">Açık{data ? ` (${acikSayisi})` : ''}</ToggleButton>
+          <ToggleButton value="hepsi">Hepsi{data ? ` (${data.length})` : ''}</ToggleButton>
+        </ToggleButtonGroup>
       </Stack>
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         {isError && (
@@ -89,8 +92,12 @@ export function UnansweredPage() {
           <Box sx={{ pt: 2.5 }}>
             <CardSkeleton rows={4} />
           </Box>
-        ) : liste.length === 0 ? (
-          <EmptyState title="Açık soru yok">Asistan son dönemde sorulan tüm soruları kaynaklarda buldu.</EmptyState>
+        ) : isError ? null : liste.length === 0 ? (
+          filtre === 'acik' ? (
+            <EmptyState title="Açık soru yok">Asistan son dönemde sorulan tüm soruları kaynaklarda buldu.</EmptyState>
+          ) : (
+            <EmptyState title="Henüz kayıt yok">Asistanın “bulunamadı” yanıtı verdiği bir soru olmadı.</EmptyState>
+          )
         ) : (
           <DataTable satirlar={liste} sutunlar={sutunlar} anahtar={(c) => c.id} etiket="Cevaplanamayan sorular" varsayilanSiralama={{ id: 'tekrar', yon: 'desc' }} />
         )}

@@ -37,6 +37,7 @@ export function UnansweredPage() {
       id: 'islem',
       baslik: 'Durum',
       align: 'right',
+      kart: 'islem',
       hucre: (c) =>
         c.cozuldu ? (
           <Typography variant="body2" color="success.main">

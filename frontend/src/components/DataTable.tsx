@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { karsilastir } from '@/lib/siralama';
-import { Box, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TableSortLabel, type SxProps, type Theme } from '@mui/material';
+import { Box, IconButton, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TableSortLabel, TextField, Tooltip, Typography, useMediaQuery, type SxProps, type Theme } from '@mui/material';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react';
 
 export type Yon = 'asc' | 'desc';
 
@@ -12,6 +13,8 @@ export interface Sutun<T> {
   /** Sıralama ve dışa aktarma için ham değer; verilmezse sütun sıralanamaz */
   deger?: (satir: T) => string | number | null;
   align?: 'left' | 'right';
+  /** Telefonda kart görünümünde yeri: 'islem' kartın altında düğme satırına iner, 'gizli' gösterilmez */
+  kart?: 'islem' | 'gizli';
 }
 
 interface Props<T> {
@@ -64,6 +67,93 @@ export function DataTable<T>({ satirlar, sutunlar, anahtar, etiket, varsayilanSi
     guncelle({ sirala: id, yon: ayni && yon === 'asc' ? 'desc' : 'asc', sayfa: null });
   };
 
+  // FG-05: telefonda yatay kaydırmalı tablo yerine her satır bir kart olur
+  const kartGorunumu = useMediaQuery((t: Theme) => t.breakpoints.down('sm'));
+  const siralanabilir = sutunlar.filter((s) => s.deger);
+  const [baslikSutunu, ...digerSutunlar] = sutunlar.filter((s) => s.kart !== 'gizli' && s.kart !== 'islem');
+  const islemSutunlari = sutunlar.filter((s) => s.kart === 'islem');
+
+  const sayfalama = sirali.length > sayfaBoyutlari[0]! && (
+    <TablePagination
+      component="div"
+      count={sirali.length}
+      page={sayfa}
+      rowsPerPage={adet}
+      rowsPerPageOptions={sayfaBoyutlari}
+      onPageChange={(_, s) => guncelle({ sayfa: s === 0 ? null : String(s + 1) })}
+      onRowsPerPageChange={(e) => guncelle({ adet: e.target.value, sayfa: null })}
+      labelRowsPerPage="Sayfa başına"
+      labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+      getItemAriaLabel={(t) => (t === 'next' ? 'Sonraki sayfa' : t === 'previous' ? 'Önceki sayfa' : t === 'first' ? 'İlk sayfa' : 'Son sayfa')}
+      sx={{ borderTop: 1, borderColor: 'divider' }}
+    />
+  );
+
+  if (kartGorunumu) {
+    return (
+      <>
+        {siralanabilir.length > 0 && (
+          <Stack direction="row" spacing={1} sx={{ px: 2.5, py: 1.5, alignItems: 'center' }}>
+            <TextField
+              select
+              size="small"
+              label="Sırala"
+              value={sutun?.id ?? ''}
+              onChange={(e) => guncelle({ sirala: e.target.value, sayfa: null })}
+              sx={{ flex: 1 }}
+            >
+              {siralanabilir.map((s) => (
+                <MenuItem key={s.id} value={s.id}>
+                  {s.baslik}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Tooltip title={yon === 'asc' ? 'Artan' : 'Azalan'}>
+              <span>
+                <IconButton
+                  aria-label={yon === 'asc' ? 'Artan sıralama; azalana çevir' : 'Azalan sıralama; artana çevir'}
+                  disabled={!sutun}
+                  onClick={() => guncelle({ yon: yon === 'asc' ? 'desc' : 'asc', sayfa: null })}
+                >
+                  {yon === 'asc' ? <ArrowUpNarrowWide size={18} /> : <ArrowDownWideNarrow size={18} />}
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Stack>
+        )}
+        <Box component="ul" aria-label={etiket} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+          {gorunen.map((r) => (
+            <Box component="li" key={anahtar(r)} sx={[{ px: 2.5, py: 2, borderTop: 1, borderColor: 'divider' }, ...(satirSx ? [satirSx(r)] : [])] as SxProps<Theme>}>
+              {baslikSutunu && <Box sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{baslikSutunu.hucre(r)}</Box>}
+              {digerSutunlar.length > 0 && (
+                <Box component="dl" sx={{ m: 0, mt: 1, display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', columnGap: 2, rowGap: 0.75, alignItems: 'center' }}>
+                  {digerSutunlar.map((s) => (
+                    <Box key={s.id} sx={{ display: 'contents' }}>
+                      <Typography component="dt" variant="body2" color="text.secondary">
+                        {s.baslik}
+                      </Typography>
+                      <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>
+                        {s.hucre(r)}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+              {islemSutunlari.length > 0 && (
+                <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+                  {islemSutunlari.map((s) => (
+                    <Box key={s.id}>{s.hucre(r)}</Box>
+                  ))}
+                </Stack>
+              )}
+            </Box>
+          ))}
+        </Box>
+        {sayfalama}
+      </>
+    );
+  }
+
   return (
     <>
       <Box tabIndex={0} role="region" aria-label="Kaydırılabilir tablo" sx={{ overflowX: 'auto' }}>
@@ -104,21 +194,7 @@ export function DataTable<T>({ satirlar, sutunlar, anahtar, etiket, varsayilanSi
           </TableBody>
         </Table>
       </Box>
-      {sirali.length > sayfaBoyutlari[0]! && (
-        <TablePagination
-          component="div"
-          count={sirali.length}
-          page={sayfa}
-          rowsPerPage={adet}
-          rowsPerPageOptions={sayfaBoyutlari}
-          onPageChange={(_, s) => guncelle({ sayfa: s === 0 ? null : String(s + 1) })}
-          onRowsPerPageChange={(e) => guncelle({ adet: e.target.value, sayfa: null })}
-          labelRowsPerPage="Sayfa başına"
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-          getItemAriaLabel={(t) => (t === 'next' ? 'Sonraki sayfa' : t === 'previous' ? 'Önceki sayfa' : t === 'first' ? 'İlk sayfa' : 'Son sayfa')}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
-        />
-      )}
+      {sayfalama}
     </>
   );
 }

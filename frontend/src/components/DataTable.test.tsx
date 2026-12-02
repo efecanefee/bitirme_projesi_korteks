@@ -75,3 +75,27 @@ describe('Dışa aktarma', () => {
     expect(dosyaAdi(rapor, 'csv')).toMatch(/^korteks_cevaplanamayan_sorular_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}\.csv$/);
   });
 });
+
+describe('DataTable: telefonda kart görünümü (FG-05)', () => {
+  const telefon = (acik: boolean) => {
+    const asil = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...asil(q), matches: acik ? q.includes('max-width') : asil(q).matches })) as typeof window.matchMedia;
+    return () => (window.matchMedia = asil);
+  };
+
+  it('her satırı kart olarak listeler ve sıralama seçimiyle sıralar', async () => {
+    const geriAl = telefon(true);
+    try {
+      const { router } = renderRoute(<DataTable satirlar={satirlar} sutunlar={sutunlar} anahtar={(s) => s.id} etiket="Deneme" />, { path: '/t', url: '/t' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const liste = screen.getByRole('list', { name: 'Deneme' });
+      expect(within(liste).getAllByRole('listitem')).toHaveLength(10);
+      expect(within(liste).getAllByText('Sayı')).toHaveLength(10);
+      await userEvent.click(screen.getByRole('combobox', { name: 'Sırala' }));
+      await userEvent.click(screen.getByRole('option', { name: 'Sayı' }));
+      expect(router.state.location.search).toContain('sirala=sayi');
+    } finally {
+      geriAl();
+    }
+  });
+});

@@ -478,6 +478,7 @@ export function DocumentsPage() {
                 id: 'indeksle',
                 baslik: 'İşlem',
                 align: 'right',
+                kart: 'islem',
                 hucre: (b) => (
                   <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
                   <Tooltip title="Yeni sürüm yükle">

@@ -257,6 +257,7 @@ export function GradesPage() {
                   id: 'neolur',
                   baslik: 'Senaryo',
                   align: 'right',
+                  kart: 'islem',
                   hucre: (k) => (
                     <Button
                       size="small"

@@ -611,6 +611,9 @@ components:
         yukleme_tarihi: { type: string, format: date-time }
         parca_sayisi: { type: integer }
         indeks_durumu: { type: string, enum: [bekliyor, isleniyor, hazir, hatali] }
+        indeks_hatasi: { type: string, nullable: true, description: 'İndeksleme başarısızsa nedeni (FG-06)' }
+        dosya_adi: { type: string, description: Yüklenen dosyanın özgün adı }
+        boyut_bayt: { type: integer }
     CevaplanamayanSoru:
       type: object
       properties:

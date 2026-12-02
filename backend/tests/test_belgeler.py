@@ -57,6 +57,9 @@ async def test_yukleme_ve_indeksleme(istemci: AsyncClient, oturum: AsyncSession)
     b = r.json()
     assert (b["baslik"], b["surum"], b["aktif_mi"]) == ("Kayıt Yönergesi", 1, True)
     assert b["indeks_durumu"] == "hazir" and b["parca_sayisi"] == 2
+    assert (b["indeks_hatasi"], b["dosya_adi"], b["boyut_bayt"]) == (
+        None, "yonerge.txt", len(YONETMELIK.encode()),
+    )  # fmt: skip
 
     parcalar = (
         await oturum.execute(
@@ -147,6 +150,9 @@ async def test_metinsiz_pdf_hatali_durumuna_duser(
     assert r.json()["indeks_durumu"] == "hatali" and r.json()["parca_sayisi"] == 0
     kayit = await oturum.get(Belge, r.json()["id"])
     assert kayit is not None and "OCR kapsam dışıdır" in (kayit.indeks_hatasi or "")
+    # FG-06: neden yönetici yanıtında da görünür
+    assert "OCR kapsam dışıdır" in (r.json()["indeks_hatasi"] or "")
+    dogrula("/yonetici/belgeler", "post", 201, r.json())
 
 
 # ---------- Aktiflik ----------

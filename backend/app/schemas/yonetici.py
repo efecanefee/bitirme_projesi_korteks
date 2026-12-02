@@ -28,6 +28,10 @@ class Belge(BaseModel):
     yukleme_tarihi: datetime
     parca_sayisi: int
     indeks_durumu: IndeksDurumu
+    # FG-06: yönetici neden "hatalı" olduğunu ve hangi dosyanın yüklendiğini görebilsin
+    indeks_hatasi: str | None
+    dosya_adi: str
+    boyut_bayt: int
 
 
 class BelgeGuncelleme(BaseModel):

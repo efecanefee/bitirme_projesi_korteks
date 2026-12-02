@@ -34,7 +34,8 @@ def belge_semasi(b: Belge, parca_sayisi: int) -> sema.Belge:
     return sema.Belge(
         id=b.id, ders_id=b.ders_id, baslik=b.baslik, tur=b.tur, surum=b.surum,
         aktif_mi=b.aktif_mi, yukleme_tarihi=b.yukleme_tarihi, parca_sayisi=parca_sayisi,
-        indeks_durumu=b.indeks_durumu,
+        indeks_durumu=b.indeks_durumu, indeks_hatasi=b.indeks_hatasi, dosya_adi=b.dosya_adi,
+        boyut_bayt=b.boyut_bayt,
     )  # fmt: skip
 
 

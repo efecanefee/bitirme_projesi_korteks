@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import {
   Alert,
   Autocomplete,
+  createFilterOptions,
   Box,
   Button,
   Chip,
@@ -51,6 +52,8 @@ const IZINLI = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
 const MAKS_MB = 20;
+const YENI_BASLIK = '\u0000yeni:';
+const baslikSuzgeci = createFilterOptions<string>();
 const mb = (bayt: number) => (bayt / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 
 const DURUM: Record<
@@ -184,21 +187,53 @@ function UploadDialog({
               PDF, DOCX veya TXT · en fazla {MAKS_MB} MB
             </Typography>
           </Box>
+          {/* Serbest yazım: liste yalnızca öneridir; listede olmayan başlık "Yeni başlık" olarak en üstte durur */}
           <Autocomplete
             freeSolo
             options={basliklar}
             inputValue={baslik}
-            onInputChange={(_, v) => {
-              setBaslik(v);
-              const mevcut = belgeler.find((b) => baslikAnahtari(b.baslik) === baslikAnahtari(v));
+            onInputChange={(_, v, neden) => {
+              // Yeni başlık seçeneği seçilince ön ek alana yazılmasın
+              const metin = neden === 'reset' && v.startsWith(YENI_BASLIK) ? v.slice(YENI_BASLIK.length) : v;
+              setBaslik(metin);
+              const mevcut = belgeler.find((b) => baslikAnahtari(b.baslik) === baslikAnahtari(metin));
               if (mevcut) setTur(mevcut.tur);
             }}
+            filterOptions={(secenekler, durum) => {
+              const suzulen = baslikSuzgeci(secenekler, durum);
+              const yazilan = baslikAnahtari(durum.inputValue);
+              if (!yazilan || secenekler.some((o) => baslikAnahtari(o) === yazilan)) return suzulen;
+              return [YENI_BASLIK + yazilan, ...suzulen];
+            }}
+            getOptionLabel={(o) => (o.startsWith(YENI_BASLIK) ? o.slice(YENI_BASLIK.length) : o)}
+            renderOption={({ key, ...p }, o) => (
+              <li key={key} {...p}>
+                {o.startsWith(YENI_BASLIK) ? (
+                  <span>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
+                      Yeni başlık:{' '}
+                    </Box>
+                    <Box component="span" sx={{ fontWeight: 600 }}>
+                      {o.slice(YENI_BASLIK.length)}
+                    </Box>
+                  </span>
+                ) : (
+                  <>
+                    {o}
+                    <Box component="span" sx={{ ml: 'auto', pl: 2, color: 'text.secondary', fontSize: '0.8125rem' }}>
+                      yeni sürüm
+                    </Box>
+                  </>
+                )}
+              </li>
+            )}
             renderInput={(p) => (
               <TextField
                 {...p}
                 label="Başlık"
                 required
-                helperText="Var olan bir başlığı seçersen belge o başlığın yeni sürümü olur."
+                placeholder="Yeni bir başlık yaz ya da var olanı seç"
+                helperText="İstediğin başlığı yazabilirsin. Listeden var olan bir başlığı seçersen belge o başlığın yeni sürümü olur."
               />
             )}
           />
@@ -468,9 +503,12 @@ export function DocumentsPage() {
                     <Box component="span" sx={{ fontWeight: 600 }}>
                       {b.baslik}
                     </Box>
-                    <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-                      {b.dosya_adi} · {mb(b.boyut_bayt)} MB
-                    </Typography>
+                    {/* Sunucu bu alanları sözleşme genişlemesiyle verir; eski sürümde satır gösterilmez */}
+                    {typeof b.dosya_adi === 'string' && (
+                      <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+                        {b.dosya_adi} · {mb(b.boyut_bayt)} MB
+                      </Typography>
+                    )}
                   </Box>
                 ),
                 deger: (b) => b.baslik,

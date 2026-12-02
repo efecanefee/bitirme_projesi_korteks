@@ -237,3 +237,21 @@ describe('Yönetim sayfa turları', () => {
     expect(useTurStore.getState().acik).toBe(false);
   });
 });
+
+describe('Belge yükle: serbest başlık', () => {
+  it('listede olmayan yeni bir başlık yazılabilir ve korunur', async () => {
+    girisYap('yonetici');
+    renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Belge yükle' }));
+    const pencere = await screen.findByRole('dialog');
+    const alan = within(pencere).getByRole('combobox', { name: /Başlık/ });
+    expect(alan).toHaveAttribute('placeholder', 'Yeni bir başlık yaz ya da var olanı seç');
+    await userEvent.type(alan, 'Staj Yönergesi 2026');
+    // Listede olmayan başlık "Yeni başlık" seçeneği olarak en üstte görünür
+    const ilk = within(await screen.findByRole('listbox')).getAllByRole('option')[0]!;
+    expect(ilk).toHaveTextContent('Yeni başlık: Staj Yönergesi 2026');
+    await userEvent.click(ilk);
+    expect(alan).toHaveValue('Staj Yönergesi 2026');
+    expect(within(pencere).getByText('Yeni belge: v1 olarak eklenip indekslenecek.')).toBeInTheDocument();
+  });
+});

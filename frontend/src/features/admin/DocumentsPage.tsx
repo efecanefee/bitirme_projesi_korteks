@@ -24,7 +24,8 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { FilePlus2, RefreshCw, Search, Upload } from 'lucide-react';
+import { FilePlus2, ListTree, RefreshCw, Search, Upload } from 'lucide-react';
+import { BelgeParcalariPaneli } from './BelgeParcalariPaneli';
 import { FiltreCipleri } from '@/components/FiltreCipleri';
 import { useCokluParam } from '@/lib/cokluParam';
 import { sadelestir } from '@/features/search/arama';
@@ -312,6 +313,7 @@ export function DocumentsPage() {
   };
   const surumSayisi = new Map(guncel.map((g) => [baslikAnahtari(g.belge.baslik), g.surumSayisi]));
   const [pasifOnay, setPasifOnay] = useState<Belge | null>(null);
+  const [parcaBelgesi, setParcaBelgesi] = useState<Belge | null>(null);
   const [mesaj, setMesaj] = useState<{ tur: 'success' | 'info' | 'error'; metin: string } | null>(
     null,
   );
@@ -551,6 +553,11 @@ export function DocumentsPage() {
                 kart: 'islem',
                 hucre: (b) => (
                   <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+                  <Tooltip title="Parçaları göster">
+                    <IconButton size="small" aria-label={`${b.baslik} v${b.surum}: parçaları göster`} onClick={() => setParcaBelgesi(b)}>
+                      <ListTree size={16} />
+                    </IconButton>
+                  </Tooltip>
                   <Tooltip title="Yeni sürüm yükle">
                     <IconButton
                       size="small"
@@ -591,6 +598,7 @@ export function DocumentsPage() {
           />
         )}
       </Paper>
+      <BelgeParcalariPaneli belge={parcaBelgesi} onClose={() => setParcaBelgesi(null)} />
       {dialog && (
         <UploadDialog
           // Her açılışta form, ön değerlerle sıfırdan kurulur

@@ -332,6 +332,17 @@ export interface Belge {
   boyut_bayt: number;
 }
 
+/** Parçalamanın denetimi için salt okunur görünüm (FG-06); embedding vektörü dönmez. */
+export interface BelgeParcasiOzeti {
+  sira: number;
+  madde: string | null;
+  sayfa: string | null;
+  kelime_sayisi: number;
+  /** Metnin ilk 300 karakteri */
+  onizleme: string;
+  gomulu_mu: boolean;
+}
+
 export interface CevaplanamayanSoru {
   id: number;
   soru: string;

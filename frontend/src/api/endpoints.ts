@@ -1,5 +1,6 @@
 import { api, apiYukle, asistanWsSor, type YuklemeIlerlemesi } from './client';
 import type {
+  BelgeParcasiOzeti,
   AkademikTakvimOlayi,
   Mufredat,
   NeOlurIstegi,
@@ -83,6 +84,7 @@ export const endpoints = {
   },
   yonetici: {
     belgeler: () => api<Belge[]>('/yonetici/belgeler'),
+    belgeParcalari: (id: number) => api<BelgeParcasiOzeti[]>(`/yonetici/belgeler/${id}/parcalar`),
     belgeYukle: (
       dosya: File,
       baslik: string,

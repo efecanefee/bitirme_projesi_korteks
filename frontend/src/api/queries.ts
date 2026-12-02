@@ -30,6 +30,7 @@ export const qk = {
   mesajlar: (id: number) => ['asistan', 'mesajlar', id] as const,
   yonetici: {
     belgeler: ['yonetici', 'belgeler'] as const,
+    belgeParcalari: (id: number) => ['yonetici', 'belgeler', id, 'parcalar'] as const,
     cevaplanamayan: ['yonetici', 'cevaplanamayan'] as const,
     istatistik: ['yonetici', 'istatistik'] as const,
     senkron: ['yonetici', 'senkron'] as const,
@@ -138,6 +139,14 @@ export const useBelgeler = () =>
     queryFn: endpoints.yonetici.belgeler,
     refetchInterval: (q) =>
       q.state.data?.some((b) => b.indeks_durumu === 'bekliyor' || b.indeks_durumu === 'isleniyor') ? 3000 : false,
+  });
+
+/** Belgenin parçaları (FG-06); yalnızca panel açıkken istenir. */
+export const useBelgeParcalari = (id: number | null) =>
+  useQuery({
+    queryKey: qk.yonetici.belgeParcalari(id ?? 0),
+    queryFn: () => endpoints.yonetici.belgeParcalari(id!),
+    enabled: id !== null,
   });
 
 export const useBelgeYukle = () => {

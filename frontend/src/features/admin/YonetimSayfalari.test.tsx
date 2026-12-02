@@ -179,3 +179,17 @@ describe('Belgeler: arama ve filtreler (FG-06)', () => {
     expect(await screen.findByText('2026–2027 Akademik Takvim')).toBeInTheDocument();
   });
 });
+
+describe('Belgeler: parçalar (FG-06)', () => {
+  it('belgenin parçalarını madde bilgisiyle yan panelde gösterir', async () => {
+    girisYap('yonetici');
+    renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    await userEvent.click(await screen.findByRole('button', { name: 'MAT301 Ders İzlencesi v1: parçaları göster' }));
+    const liste = await screen.findByRole('list', { name: 'MAT301 Ders İzlencesi parçaları' });
+    expect(within(liste).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(liste).getByText('Madde 1')).toBeInTheDocument();
+    expect(screen.getByText('6 parça · 6 tanesi vektörlendi')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Paneli kapat' }));
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'MAT301 Ders İzlencesi parçaları' })).not.toBeInTheDocument());
+  });
+});

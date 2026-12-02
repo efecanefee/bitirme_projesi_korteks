@@ -187,6 +187,27 @@ async def test_olmayan_belge_404(istemci: AsyncClient) -> None:
     assert r.status_code == 404 and r.json() == {"detail": "Belge bulunamadı."}
 
 
+async def test_belge_parcalari(istemci: AsyncClient) -> None:
+    b = (await _yukle(istemci, baslik="Parça Denetimi")).json()
+    r = await istemci.get(
+        f"{API}/yonetici/belgeler/{b['id']}/parcalar", headers=await giris_yap(istemci, "yonetici")
+    )
+    assert r.status_code == 200, r.text
+    dogrula("/yonetici/belgeler/{id}/parcalar", "get", 200, r.json())
+    assert [(p["sira"], p["madde"], p["gomulu_mu"]) for p in r.json()] == [
+        (1, "Madde 1", False), (2, "Madde 2", False),
+    ]  # fmt: skip
+    assert "ders kayıt esaslarını" in r.json()[0]["onizleme"]
+    assert all(p["kelime_sayisi"] > 0 for p in r.json())
+
+
+async def test_olmayan_belgenin_parcalari_404(istemci: AsyncClient) -> None:
+    r = await istemci.get(
+        f"{API}/yonetici/belgeler/999999/parcalar", headers=await giris_yap(istemci, "yonetici")
+    )
+    assert r.status_code == 404 and r.json() == {"detail": "Belge bulunamadı."}
+
+
 # ---------- Yetki ----------
 
 
@@ -196,6 +217,7 @@ async def test_ogrenci_belge_yonetemez(istemci: AsyncClient) -> None:
     assert (await istemci.get(f"{API}/yonetici/belgeler", headers=b)).status_code == 403
     r = await istemci.patch(f"{API}/yonetici/belgeler/1", headers=b, json={"aktif_mi": False})
     assert r.status_code == 403
+    assert (await istemci.get(f"{API}/yonetici/belgeler/1/parcalar", headers=b)).status_code == 403
 
 
 # ---------- Gömücü (YZ modülü takma noktası) ----------

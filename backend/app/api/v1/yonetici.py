@@ -106,6 +106,21 @@ async def belge_yukle(
     return await belge_servisi.getir(oturum, belge.id)
 
 
+@router.get(
+    "/belgeler/{belge_id}/parcalar",
+    response_model=list[sema.BelgeParcasiOzeti],
+    summary="Belgenin parçaları (madde, sayfa, önizleme; parçalama denetimi, FG-06)",
+    responses={404: {"description": "Belge yok"}},
+)
+async def belge_parcalari(
+    belge_id: int, _: Yonetici, oturum: Oturum
+) -> list[sema.BelgeParcasiOzeti]:
+    sonuc = await belge_servisi.parcalar(oturum, belge_id)
+    if sonuc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Belge bulunamadı.")
+    return sonuc
+
+
 @router.patch("/belgeler/{belge_id}", response_model=sema.Belge, summary="Sürümü aktif/pasif yap")
 async def belge_guncelle(
     belge_id: int, istek: sema.BelgeGuncelleme, _: Yonetici, oturum: Oturum

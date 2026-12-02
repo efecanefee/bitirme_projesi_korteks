@@ -34,6 +34,17 @@ class Belge(BaseModel):
     boyut_bayt: int
 
 
+class BelgeParcasiOzeti(BaseModel):
+    """Parçalamanın denetimi için salt okunur görünüm (FG-06); embedding vektörü dönmez."""
+
+    sira: int
+    madde: str | None
+    sayfa: str | None
+    kelime_sayisi: int
+    onizleme: str
+    gomulu_mu: bool
+
+
 class BelgeGuncelleme(BaseModel):
     aktif_mi: bool
 

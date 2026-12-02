@@ -164,3 +164,18 @@ describe('Senkronizasyon: filtreler (FG-02/03)', () => {
     expect(router.state.location.search).not.toContain('sistem=');
   });
 });
+
+describe('Belgeler: arama ve filtreler (FG-06)', () => {
+  it('Türkçe karakter duyarsız arar ve tür çipiyle süzer', async () => {
+    girisYap('yonetici');
+    const { router } = renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Belgelerde ara' }), 'sinav uygulama');
+    expect(router.state.location.search).toContain('ara=');
+    expect(screen.getByText('Sınav Uygulama Yönergesi')).toBeInTheDocument();
+    expect(screen.queryByText('2026–2027 Akademik Takvim')).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('group', { name: 'Tür' })).getByRole('button', { name: /^Duyuru/ }));
+    expect(await screen.findByText('Bu filtrelere uyan belge yok')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Filtreleri temizle' })[0]!);
+    expect(await screen.findByText('2026–2027 Akademik Takvim')).toBeInTheDocument();
+  });
+});

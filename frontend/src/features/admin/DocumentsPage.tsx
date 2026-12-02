@@ -12,6 +12,7 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  InputAdornment,
   LinearProgress,
   MenuItem,
   Paper,
@@ -23,7 +24,10 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { FilePlus2, RefreshCw, Upload } from 'lucide-react';
+import { FilePlus2, RefreshCw, Search, Upload } from 'lucide-react';
+import { FiltreCipleri } from '@/components/FiltreCipleri';
+import { useCokluParam } from '@/lib/cokluParam';
+import { sadelestir } from '@/features/search/arama';
 import {
   useBelgeAktiflik,
   useBelgeler,
@@ -31,7 +35,7 @@ import {
   useBelgeYukle,
   useTumBelgeleriYenidenIndeksle,
 } from '@/api/queries';
-import { CardSkeleton, ErrorState } from '@/components/states';
+import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { DataTable } from '@/components/DataTable';
 import { BELGE_TURU } from '@/lib/labels';
 import { ApiError } from '@/api/client';
@@ -280,7 +284,32 @@ export function DocumentsPage() {
     setParams(yeni, { replace: true });
   };
   const guncel = useMemo(() => guncelSurumler(data ?? []), [data]);
-  const satirlar = gorunum === 'guncel' ? guncel.map((g) => g.belge) : (data ?? []);
+  const tumSatirlar = gorunum === 'guncel' ? guncel.map((g) => g.belge) : (data ?? []);
+  // FG-06 filtreleri: başlık/dosya adında Türkçe karakter duyarsız arama, tür ve sorunlu indeks
+  const arama = params.get('ara') ?? '';
+  const setArama = (v: string) => {
+    const yeni = new URLSearchParams(params);
+    if (v) yeni.set('ara', v);
+    else yeni.delete('ara');
+    yeni.delete('sayfa');
+    setParams(yeni, { replace: true });
+  };
+  const [turSecili, setTurSecili] = useCokluParam('tur');
+  const [sorunSecili, setSorunSecili] = useCokluParam('indeks');
+  const sorunluMu = (b: Belge) => b.indeks_durumu === 'hatali' || b.indeks_durumu === 'bekliyor';
+  const aranan = sadelestir(arama.trim());
+  const satirlar = tumSatirlar.filter(
+    (b) =>
+      (!aranan || sadelestir(`${b.baslik} ${b.dosya_adi}`).includes(aranan)) &&
+      (!turSecili.length || turSecili.includes(b.tur)) &&
+      (!sorunSecili.length || sorunluMu(b)),
+  );
+  const filtreVar = !!aranan || turSecili.length > 0 || sorunSecili.length > 0;
+  const filtreleriTemizle = () => {
+    const yeni = new URLSearchParams(params);
+    ['ara', 'tur', 'indeks', 'sayfa'].forEach((k) => yeni.delete(k));
+    setParams(yeni, { replace: true });
+  };
   const surumSayisi = new Map(guncel.map((g) => [baslikAnahtari(g.belge.baslik), g.surumSayisi]));
   const [pasifOnay, setPasifOnay] = useState<Belge | null>(null);
   const [mesaj, setMesaj] = useState<{ tur: 'success' | 'info' | 'error'; metin: string } | null>(
@@ -352,7 +381,7 @@ export function DocumentsPage() {
         </Alert>
       )}
 
-      <Stack direction="row" sx={{ mb: 2, alignItems: 'center' }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 1.5, alignItems: { sm: 'center' } }}>
         <ToggleButtonGroup
           size="small"
           exclusive
@@ -363,7 +392,46 @@ export function DocumentsPage() {
           <ToggleButton value="guncel">Güncel sürümler{data ? ` (${guncel.length})` : ''}</ToggleButton>
           <ToggleButton value="tum">Tüm sürümler{data ? ` (${data.length})` : ''}</ToggleButton>
         </ToggleButtonGroup>
+        <TextField
+          size="small"
+          type="search"
+          placeholder="Başlık ya da dosya adı ara"
+          value={arama}
+          onChange={(e) => setArama(e.target.value)}
+          slotProps={{
+            htmlInput: { 'aria-label': 'Belgelerde ara' },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search size={16} aria-hidden />
+                </InputAdornment>
+              ),
+            },
+          }}
+          sx={{ flex: 1, maxWidth: { sm: 360 } }}
+        />
       </Stack>
+      {data && (
+        <Stack direction="row" spacing={2} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+          <FiltreCipleri
+            baslik="Tür"
+            secili={turSecili}
+            onChange={setTurSecili}
+            secenekler={(Object.keys(BELGE_TURU) as BelgeTur[]).map((t) => ({ deger: t, etiket: BELGE_TURU[t], sayi: tumSatirlar.filter((b) => b.tur === t).length }))}
+          />
+          <FiltreCipleri
+            baslik="İndeks"
+            secili={sorunSecili}
+            onChange={setSorunSecili}
+            secenekler={[{ deger: 'sorunlu', etiket: 'Yalnızca sorunlular', sayi: tumSatirlar.filter(sorunluMu).length }]}
+          />
+          {filtreVar && (
+            <Button size="small" onClick={filtreleriTemizle}>
+              Filtreleri temizle
+            </Button>
+          )}
+        </Stack>
+      )}
 
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         {isError && (
@@ -375,7 +443,9 @@ export function DocumentsPage() {
           <Box sx={{ pt: 2.5 }}>
             <CardSkeleton rows={5} />
           </Box>
-        ) : isError ? null : (
+        ) : isError ? null : satirlar.length === 0 && filtreVar ? (
+          <EmptyState title="Bu filtrelere uyan belge yok" korti={false} action={<Button onClick={filtreleriTemizle}>Filtreleri temizle</Button>} />
+        ) : (
           <DataTable
             satirlar={satirlar}
             anahtar={(b) => b.id}

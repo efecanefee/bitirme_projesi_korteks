@@ -13,7 +13,8 @@ import { useCokluParam } from '@/lib/cokluParam';
 import { SISTEM_ETIKETI } from '@/lib/format';
 import type { KaynakSistem, SenkronDurum } from '@/api/types';
 import { YonetimBasligi } from './YonetimBasligi';
-import { eskilikMetni, sistemOzeti, sureMetni } from './yonetimYardimci';
+import { eskilikMetni, senkronRaporu, sistemOzeti, sureMetni } from './yonetimYardimci';
+import { DisaAktarDugmesi } from '@/components/DisaAktarDugmesi';
 
 const SISTEMLER: { s: KaynakSistem; aciklama: string }[] = [
   { s: 'OBS', aciklama: 'Ders, not, devamsızlık, akademik takvim' },
@@ -64,7 +65,20 @@ export function SyncPage() {
       <YonetimBasligi
         baslik="Senkronizasyon"
         aciklama="Adaptörler kaynak sistemlerden periyodik olarak salt okuma yapar. Bir sistem erişilemezse öğrenciler son başarılı veriyi tarihiyle görür."
-      />
+      >
+        <DisaAktarDugmesi
+          disabled={!data || filtreli.length === 0}
+          rapor={() =>
+            senkronRaporu(
+              filtreli,
+              Object.fromEntries((ozet.data ?? []).map((o) => [o.kaynak_sistem, o.son_basarili])),
+              filtreVar
+                ? `Filtre: ${[sistemSecili.length ? `sistem ${sistemSecili.map((x) => SISTEM_ETIKETI[x as KaynakSistem]).join(', ')}` : '', durumSecili.length ? `durum ${durumSecili.map((x) => DURUM[x as SenkronDurum].etiket).join(', ')}` : ''].filter(Boolean).join(' · ')}`
+                : 'Tüm kayıtlar (son 100 çalışma)',
+            )
+          }
+        />
+      </YonetimBasligi>
 
       {mesaj && (
         <Alert severity={mesaj.tur} onClose={() => setMesaj(null)} sx={{ mb: 2 }} role="status">

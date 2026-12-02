@@ -272,3 +272,28 @@ describe('Cevaplanamayan sorular: çözüldü geri alma', () => {
     expect(await within(satir).findByRole('button', { name: 'Çözüldü olarak işaretle' })).toBeInTheDocument();
   });
 });
+
+describe('Genel bakış: etkileşimli özetler (Güz)', () => {
+  it('kaynak sistem satırı, sorunlu belge sayısı ve açık soru ilgili sayfaya süzülmüş gider', async () => {
+    server.use(
+      http.get('*/api/v1/yonetici/belgeler', () =>
+        HttpResponse.json([
+          { id: 70, ders_id: null, baslik: 'Taranmış', tur: 'yonetmelik', surum: 1, aktif_mi: true, yukleme_tarihi: '2026-12-01T10:00:00Z', parca_sayisi: 0, indeks_durumu: 'hatali', indeks_hatasi: 'OCR kapsam dışıdır.', dosya_adi: 't.pdf', boyut_bayt: 10 },
+        ]),
+      ),
+    );
+    girisYap('yonetici');
+    renderRoute(<AdminOverviewPage />, { path: '/yonetim', url: '/yonetim' });
+    expect(await screen.findByRole('link', { name: /^PSG: senkronizasyon geçmişini aç/ })).toHaveAttribute('href', '/yonetim/senkronizasyon?sistem=PSG');
+    expect(await screen.findByRole('link', { name: '1 hatalı belge: sorunlu belgeleri göster' })).toHaveAttribute('href', '/yonetim/belgeler?indeks=sorunlu');
+    const sorular = await screen.findAllByRole('link', { name: /kez soruldu/ });
+    expect(sorular[0]).toHaveAttribute('href', expect.stringMatching(/^\/yonetim\/cevaplanamayan\?vurgu=\d+$/));
+  });
+
+  it('cevaplanamayan sorular sayfası gelinen soruyu vurgular', async () => {
+    girisYap('yonetici');
+    renderRoute(<UnansweredPage />, { path: '/yonetim/cevaplanamayan', url: '/yonetim/cevaplanamayan?durum=hepsi&vurgu=1' });
+    const tablo = await screen.findByRole('table', { name: 'Cevaplanamayan sorular' });
+    expect(tablo.querySelector('#soru-1')).toHaveAttribute('aria-current', 'true');
+  });
+});

@@ -1,6 +1,6 @@
 import { Link as RouterLink } from 'react-router';
 import { Box, Chip, Link, Stack, Typography } from '@mui/material';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 import { eskilikMetni } from './yonetimYardimci';
 import { useBelgeler, useSenkronOzeti } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
@@ -10,6 +10,7 @@ import dayjs from '@/lib/dayjs';
 import type { Belge, KaynakSistem, SenkronDurum } from '@/api/types';
 
 const SISTEMLER: KaynakSistem[] = ['OBS', 'PUSULA', 'PSG'];
+const SISTEM_ADI: Record<KaynakSistem, string> = { OBS: 'OBS', PUSULA: 'Pusula', PSG: 'PSG' };
 
 const DURUM: Record<SenkronDurum, { etiket: string; renk: 'success' | 'error' | 'warning' }> = {
   basarili: { etiket: 'Başarılı', renk: 'success' },
@@ -17,11 +18,12 @@ const DURUM: Record<SenkronDurum, { etiket: string; renk: 'success' | 'error' | 
   calisiyor: { etiket: 'Çalışıyor', renk: 'warning' },
 };
 
-const INDEKS: { durum: Belge['indeks_durumu']; etiket: string; renk: string }[] = [
+/** filtre: Belgeler sayfasında karşılığı olan süzgeç (sorunlu = hatalı + sırada) */
+const INDEKS: { durum: Belge['indeks_durumu']; etiket: string; renk: string; filtre?: string }[] = [
   { durum: 'hazir', etiket: 'Hazır', renk: 'success.main' },
   { durum: 'isleniyor', etiket: 'İndeksleniyor', renk: 'warning.main' },
-  { durum: 'bekliyor', etiket: 'Sırada', renk: 'text.secondary' },
-  { durum: 'hatali', etiket: 'Hatalı', renk: 'error.main' },
+  { durum: 'bekliyor', etiket: 'Sırada', renk: 'text.secondary', filtre: 'indeks=sorunlu' },
+  { durum: 'hatali', etiket: 'Hatalı', renk: 'error.main', filtre: 'indeks=sorunlu' },
 ];
 
 /** Kaynak sistemlerin son başarılı senkronizasyonu (FOG-09, FG-02/03). */
@@ -46,11 +48,14 @@ export function KaynakSistemOzeti() {
             const o = data.find((x) => x.kaynak_sistem === s);
             const eski = eskilikMetni(o?.son_basarili);
             return (
-              <Box
-                component="li"
-                key={s}
-                sx={{ px: 3, py: 1.5, borderTop: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}
-              >
+              <Box component="li" key={s} sx={{ borderTop: 1, borderColor: 'divider' }}>
+                {/* Satır, senkronizasyon geçmişini bu sistemle süzülmüş açar (FG-02/03, FOG-09) */}
+                <Box
+                  component={RouterLink}
+                  to={`/yonetim/senkronizasyon?sistem=${s}`}
+                  aria-label={`${SISTEM_ADI[s]}: senkronizasyon geçmişini aç${o?.son_basarili ? `, son başarılı ${dayjs(o.son_basarili).format('D MMMM HH.mm')}` : ''}${eski ? `, ${eski}` : ''}`}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', px: 3, py: 1.5, color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 } }}
+                >
                 <Box sx={{ minWidth: 84 }}>
                   <SourceTag sistem={s} size="md" />
                 </Box>
@@ -74,6 +79,10 @@ export function KaynakSistemOzeti() {
                     <AlertTriangle size={15} aria-hidden /> {eski}
                   </Typography>
                 )}
+                <Box component="span" aria-hidden sx={{ display: 'flex', color: 'text.secondary', ml: { xs: 'auto', sm: 0 } }}>
+                  <ChevronRight size={16} />
+                </Box>
+                </Box>
               </Box>
             );
           })}
@@ -102,7 +111,9 @@ export function BelgeOzeti() {
       {data && (
         <Stack spacing={2}>
           <Box>
-            <Typography sx={{ fontSize: '2rem', fontWeight: 600, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>{aktif.length}</Typography>
+            <Link component={RouterLink} to="/yonetim/belgeler" underline="hover" color="inherit" aria-label={`${aktif.length} aktif belge: belgeleri aç`} sx={{ fontSize: '2rem', fontWeight: 600, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+              {aktif.length}
+            </Link>
             <Typography variant="body2" color="text.secondary">
               aktif belge aramaya katılıyor · toplam {data.length} sürüm
             </Typography>
@@ -116,7 +127,14 @@ export function BelgeOzeti() {
                     {d.etiket}
                   </Typography>
                   <Typography component="dd" sx={{ m: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: n > 0 ? d.renk : 'text.primary' }}>
-                    {n}
+                    {/* Sorunlu durumlar Belgeler sayfasını süzülmüş açar (FG-06) */}
+                    {d.filtre && n > 0 ? (
+                      <Link component={RouterLink} to={`/yonetim/belgeler?${d.filtre}`} color="inherit" underline="always" aria-label={`${n} ${d.etiket.toLocaleLowerCase('tr-TR')} belge: sorunlu belgeleri göster`}>
+                        {n}
+                      </Link>
+                    ) : (
+                      n
+                    )}
                   </Typography>
                 </Box>
               );

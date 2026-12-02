@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { Alert, Box, Button, Paper, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import { Undo2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { YonetimBasligi } from './YonetimBasligi';
 import { useCevaplanamayan, useCozulduIsaretle } from '@/api/queries';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
@@ -39,10 +39,25 @@ export function UnansweredPage() {
     setParams(yeni, { replace: true });
   };
   const liste = (data ?? []).filter((c) => filtre === 'hepsi' || !c.cozuldu);
+  // Genel bakıştan gelinen soru vurgulanır ve görünür alana kaydırılır
+  const vurgu = Number(params.get('vurgu')) || null;
+  useEffect(() => {
+    if (!vurgu || !data) return;
+    document.getElementById(`soru-${vurgu}`)?.scrollIntoView?.({ block: 'center' });
+  }, [vurgu, data]);
   const acikSayisi = (data ?? []).filter((c) => !c.cozuldu).length;
 
   const sutunlar: Sutun<CevaplanamayanSoru>[] = [
-    { id: 'soru', baslik: 'Soru', hucre: (c) => c.soru, deger: (c) => c.soru },
+    {
+      id: 'soru',
+      baslik: 'Soru',
+      hucre: (c) => (
+        <Box component="span" id={`soru-${c.id}`} aria-current={c.id === vurgu ? 'true' : undefined}>
+          {c.soru}
+        </Box>
+      ),
+      deger: (c) => c.soru,
+    },
     { id: 'tekrar', baslik: 'Tekrar', align: 'right', hucre: (c) => c.tekrar, deger: (c) => c.tekrar },
     { id: 'benzerlik', baslik: 'En yüksek benzerlik', align: 'right', hucre: (c) => sayi(c.en_yuksek_benzerlik), deger: (c) => c.en_yuksek_benzerlik },
     { id: 'tarih', baslik: 'Son soruluş', hucre: (c) => dayjs(c.tarih).fromNow(), deger: (c) => c.tarih },
@@ -123,7 +138,7 @@ export function UnansweredPage() {
             <EmptyState title="Henüz kayıt yok">Asistanın “bulunamadı” yanıtı verdiği bir soru olmadı.</EmptyState>
           )
         ) : (
-          <DataTable satirlar={liste} sutunlar={sutunlar} anahtar={(c) => c.id} etiket="Cevaplanamayan sorular" varsayilanSiralama={{ id: 'tekrar', yon: 'desc' }} />
+          <DataTable satirSx={(c) => (c.id === vurgu ? { bgcolor: 'action.selected' } : {})} satirlar={liste} sutunlar={sutunlar} anahtar={(c) => c.id} etiket="Cevaplanamayan sorular" varsayilanSiralama={{ id: 'tekrar', yon: 'desc' }} />
         )}
       </Paper>
       <Snackbar open={sonIslem !== null} autoHideDuration={6000} onClose={(_, neden) => neden !== 'clickaway' && setSonIslem(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>

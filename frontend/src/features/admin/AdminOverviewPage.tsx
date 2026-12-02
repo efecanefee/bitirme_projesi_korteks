@@ -137,7 +137,13 @@ export function AdminOverviewPage() {
               </EmptyState>
             )}
             {acik.slice(0, 3).map((c) => (
-              <Box key={c.id} sx={{ px: 3, py: 1.75, borderTop: 1, borderColor: 'divider' }}>
+              // Soru, listede vurgulanmış olarak açılır
+              <Box
+                key={c.id}
+                component={RouterLink}
+                to={`/yonetim/cevaplanamayan?vurgu=${c.id}`}
+                sx={{ display: 'block', px: 3, py: 1.75, borderTop: 1, borderColor: 'divider', color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 } }}
+              >
                 <Typography>{c.soru}</Typography>
                 <Typography variant="body2" color="text.secondary">
                   {c.tekrar} kez soruldu

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Alert,
@@ -12,6 +12,7 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  LinearProgress,
   MenuItem,
   Paper,
   Stack,
@@ -36,6 +37,7 @@ import { BELGE_TURU } from '@/lib/labels';
 import { ApiError } from '@/api/client';
 import { uzunTarih } from '@/lib/format';
 import type { Belge, BelgeTur } from '@/api/types';
+import type { YuklemeIlerlemesi } from '@/api/client';
 import { YonetimBasligi } from './YonetimBasligi';
 import { baslikAnahtari, guncelSurumler, surumPlani } from './belgeSurumleri';
 
@@ -45,6 +47,7 @@ const IZINLI = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
 const MAKS_MB = 20;
+const mb = (bayt: number) => (bayt / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 
 const DURUM: Record<
   Belge['indeks_durumu'],
@@ -79,6 +82,16 @@ function UploadDialog({
   const [baslik, setBaslik] = useState(onDeger?.baslik ?? '');
   const [tur, setTur] = useState<BelgeTur>(onDeger?.tur ?? 'yonetmelik');
   const [hata, setHata] = useState<string | null>(null);
+  const [ilerleme, setIlerleme] = useState<YuklemeIlerlemesi | null>(null);
+  const iptalRef = useRef<AbortController | null>(null);
+  const yukleniyor = yukle.isPending;
+  // Yükleme sürerken sayfadan yanlışlıkla çıkılmasın
+  useEffect(() => {
+    if (!yukleniyor) return;
+    const uyar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', uyar);
+    return () => window.removeEventListener('beforeunload', uyar);
+  }, [yukleniyor]);
   const basliklar = useMemo(
     () => [...new Set(belgeler.map((b) => b.baslik))].sort((a, b) => a.localeCompare(b, 'tr')),
     [belgeler],
@@ -87,6 +100,7 @@ function UploadDialog({
   const plan = baslik.trim() ? surumPlani(belgeler, baslik) : null;
 
   const kapat = () => {
+    if (yukleniyor) return; // yükleme sürerken pencere yalnızca "İptal" ile kapanır
     setDosya(null);
     setBaslik('');
     setHata(null);
@@ -107,7 +121,19 @@ function UploadDialog({
   const gonder = (e: FormEvent) => {
     e.preventDefault();
     if (!dosya || !baslik.trim()) return setHata('Dosya ve başlık zorunlu.');
-    yukle.mutate({ dosya, baslik: baslik.trim(), tur }, { onSuccess: kapat });
+    const iptal = new AbortController();
+    iptalRef.current = iptal;
+    setIlerleme({ yuklenen: 0, toplam: dosya.size });
+    yukle.mutate(
+      { dosya, baslik: baslik.trim(), tur, onIlerleme: setIlerleme, signal: iptal.signal },
+      {
+        onSuccess: () => {
+          setIlerleme(null);
+          onClose();
+        },
+        onError: () => setIlerleme(null),
+      },
+    );
   };
 
   return (
@@ -194,17 +220,42 @@ function UploadDialog({
               </MenuItem>
             ))}
           </TextField>
+          {ilerleme && (
+            <Box role="status" aria-live="polite">
+              <LinearProgress
+                variant="determinate"
+                value={ilerleme.toplam ? (ilerleme.yuklenen / ilerleme.toplam) * 100 : 0}
+                aria-label="Yükleme ilerlemesi"
+                sx={{ height: 8, borderRadius: 4 }}
+              />
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
+                {ilerleme.yuklenen >= ilerleme.toplam
+                  ? 'Yüklendi, sunucu dosyayı kaydediyor…'
+                  : `%${Math.round((ilerleme.yuklenen / (ilerleme.toplam || 1)) * 100)} · ${mb(ilerleme.yuklenen)} / ${mb(ilerleme.toplam)} MB`}
+              </Typography>
+            </Box>
+          )}
           {(hata || yukle.isError) && (
-            <Alert severity="error">
+            <Alert severity={yukle.error instanceof DOMException && yukle.error.name === 'AbortError' ? 'info' : 'error'}>
               {hata ??
-                (yukle.error instanceof ApiError ? yukle.error.message : 'Yükleme başarısız.')}
+                (yukle.error instanceof DOMException && yukle.error.name === 'AbortError'
+                  ? 'Yükleme iptal edildi; belge eklenmedi.'
+                  : yukle.error instanceof ApiError
+                    ? yukle.error.message
+                    : 'Yükleme başarısız.')}
             </Alert>
           )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={kapat}>Vazgeç</Button>
-        <Button type="submit" variant="contained" loading={yukle.isPending} disabled={!dosya}>
+        {yukleniyor ? (
+          <Button color="error" onClick={() => iptalRef.current?.abort()}>
+            İptal
+          </Button>
+        ) : (
+          <Button onClick={kapat}>Vazgeç</Button>
+        )}
+        <Button type="submit" variant="contained" loading={yukleniyor} disabled={!dosya}>
           Yükle
         </Button>
       </DialogActions>

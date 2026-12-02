@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endpoints } from './endpoints';
+import type { YuklemeIlerlemesi } from './client';
 import type {
   BelgeTur,
   EtkinlikTur,
@@ -142,8 +143,13 @@ export const useBelgeler = () =>
 export const useBelgeYukle = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { dosya: File; baslik: string; tur: BelgeTur }) =>
-      endpoints.yonetici.belgeYukle(v.dosya, v.baslik, v.tur),
+    mutationFn: (v: {
+      dosya: File;
+      baslik: string;
+      tur: BelgeTur;
+      onIlerleme?: (i: YuklemeIlerlemesi) => void;
+      signal?: AbortSignal;
+    }) => endpoints.yonetici.belgeYukle(v.dosya, v.baslik, v.tur, { onIlerleme: v.onIlerleme, signal: v.signal }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.yonetici.belgeler }),
   });
 };

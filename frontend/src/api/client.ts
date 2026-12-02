@@ -31,17 +31,63 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return qs ? `${url}?${qs}` : url;
 }
 
-async function readError(res: Response): Promise<string> {
+/** FastAPI hata gövdesini okunur bir mesaja çevirir (fetch ve XHR ortak). */
+function hataMesaji(status: number, govde: string): string {
   try {
-    const data = (await res.json()) as Partial<ApiHata> & { detail?: unknown };
+    const data = JSON.parse(govde) as Partial<ApiHata> & { detail?: unknown };
     if (typeof data.detail === 'string') return data.detail;
     // FastAPI doğrulama hataları: detail bir dizi olarak gelir
     if (Array.isArray(data.detail)) return 'Gönderilen bilgiler geçersiz.';
   } catch {
     /* gövde JSON değil */
   }
-  if (res.status >= 500) return 'Sunucuya şu an ulaşılamıyor. Biraz sonra tekrar dene.';
-  return `İstek başarısız oldu (${res.status}).`;
+  if (status >= 500) return 'Sunucuya şu an ulaşılamıyor. Biraz sonra tekrar dene.';
+  return `İstek başarısız oldu (${status}).`;
+}
+
+async function readError(res: Response): Promise<string> {
+  return hataMesaji(res.status, await res.text().catch(() => ''));
+}
+
+export interface YuklemeIlerlemesi {
+  yuklenen: number;
+  toplam: number;
+}
+
+/**
+ * Dosya yükleme: fetch yükleme ilerlemesi vermediği için XMLHttpRequest kullanır.
+ * `api` ile aynı kurallar: JWT, 401'de oturum kapatma, aynı hata mesajları.
+ * signal iptal edilince istek durur ve AbortError (DOMException) fırlatılır.
+ */
+export function apiYukle<T>(
+  path: string,
+  form: FormData,
+  { onIlerleme, signal }: { onIlerleme?: (i: YuklemeIlerlemesi) => void; signal?: AbortSignal } = {},
+): Promise<T> {
+  const token = useAuthStore.getState().token;
+  return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException('Yükleme iptal edildi.', 'AbortError'));
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', buildUrl(path));
+    xhr.setRequestHeader('Accept', 'application/json');
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onIlerleme?.({ yuklenen: e.loaded, toplam: e.total });
+    };
+    xhr.onload = () => {
+      if (xhr.status === 401 && token) useAuthStore.getState().logout();
+      if (xhr.status < 200 || xhr.status >= 300) return reject(new ApiError(xhr.status, hataMesaji(xhr.status, xhr.responseText)));
+      try {
+        resolve((xhr.status === 204 ? undefined : JSON.parse(xhr.responseText)) as T);
+      } catch {
+        reject(new ApiError(xhr.status, 'Sunucu yanıtı okunamadı.'));
+      }
+    };
+    xhr.onerror = () => reject(new ApiError(0, 'Bağlantı koptu; yükleme tamamlanamadı.'));
+    xhr.onabort = () => reject(new DOMException('Yükleme iptal edildi.', 'AbortError'));
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+    xhr.send(form);
+  });
 }
 
 /**

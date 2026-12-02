@@ -1,4 +1,4 @@
-import { api, asistanWsSor } from './client';
+import { api, apiYukle, asistanWsSor, type YuklemeIlerlemesi } from './client';
 import type {
   AkademikTakvimOlayi,
   Mufredat,
@@ -83,12 +83,17 @@ export const endpoints = {
   },
   yonetici: {
     belgeler: () => api<Belge[]>('/yonetici/belgeler'),
-    belgeYukle: (dosya: File, baslik: string, tur: BelgeTur) => {
+    belgeYukle: (
+      dosya: File,
+      baslik: string,
+      tur: BelgeTur,
+      secenek?: { onIlerleme?: (i: YuklemeIlerlemesi) => void; signal?: AbortSignal },
+    ) => {
       const form = new FormData();
       form.append('dosya', dosya);
       form.append('baslik', baslik);
       form.append('tur', tur);
-      return api<Belge>('/yonetici/belgeler', { method: 'POST', body: form });
+      return apiYukle<Belge>('/yonetici/belgeler', form, secenek);
     },
     belgeGuncelle: (id: number, body: { aktif_mi: boolean }) =>
       api<Belge>(`/yonetici/belgeler/${id}`, { method: 'PATCH', body: { ...body } }),

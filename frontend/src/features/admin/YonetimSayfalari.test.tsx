@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { girisYap, renderRoute } from '@/test/render';
 import { server } from '@/test/server';
@@ -106,5 +106,28 @@ describe('Genel bakış: sistem durumu (Güz)', () => {
     expect(await screen.findByText(/aktif belge aramaya katılıyor/)).toBeInTheDocument();
     expect(screen.getAllByText(/Son başarılı/).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'Belgeleri yönet' })).toHaveAttribute('href', '/yonetim/belgeler');
+  });
+});
+
+describe('Belgeler: yükleme (FG-06)', () => {
+  it('dosyayı yükler ve pencereyi kapatır', async () => {
+    // jsdom'un File nesnesi XHR gövdesinde sahte servise File olarak ulaşmıyor; arayüz akışı burada sınanır
+    server.use(
+      http.post('*/api/v1/yonetici/belgeler', () =>
+        HttpResponse.json(
+          { id: 99, ders_id: null, baslik: 'Kütüphane Yönergesi', tur: 'yonetmelik', surum: 1, aktif_mi: true, yukleme_tarihi: new Date().toISOString(), parca_sayisi: 0, indeks_durumu: 'bekliyor' },
+          { status: 201 },
+        ),
+      ),
+    );
+    girisYap('yonetici');
+    renderRoute(<DocumentsPage />, { path: '/yonetim/belgeler', url: '/yonetim/belgeler' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Belge yükle' }));
+    const pencere = await screen.findByRole('dialog');
+    const girdi = pencere.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(girdi, { target: { files: [new File(['madde 1'], 'Kütüphane Yönergesi.txt', { type: 'text/plain' })] } });
+    expect(within(pencere).getByText('Yeni belge: v1 olarak eklenip indekslenecek.')).toBeInTheDocument();
+    await userEvent.click(within(pencere).getByRole('button', { name: 'Yükle' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { eksenTavani, sistemOzeti, sureMetni } from './yonetimYardimci';
+import dayjs from '@/lib/dayjs';
+import { eksenTavani, eskilikMetni, sistemOzeti, sureMetni } from './yonetimYardimci';
 import type { SenkronLog } from '@/api/types';
 
 describe('eksenTavani', () => {
@@ -28,5 +29,17 @@ describe('sistemOzeti', () => {
     const { son, sonBasarili } = sistemOzeti(loglar, 'OBS');
     expect(son?.id).toBe(3);
     expect(sonBasarili?.id).toBe(2);
+  });
+});
+
+describe('eskilikMetni (FOG-09)', () => {
+  const simdi = dayjs('2026-12-02T12:00:00Z');
+  it('aralığın iki katına kadar uyarı vermez', () => {
+    expect(eskilikMetni('2026-12-02T11:05:00Z', simdi)).toBeNull();
+    expect(eskilikMetni(null, simdi)).toBeNull();
+  });
+  it('eski veride süreyi okunur yazar', () => {
+    expect(eskilikMetni('2026-12-02T09:00:00Z', simdi)).toBe('Veri 3 saattir güncellenmedi');
+    expect(eskilikMetni('2026-11-28T12:00:00Z', simdi)).toBe('Veri 4 gündür güncellenmedi');
   });
 });

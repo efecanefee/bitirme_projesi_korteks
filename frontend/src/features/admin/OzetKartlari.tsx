@@ -1,5 +1,7 @@
 import { Link as RouterLink } from 'react-router';
 import { Box, Chip, Link, Stack, Typography } from '@mui/material';
+import { AlertTriangle } from 'lucide-react';
+import { eskilikMetni } from './yonetimYardimci';
 import { useBelgeler, useSenkronOzeti } from '@/api/queries';
 import { SectionCard } from '@/components/SectionCard';
 import { SourceTag } from '@/components/SourceTag';
@@ -41,6 +43,7 @@ export function KaynakSistemOzeti() {
         <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
           {SISTEMLER.map((s) => {
             const o = data.find((x) => x.kaynak_sistem === s);
+            const eski = eskilikMetni(o?.son_basarili);
             return (
               <Box
                 component="li"
@@ -65,6 +68,11 @@ export function KaynakSistemOzeti() {
                   )}
                 </Typography>
                 {o && <Chip size="small" variant="outlined" label={DURUM[o.durum].etiket} color={DURUM[o.durum].renk} />}
+                {eski && (
+                  <Typography variant="body2" color="warning.main" sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 0.75, fontWeight: 500 }}>
+                    <AlertTriangle size={15} aria-hidden /> {eski}
+                  </Typography>
+                )}
               </Box>
             );
           })}

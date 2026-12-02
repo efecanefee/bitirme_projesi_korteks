@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { DataTable } from '@/components/DataTable';
-import { RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import dayjs from '@/lib/dayjs';
 import { useSenkronBaslat, useSenkronLoglari, useSenkronOzeti } from '@/api/queries';
 import { ApiError } from '@/api/client';
@@ -10,7 +10,7 @@ import { CardSkeleton, ErrorState } from '@/components/states';
 import { SISTEM_ETIKETI } from '@/lib/format';
 import type { KaynakSistem, SenkronDurum } from '@/api/types';
 import { YonetimBasligi } from './YonetimBasligi';
-import { sistemOzeti, sureMetni } from './yonetimYardimci';
+import { eskilikMetni, sistemOzeti, sureMetni } from './yonetimYardimci';
 
 const SISTEMLER: { s: KaynakSistem; aciklama: string }[] = [
   { s: 'OBS', aciklama: 'Ders, not, devamsızlık, akademik takvim' },
@@ -88,6 +88,11 @@ export function SyncPage() {
                     {son ? tarihSaat(son.baslangic) : '–'}
                   </Typography>
                 </Box>
+              )}
+              {eskilikMetni(sonBasariliZaman) && (
+                <Typography variant="body2" color="warning.main" sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.75, fontWeight: 500 }}>
+                  <AlertTriangle size={15} aria-hidden /> {eskilikMetni(sonBasariliZaman)}
+                </Typography>
               )}
               {son?.durum === 'hatali' && son.hata && (
                 <Typography variant="body2" color="error.main" sx={{ mt: 1 }}>

@@ -1,4 +1,5 @@
-import { Box, Paper, Tooltip, Typography } from '@mui/material';
+import { Box, Paper, Skeleton, Tooltip, Typography } from '@mui/material';
+import { eksenTavani } from './yonetimYardimci';
 
 /** Hedefe göre durum gösteren gösterge kutusu (FOG-02, FOG-05, FG-12). */
 export function StatTile({ etiket, deger, hedef, tamam }: { etiket: string; deger: string; hedef?: string; tamam?: boolean }) {
@@ -17,6 +18,18 @@ export function StatTile({ etiket, deger, hedef, tamam }: { etiket: string; dege
   );
 }
 
+/** Veri gelirken gösterge kutusunun yerini tutar; sayfa sonradan kaymaz. */
+export function StatTileSkeleton() {
+  return (
+    <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }} aria-hidden>
+      <Skeleton width="60%" />
+      <Skeleton width="45%" height={44} />
+      <Skeleton width="70%" />
+    </Paper>
+  );
+}
+
+
 interface Nokta {
   etiket: string;
   deger: number;
@@ -26,8 +39,8 @@ interface Nokta {
 /** Tek serili dikey çubuk grafik: tek renk, yuvarlatılmış uç, hover ipucu, ekran okuyucu tablosu. */
 export function BarChart({ veri, baslik, yukseklik = 200 }: { veri: Nokta[]; baslik: string; yukseklik?: number }) {
   const maks = Math.max(...veri.map((v) => v.deger), 1);
-  const tavan = Math.ceil(maks / 50) * 50;
-  const cizgiler = [0, 0.5, 1].map((o) => Math.round(tavan * o));
+  const tavan = eksenTavani(maks);
+  const cizgiler = [...new Set([0, 0.5, 1].map((o) => Math.round(tavan * o)))];
   return (
     <Box sx={{ position: 'relative' }}>
       <Box sx={{ position: 'relative', height: yukseklik, display: 'flex', gap: '2px', alignItems: 'flex-end', pl: 5 }} aria-hidden>
@@ -75,10 +88,24 @@ export function HBarList({ veri }: { veri: { etiket: string; deger: number }[] }
   return (
     <Box component="dl" sx={{ m: 0 }}>
       {veri.map((v) => (
-        <Box key={v.etiket} sx={{ display: 'grid', gridTemplateColumns: '150px 1fr 88px', gap: 2, alignItems: 'center', py: 1 }}>
-          <Typography component="dt">{v.etiket}</Typography>
-          <Box aria-hidden sx={{ height: 10, borderRadius: '0 4px 4px 0', bgcolor: 'primary.main', width: `${(v.deger / maks) * 100}%`, minWidth: 2 }} />
-          <Typography component="dd" sx={{ m: 0, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+        <Box
+          key={v.etiket}
+          sx={{
+            display: 'grid',
+            // Dar ekranda çubuk alt satıra iner, etiket taşmaz
+            gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', sm: '150px minmax(0, 1fr) 88px' },
+            gridTemplateAreas: { xs: '"e d" "b b"', sm: '"e b d"' },
+            columnGap: 2,
+            rowGap: 0.75,
+            alignItems: 'center',
+            py: 1,
+          }}
+        >
+          <Typography component="dt" sx={{ gridArea: 'e', minWidth: 0, overflowWrap: 'anywhere' }}>
+            {v.etiket}
+          </Typography>
+          <Box aria-hidden sx={{ gridArea: 'b', height: 10, borderRadius: '0 4px 4px 0', bgcolor: 'primary.main', width: `${(v.deger / maks) * 100}%`, minWidth: 2 }} />
+          <Typography component="dd" sx={{ gridArea: 'd', m: 0, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
             {v.deger} <Box component="span" sx={{ color: 'text.secondary' }}>(%{Math.round((v.deger / toplam) * 100)})</Box>
           </Typography>
         </Box>

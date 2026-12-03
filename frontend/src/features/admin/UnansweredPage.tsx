@@ -1,5 +1,8 @@
 import { useSearchParams } from 'react-router';
-import { Box, Button, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { Undo2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { YonetimBasligi } from './YonetimBasligi';
 import { useCevaplanamayan, useCozulduIsaretle } from '@/api/queries';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/states';
 import { DataTable, type Sutun } from '@/components/DataTable';
@@ -14,6 +17,17 @@ type Filtre = 'acik' | 'hepsi';
 export function UnansweredPage() {
   const { data, isPending, isError, error, refetch } = useCevaplanamayan();
   const cozuldu = useCozulduIsaretle();
+  // Son işlem: "Geri al" bildirimi için (işaretleme de geri alma da bildirilir)
+  const [sonIslem, setSonIslem] = useState<{ soru: CevaplanamayanSoru; cozuldu: boolean } | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const degistir = (c: CevaplanamayanSoru, deger: boolean) =>
+    cozuldu.mutate(
+      { id: c.id, cozuldu: deger },
+      {
+        onSuccess: () => setSonIslem({ soru: c, cozuldu: deger }),
+        onError: () => setHata('İşlem kaydedilemedi. Bağlantını kontrol edip tekrar dene.'),
+      },
+    );
   const [params, setParams] = useSearchParams();
   // Filtre adres satırında tutulur: bağlantı paylaşılınca aynı görünüm açılır
   const filtre: Filtre = params.get('durum') === 'hepsi' ? 'hepsi' : 'acik';
@@ -25,9 +39,25 @@ export function UnansweredPage() {
     setParams(yeni, { replace: true });
   };
   const liste = (data ?? []).filter((c) => filtre === 'hepsi' || !c.cozuldu);
+  // Genel bakıştan gelinen soru vurgulanır ve görünür alana kaydırılır
+  const vurgu = Number(params.get('vurgu')) || null;
+  useEffect(() => {
+    if (!vurgu || !data) return;
+    document.getElementById(`soru-${vurgu}`)?.scrollIntoView?.({ block: 'center' });
+  }, [vurgu, data]);
+  const acikSayisi = (data ?? []).filter((c) => !c.cozuldu).length;
 
   const sutunlar: Sutun<CevaplanamayanSoru>[] = [
-    { id: 'soru', baslik: 'Soru', hucre: (c) => c.soru, deger: (c) => c.soru },
+    {
+      id: 'soru',
+      baslik: 'Soru',
+      hucre: (c) => (
+        <Box component="span" id={`soru-${c.id}`} aria-current={c.id === vurgu ? 'true' : undefined}>
+          {c.soru}
+        </Box>
+      ),
+      deger: (c) => c.soru,
+    },
     { id: 'tekrar', baslik: 'Tekrar', align: 'right', hucre: (c) => c.tekrar, deger: (c) => c.tekrar },
     { id: 'benzerlik', baslik: 'En yüksek benzerlik', align: 'right', hucre: (c) => sayi(c.en_yuksek_benzerlik), deger: (c) => c.en_yuksek_benzerlik },
     { id: 'tarih', baslik: 'Son soruluş', hucre: (c) => dayjs(c.tarih).fromNow(), deger: (c) => c.tarih },
@@ -35,16 +65,26 @@ export function UnansweredPage() {
       id: 'islem',
       baslik: 'Durum',
       align: 'right',
-      hucre: (c) =>
-        c.cozuldu ? (
-          <Typography variant="body2" color="success.main">
-            Çözüldü
-          </Typography>
+      kart: 'islem',
+      hucre: (c) => {
+        const bekliyor = cozuldu.isPending && cozuldu.variables?.id === c.id;
+        return c.cozuldu ? (
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+            <Typography variant="body2" color="success.main" sx={{ fontWeight: 500 }}>
+              Çözüldü
+            </Typography>
+            <Tooltip title="Soruyu yeniden açık listeye alır">
+              <Button size="small" color="inherit" startIcon={<Undo2 size={15} />} loading={bekliyor} onClick={() => degistir(c, false)} aria-label={`${c.soru}: çözüldü işaretini geri al`}>
+                Geri al
+              </Button>
+            </Tooltip>
+          </Stack>
         ) : (
-          <Button size="small" variant="outlined" onClick={() => cozuldu.mutate(c.id)} loading={cozuldu.isPending && cozuldu.variables === c.id}>
+          <Button data-tur="cozuldu-isaretle" size="small" variant="outlined" onClick={() => degistir(c, true)} loading={bekliyor}>
             Çözüldü olarak işaretle
           </Button>
-        ),
+        );
+      },
     },
   ];
 
@@ -68,16 +108,18 @@ export function UnansweredPage() {
 
   return (
     <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
-      <Typography variant="h1">Cevaplanamayan sorular</Typography>
-      <Typography color="text.secondary" sx={{ mt: 0.75, mb: 3 }}>
-        Benzerlik eşiğini (0,60) geçemeyen ve “bulunamadı” yanıtı verilen sorular. Sık sorulanlar için ilgili belgeyi yükleyip çözüldü olarak işaretle.
-      </Typography>
-      <Stack direction="row" spacing={2} sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-        <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Filtre">
-          <ToggleButton value="acik">Açık</ToggleButton>
-          <ToggleButton value="hepsi">Hepsi</ToggleButton>
-        </ToggleButtonGroup>
+      <YonetimBasligi
+        baslik="Cevaplanamayan sorular"
+        tur="yonetimCevaplanamayan"
+        aciklama="Benzerlik eşiğini (0,60) geçemeyen ve “bulunamadı” yanıtı verilen sorular. Sık sorulanlar için ilgili belgeyi yükleyip çözüldü olarak işaretle."
+      >
         <DisaAktarDugmesi rapor={rapor} disabled={!data || liste.length === 0} />
+      </YonetimBasligi>
+      <Stack direction="row" spacing={2} sx={{ mb: 2, alignItems: 'center' }}>
+        <ToggleButtonGroup size="small" exclusive value={filtre} onChange={(_, v: Filtre | null) => v && setFiltre(v)} aria-label="Durum filtresi" data-tur="soru-filtre">
+          <ToggleButton value="acik">Açık{data ? ` (${acikSayisi})` : ''}</ToggleButton>
+          <ToggleButton value="hepsi">Hepsi{data ? ` (${data.length})` : ''}</ToggleButton>
+        </ToggleButtonGroup>
       </Stack>
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         {isError && (
@@ -89,12 +131,37 @@ export function UnansweredPage() {
           <Box sx={{ pt: 2.5 }}>
             <CardSkeleton rows={4} />
           </Box>
-        ) : liste.length === 0 ? (
-          <EmptyState title="Açık soru yok">Asistan son dönemde sorulan tüm soruları kaynaklarda buldu.</EmptyState>
+        ) : isError ? null : liste.length === 0 ? (
+          filtre === 'acik' ? (
+            <EmptyState title="Açık soru yok">Asistan son dönemde sorulan tüm soruları kaynaklarda buldu.</EmptyState>
+          ) : (
+            <EmptyState title="Henüz kayıt yok">Asistanın “bulunamadı” yanıtı verdiği bir soru olmadı.</EmptyState>
+          )
         ) : (
-          <DataTable satirlar={liste} sutunlar={sutunlar} anahtar={(c) => c.id} etiket="Cevaplanamayan sorular" varsayilanSiralama={{ id: 'tekrar', yon: 'desc' }} />
+          <DataTable satirSx={(c) => (c.id === vurgu ? { bgcolor: 'action.selected' } : {})} satirlar={liste} sutunlar={sutunlar} anahtar={(c) => c.id} etiket="Cevaplanamayan sorular" varsayilanSiralama={{ id: 'tekrar', yon: 'desc' }} />
         )}
       </Paper>
+      <Snackbar open={sonIslem !== null} autoHideDuration={6000} onClose={(_, neden) => neden !== 'clickaway' && setSonIslem(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert
+          severity="success"
+          variant="filled"
+          onClose={() => setSonIslem(null)}
+          action={
+            sonIslem && (
+              <Button color="inherit" size="small" onClick={() => { degistir(sonIslem.soru, !sonIslem.cozuldu); setSonIslem(null); }}>
+                Geri al
+              </Button>
+            )
+          }
+        >
+          {sonIslem && (sonIslem.cozuldu ? 'Soru çözüldü olarak işaretlendi.' : 'Soru yeniden açık listeye alındı.')}
+        </Alert>
+      </Snackbar>
+      <Snackbar open={hata !== null} autoHideDuration={6000} onClose={() => setHata(null)}>
+        <Alert severity="error" variant="filled" onClose={() => setHata(null)}>
+          {hata}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

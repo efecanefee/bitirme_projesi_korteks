@@ -149,7 +149,8 @@ export function AppShell() {
       </Box>
       {ogrenci && <KortiFab />}
       {ogrenci && <OgrenciBildirimleri />}
-      {ogrenci && <TanitimTuru />}
+      {/* Yöneticide öğrenci tanıtım turu kendiliğinden açılmaz; yönetim sayfalarının "?" turları çalışır */}
+      <TanitimTuru kendiligindenBaslat={ogrenci} />
       {ogrenci && <CalismaPaneli />}
     </Box>
   );

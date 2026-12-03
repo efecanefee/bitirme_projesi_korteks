@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ilkGirisPencereleriniKapat } from './yardimci';
+import { ilkGirisPencereleriniKapat, yoneticiGirisi } from './yardimci';
 
 /**
  * WCAG 2.1 AA otomatik taraması (rapor Tablo 1, Sağlık/Toplumsal satırı). axe-core ciddi ve kritik
@@ -67,6 +67,28 @@ for (const yol of SAYFALAR) {
     await tara(page);
   });
 }
+
+// Yönetim paneli (FG-06, FG-12, FOG-09)
+for (const yol of ['/yonetim', '/yonetim/belgeler', '/yonetim/cevaplanamayan', '/yonetim/senkronizasyon']) {
+  test(`yönetici ${yol} WCAG 2.1 AA`, async ({ page }) => {
+    await yoneticiGirisi(page);
+    await page.goto(yol);
+    // İlk ziyarette geliştirme sunucusu sayfa parçasını derler (özellikle WebKit/Firefox'ta yavaş)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState('networkidle');
+    await tara(page);
+  });
+}
+
+test('belge yükleme penceresi WCAG 2.1 AA', async ({ page }) => {
+  await yoneticiGirisi(page);
+  await page.goto('/yonetim/belgeler');
+  await page.getByRole('button', { name: 'Belge yükle' }).click();
+  await expect(page.getByRole('dialog', { name: 'Belge yükle' })).toBeVisible();
+  // Açılış animasyonu bitmeden ölçülen kontrast yanlış çıkar; pencere tam opak olunca taranır
+  await expect(page.locator('.MuiDialog-container')).toHaveCSS('opacity', '1');
+  await tara(page);
+});
 
 test('koyu tema panel WCAG 2.1 AA', async ({ page }) => {
   // Varsayılan tema açık; koyu tema kullanıcının seçimiyle gelir

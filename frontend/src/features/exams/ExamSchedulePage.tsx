@@ -46,6 +46,7 @@ export function ExamSchedulePage() {
           id: 'ayrinti',
           baslik: 'Ayrıntı',
           align: 'right',
+          kart: 'islem',
           hucre: (e) => (
             <Button size="small" aria-haspopup="dialog" onClick={(ev) => popup.ac(ev, e)}>
               Aç<span className="sr-only"> · {e.ders_kodu} {e.baslik}</span>

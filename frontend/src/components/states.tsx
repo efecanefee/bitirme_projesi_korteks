@@ -5,7 +5,7 @@ import { KortiMascot } from '@/components/korti/KortiMascot';
 
 export function CardSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <Stack spacing={1.5} sx={{ px: 3, pb: 2.5 }} aria-busy="true" aria-label="Yükleniyor">
+    <Stack spacing={1.5} sx={{ px: 3, pb: 2.5 }} role="status" aria-busy="true" aria-label="Yükleniyor">
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} variant="rounded" height={36} />
       ))}

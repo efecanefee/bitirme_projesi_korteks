@@ -475,6 +475,9 @@ export const handlers = [
       yukleme_tarihi: new Date().toISOString(),
       parca_sayisi: Math.max(1, Math.round(dosya.size / 2500)),
       indeks_durumu: 'isleniyor',
+      indeks_hatasi: null,
+      dosya_adi: dosya.name,
+      boyut_bayt: dosya.size,
     };
     belgeler.push(yeni);
     setTimeout(() => (yeni.indeks_durumu = 'hazir'), 4000);
@@ -487,6 +490,8 @@ export const handlers = [
     const b = belgeler.find((x) => x.id === Number(params.id));
     if (!b) return HttpResponse.json({ detail: 'Belge bulunamadı.' }, { status: 404 });
     const { aktif_mi } = (await request.json()) as { aktif_mi: boolean };
+    // Sunucuyla aynı: bir sürümü etkinleştirmek aynı başlığın diğer sürümlerini pasife alır
+    if (aktif_mi) belgeler.filter((x) => x.baslik === b.baslik && x.id !== b.id).forEach((x) => (x.aktif_mi = false));
     b.aktif_mi = aktif_mi;
     return HttpResponse.json(b);
   }),
@@ -497,6 +502,24 @@ export const handlers = [
     const aktif = belgeler.filter((b) => b.aktif_mi && b.indeks_durumu !== 'isleniyor');
     aktif.forEach((b) => (b.indeks_durumu = 'hazir'));
     return HttpResponse.json({ sirada: aktif.length }, { status: 202 });
+  }),
+  http.get(url('/yonetici/belgeler/:id/parcalar'), ({ request, params }) => {
+    const k = oturum(request);
+    if (!k) return yetkisiz();
+    if (k.rol !== 'yonetici') return yasak();
+    const b = belgeler.find((x) => x.id === Number(params.id));
+    if (!b) return HttpResponse.json({ detail: 'Belge bulunamadı.' }, { status: 404 });
+    // Sahte serviste parça metni yok; madde numaralı örnek önizleme üretilir
+    return HttpResponse.json(
+      Array.from({ length: b.parca_sayisi }, (_, i) => ({
+        sira: i + 1,
+        madde: b.tur === 'duyuru' ? null : `Madde ${i + 1}`,
+        sayfa: b.dosya_adi.endsWith('.pdf') ? String(Math.floor(i / 3) + 1) : null,
+        kelime_sayisi: 280 + ((i * 37) % 180),
+        onizleme: `${b.tur === 'duyuru' ? '' : `MADDE ${i + 1} – `}${b.baslik} kapsamındaki ${i + 1}. bölüm. Bu metin sahte veri servisinin ürettiği örnek bir önizlemedir; gerçek sunucuda parçanın ilk 300 karakteri gösterilir.`,
+        gomulu_mu: b.indeks_durumu === 'hazir',
+      })),
+    );
   }),
   http.post(url('/yonetici/belgeler/:id/yeniden-indeksle'), ({ request, params }) => {
     const k = oturum(request);
@@ -511,12 +534,13 @@ export const handlers = [
     return HttpResponse.json(b, { status: 202 });
   }),
   http.get(url('/yonetici/cevaplanamayan'), () => HttpResponse.json(cevaplanamayanlar)),
-  http.patch(url('/yonetici/cevaplanamayan/:id'), ({ request, params }) => {
+  http.patch(url('/yonetici/cevaplanamayan/:id'), async ({ request, params }) => {
     const k = oturum(request);
     if (!k || k.rol !== 'yonetici') return yasak();
     const c = cevaplanamayanlar.find((x) => x.id === Number(params.id));
     if (!c) return HttpResponse.json({ detail: 'Kayıt bulunamadı.' }, { status: 404 });
-    c.cozuldu = true;
+    const govde = (await request.json().catch(() => ({}))) as { cozuldu?: boolean };
+    c.cozuldu = govde.cozuldu ?? true;
     return HttpResponse.json(c);
   }),
   http.get(url('/yonetici/istatistik'), () => {

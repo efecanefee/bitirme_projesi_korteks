@@ -43,7 +43,8 @@ function gorunurHedef(secici: string | null): HTMLElement | null {
  * Klavye: ← → ve Esc. Görünmeyen hedefin adımı atlanır (örn. mobilde menü), cihaza özel adımlar
  * yalnızca o cihazda gösterilir. Hareket azaltma açıksa geçişler animasyonsuzdur.
  */
-export function TanitimTuru() {
+/** kendiligindenBaslat=false: yalnızca "?" ile başlatılan sayfa turları (yönetim paneli). */
+export function TanitimTuru({ kendiligindenBaslat = true }: { kendiligindenBaslat?: boolean } = {}) {
   const { pathname } = useLocation();
   const theme = useTheme();
   const mobil = useMediaQuery(theme.breakpoints.down('md'));
@@ -76,6 +77,7 @@ export function TanitimTuru() {
   const bekliyor = useTurStore((s) => s.bekliyor);
   const navigate = useNavigate();
   useEffect(() => {
+    if (!kendiligindenBaslat) return;
     if ((bekliyor || !tamamlandi) && !acik && !calisma && !izinPenceresiGerekli(izinSoruldu)) {
       if (pathname !== '/') {
         if (bekliyor) navigate('/');
@@ -84,7 +86,7 @@ export function TanitimTuru() {
       const t = window.setTimeout(() => baslat('ana'), 800);
       return () => window.clearTimeout(t);
     }
-  }, [bekliyor, tamamlandi, acik, calisma, pathname, izinSoruldu, baslat, navigate]);
+  }, [kendiligindenBaslat, bekliyor, tamamlandi, acik, calisma, pathname, izinSoruldu, baslat, navigate]);
 
   const olc = useCallback(() => {
     const el = gorunurHedef(ADIMLAR[adim]?.hedef ?? null);

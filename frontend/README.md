@@ -33,7 +33,7 @@ Gerçek FastAPI sunucusuna bağlanmak için `.env.development` içinde `VITE_USE
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm test` | Birim ve bileşen testleri (Vitest + React Testing Library) |
-| `npm run test:e2e` | Uçtan uca testler (Playwright, masaüstü + mobil) |
+| `npm run test:e2e` | Uçtan uca testler (Playwright; Chrome, Firefox, mobil Chrome ve mobil Safari, FOG-10). İlk seferde `npx playwright install chromium firefox webkit` |
 
 ## Teknolojiler
 

@@ -326,6 +326,21 @@ export interface Belge {
   yukleme_tarihi: IsoDateTime;
   parca_sayisi: number;
   indeks_durumu: 'bekliyor' | 'isleniyor' | 'hazir' | 'hatali';
+  /** İndeksleme başarısızsa nedeni (FG-06) */
+  indeks_hatasi: string | null;
+  dosya_adi: string;
+  boyut_bayt: number;
+}
+
+/** Parçalamanın denetimi için salt okunur görünüm (FG-06); embedding vektörü dönmez. */
+export interface BelgeParcasiOzeti {
+  sira: number;
+  madde: string | null;
+  sayfa: string | null;
+  kelime_sayisi: number;
+  /** Metnin ilk 300 karakteri */
+  onizleme: string;
+  gomulu_mu: boolean;
 }
 
 export interface CevaplanamayanSoru {

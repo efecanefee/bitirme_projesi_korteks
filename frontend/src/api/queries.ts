@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endpoints } from './endpoints';
+import type { YuklemeIlerlemesi } from './client';
 import type {
   BelgeTur,
   EtkinlikTur,
@@ -29,6 +30,7 @@ export const qk = {
   mesajlar: (id: number) => ['asistan', 'mesajlar', id] as const,
   yonetici: {
     belgeler: ['yonetici', 'belgeler'] as const,
+    belgeParcalari: (id: number) => ['yonetici', 'belgeler', id, 'parcalar'] as const,
     cevaplanamayan: ['yonetici', 'cevaplanamayan'] as const,
     istatistik: ['yonetici', 'istatistik'] as const,
     senkron: ['yonetici', 'senkron'] as const,
@@ -130,14 +132,33 @@ export const useGeriBildirim = () => {
 
 // ---------- Yönetici ----------
 
+/** Sırada ya da indekslenmekte olan belge varken liste kendini yeniler (FG-06 durumu canlı görünür). */
 export const useBelgeler = () =>
-  useQuery({ queryKey: qk.yonetici.belgeler, queryFn: endpoints.yonetici.belgeler });
+  useQuery({
+    queryKey: qk.yonetici.belgeler,
+    queryFn: endpoints.yonetici.belgeler,
+    refetchInterval: (q) =>
+      q.state.data?.some((b) => b.indeks_durumu === 'bekliyor' || b.indeks_durumu === 'isleniyor') ? 3000 : false,
+  });
+
+/** Belgenin parçaları (FG-06); yalnızca panel açıkken istenir. */
+export const useBelgeParcalari = (id: number | null) =>
+  useQuery({
+    queryKey: qk.yonetici.belgeParcalari(id ?? 0),
+    queryFn: () => endpoints.yonetici.belgeParcalari(id!),
+    enabled: id !== null,
+  });
 
 export const useBelgeYukle = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { dosya: File; baslik: string; tur: BelgeTur }) =>
-      endpoints.yonetici.belgeYukle(v.dosya, v.baslik, v.tur),
+    mutationFn: (v: {
+      dosya: File;
+      baslik: string;
+      tur: BelgeTur;
+      onIlerleme?: (i: YuklemeIlerlemesi) => void;
+      signal?: AbortSignal;
+    }) => endpoints.yonetici.belgeYukle(v.dosya, v.baslik, v.tur, { onIlerleme: v.onIlerleme, signal: v.signal }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.yonetici.belgeler }),
   });
 };
@@ -175,7 +196,7 @@ export const useCevaplanamayan = () =>
 export const useCozulduIsaretle = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: endpoints.yonetici.cozuldu,
+    mutationFn: (v: { id: number; cozuldu: boolean }) => endpoints.yonetici.cozuldu(v.id, v.cozuldu),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.yonetici.cevaplanamayan }),
   });
 };
@@ -183,8 +204,13 @@ export const useCozulduIsaretle = () => {
 export const useIstatistik = () =>
   useQuery({ queryKey: qk.yonetici.istatistik, queryFn: endpoints.yonetici.istatistik });
 
+/** Çalışan bir senkronizasyon varken günlük kendini yeniler. */
 export const useSenkronLoglari = () =>
-  useQuery({ queryKey: qk.yonetici.senkron, queryFn: endpoints.yonetici.senkronLoglari });
+  useQuery({
+    queryKey: qk.yonetici.senkron,
+    queryFn: endpoints.yonetici.senkronLoglari,
+    refetchInterval: (q) => (q.state.data?.some((l) => l.durum === 'calisiyor') ? 3000 : false),
+  });
 
 export const useSenkronBaslat = () => {
   const qc = useQueryClient();

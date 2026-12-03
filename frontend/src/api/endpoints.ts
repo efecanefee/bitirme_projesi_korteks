@@ -1,5 +1,6 @@
-import { api, asistanWsSor } from './client';
+import { api, apiYukle, asistanWsSor, type YuklemeIlerlemesi } from './client';
 import type {
+  BelgeParcasiOzeti,
   AkademikTakvimOlayi,
   Mufredat,
   NeOlurIstegi,
@@ -83,12 +84,18 @@ export const endpoints = {
   },
   yonetici: {
     belgeler: () => api<Belge[]>('/yonetici/belgeler'),
-    belgeYukle: (dosya: File, baslik: string, tur: BelgeTur) => {
+    belgeParcalari: (id: number) => api<BelgeParcasiOzeti[]>(`/yonetici/belgeler/${id}/parcalar`),
+    belgeYukle: (
+      dosya: File,
+      baslik: string,
+      tur: BelgeTur,
+      secenek?: { onIlerleme?: (i: YuklemeIlerlemesi) => void; signal?: AbortSignal },
+    ) => {
       const form = new FormData();
       form.append('dosya', dosya);
       form.append('baslik', baslik);
       form.append('tur', tur);
-      return api<Belge>('/yonetici/belgeler', { method: 'POST', body: form });
+      return apiYukle<Belge>('/yonetici/belgeler', form, secenek);
     },
     belgeGuncelle: (id: number, body: { aktif_mi: boolean }) =>
       api<Belge>(`/yonetici/belgeler/${id}`, { method: 'PATCH', body: { ...body } }),
@@ -99,10 +106,11 @@ export const endpoints = {
     tumBelgeleriYenidenIndeksle: () =>
       api<{ sirada: number }>('/yonetici/belgeler/yeniden-indeksle', { method: 'POST' }),
     cevaplanamayan: () => api<CevaplanamayanSoru[]>('/yonetici/cevaplanamayan'),
-    cozuldu: (id: number) =>
+    /** Çözüldü işaretler; cozuldu=false işareti geri alır (sözleşmede zaten var) */
+    cozuldu: (id: number, cozuldu = true) =>
       api<CevaplanamayanSoru>(`/yonetici/cevaplanamayan/${id}`, {
         method: 'PATCH',
-        body: { cozuldu: true },
+        body: { cozuldu },
       }),
     istatistik: () => api<YoneticiIstatistik>('/yonetici/istatistik'),
     senkronLoglari: () => api<SenkronLog[]>('/yonetici/senkron-loglari'),

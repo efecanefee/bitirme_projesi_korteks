@@ -399,12 +399,12 @@ export const duyurular: Duyuru[] = [
 // ---------- RAG belgeleri (yönetici paneli + asistan) ----------
 
 export const belgeler: Belge[] = [
-  { id: 1, ders_id: null, baslik: 'Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği', tur: 'yonetmelik', surum: 3, aktif_mi: true, yukleme_tarihi: g(-40).toISOString(), parca_sayisi: 142, indeks_durumu: 'hazir' },
-  { id: 2, ders_id: null, baslik: '2026–2027 Akademik Takvim', tur: 'akademik_takvim', surum: 1, aktif_mi: true, yukleme_tarihi: g(-60).toISOString(), parca_sayisi: 18, indeks_durumu: 'hazir' },
-  { id: 3, ders_id: null, baslik: 'Sınav Uygulama Yönergesi', tur: 'sinav_yonergesi', surum: 2, aktif_mi: true, yukleme_tarihi: g(-35).toISOString(), parca_sayisi: 37, indeks_durumu: 'hazir' },
-  { id: 4, ders_id: 5, baslik: 'MAT301 Ders İzlencesi', tur: 'izlence', surum: 1, aktif_mi: true, yukleme_tarihi: g(-55).toISOString(), parca_sayisi: 6, indeks_durumu: 'hazir' },
-  { id: 5, ders_id: null, baslik: 'Mazeret Sınavı Duyurusu', tur: 'duyuru', surum: 1, aktif_mi: true, yukleme_tarihi: g(-1).toISOString(), parca_sayisi: 2, indeks_durumu: 'hazir' },
-  { id: 6, ders_id: null, baslik: 'Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği', tur: 'yonetmelik', surum: 2, aktif_mi: false, yukleme_tarihi: g(-400).toISOString(), parca_sayisi: 139, indeks_durumu: 'hazir' },
+  { id: 1, ders_id: null, baslik: 'Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği', tur: 'yonetmelik', surum: 3, aktif_mi: true, yukleme_tarihi: g(-40).toISOString(), parca_sayisi: 142, indeks_durumu: 'hazir', indeks_hatasi: null, dosya_adi: 'yonetmelik-v3.pdf', boyut_bayt: 2516582 },
+  { id: 2, ders_id: null, baslik: '2026–2027 Akademik Takvim', tur: 'akademik_takvim', surum: 1, aktif_mi: true, yukleme_tarihi: g(-60).toISOString(), parca_sayisi: 18, indeks_durumu: 'hazir', indeks_hatasi: null, dosya_adi: 'akademik-takvim-2026-2027.pdf', boyut_bayt: 412876 },
+  { id: 3, ders_id: null, baslik: 'Sınav Uygulama Yönergesi', tur: 'sinav_yonergesi', surum: 2, aktif_mi: true, yukleme_tarihi: g(-35).toISOString(), parca_sayisi: 37, indeks_durumu: 'hazir', indeks_hatasi: null, dosya_adi: 'sinav-uygulama-yonergesi.pdf', boyut_bayt: 880640 },
+  { id: 4, ders_id: 5, baslik: 'MAT301 Ders İzlencesi', tur: 'izlence', surum: 1, aktif_mi: true, yukleme_tarihi: g(-55).toISOString(), parca_sayisi: 6, indeks_durumu: 'hazir', indeks_hatasi: null, dosya_adi: 'mat301-izlence.docx', boyut_bayt: 96256 },
+  { id: 5, ders_id: null, baslik: 'Mazeret Sınavı Duyurusu', tur: 'duyuru', surum: 1, aktif_mi: true, yukleme_tarihi: g(-1).toISOString(), parca_sayisi: 2, indeks_durumu: 'hazir', indeks_hatasi: null, dosya_adi: 'mazeret-sinavi-duyurusu.txt', boyut_bayt: 3104 },
+  { id: 6, ders_id: null, baslik: 'Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği', tur: 'yonetmelik', surum: 2, aktif_mi: false, yukleme_tarihi: g(-400).toISOString(), parca_sayisi: 139, indeks_durumu: 'hazir', indeks_hatasi: null, dosya_adi: 'yonetmelik-v2.pdf', boyut_bayt: 2411724 },
 ];
 
 export interface BelgeParcasi {

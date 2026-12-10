@@ -14,7 +14,8 @@ export const ONBELLEK_ANAHTARI = 'korteks.onbellek';
 const SAHIP_ANAHTARI = 'korteks.onbellek.sahip';
 export const ONBELLEK_OMRU_MS = 7 * 24 * 60 * 60 * 1000;
 /** Metin sürümü değişince eski önbellek kullanılmaz */
-export const ONBELLEK_SURUMU = `v1-${KVKK_SURUM}`;
+// API şekli değişince (ör. duyuru kategorisi, PSG sınav türü) artırılır; eski önbellek atılır
+export const ONBELLEK_SURUMU = `v2-${KVKK_SURUM}`;
 
 const idbDestekli = () => typeof indexedDB !== 'undefined';
 
